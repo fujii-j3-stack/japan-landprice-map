@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日本全国 地価・路線価マップ（2026年）</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      background: #f5f5f5;
+    }
+    #map { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    .control-panel {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      width: 326px;
+      max-width: calc(100vw - 24px);
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+      padding: 14px 16px;
+      z-index: 10;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      max-height: calc(100vh - 48px);
+      overflow-y: auto;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .panel-title { font-size: 15px; font-weight: 700; color: #1a1a1a; margin: 0; line-height: 1.3; }
+    .panel-subtitle { font-size: 11px; color: #666; margin-top: 2px; }
+    .collapse-btn {
+      border: none;
+      background: #f0f2f5;
+      color: #444;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .collapse-btn:hover { background: #e2e6eb; }
+    .panel-body.collapsed { display: none; }
+
+    .search-row { display: flex; gap: 6px; margin-bottom: 10px; }
+    .search-input {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid #d0d5dd;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+      background: #fff;
+    }
+    .search-input:focus { border-color: #2f7db6; box-shadow: 0 0 0 2px rgba(47, 125, 182, 0.15); }
+    .search-btn {
+      padding: 7px 12px;
+      border: none;
+      border-radius: 8px;
+      background: #2f7db6;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .search-btn:hover { background: #246696; }
+    .search-msg { font-size: 11px; color: #b42318; margin: -6px 0 8px; min-height: 14px; }
+
+    .section-label { font-size: 11px; font-weight: 600; color: #555; margin: 8px 0 5px; }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      border: 1px solid #d5dae0;
+      background: #fff;
+      color: #333;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .chip:hover { background: #eef4f9; border-color: #2f7db6; color: #1f5c8a; }
+    .chip.active { background: #2f7db6; border-color: #2f7db6; color: #fff; }
+
+    .toggle-list { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; font-size: 12px; color: #333; }
+    .toggle-list label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 5px;
+      font-size: 12px;
+      color: #333;
+    }
+    .slider-row input[type="range"] { flex: 1; accent-color: #2f7db6; }
+    .slider-val {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      min-width: 68px;
+      text-align: right;
+      font-size: 11px;
+      color: #222;
+    }
+
+    .hover-hud {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 24, 31, 0.88);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+      z-index: 10;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: calc(100vw - 370px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hover-hud.visible { display: flex; }
+    .hud-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      flex-shrink: 0;
+    }
+    .hud-price { font-weight: 700; font-size: 14px; }
+    .hud-sub { color: #cbd5e1; font-size: 12px; }
+
+    .legend {
+      position: absolute;
+      bottom: 28px;
+      right: 12px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-radius: 10px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+      padding: 10px 12px;
+      z-index: 10;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .legend-title { font-size: 12px; font-weight: 700; color: #1a1a1a; margin-bottom: 6px; }
+    .legend-note { font-size: 10px; color: #666; margin-top: 6px; max-width: 245px; line-height: 1.35; }
+    .legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 3px 14px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: #222;
+    }
+    .legend-grid.single-col { grid-template-columns: auto; }
+    .legend-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .legend-color { width: 14px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+    .attribution-bar {
+      position: absolute;
+      bottom: 4px;
+      left: 12px;
+      background: rgba(255, 255, 255, 0.88);
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      color: #444;
+      z-index: 5;
+    }
+
+    .maplibregl-popup-content {
+      border-radius: 10px !important;
+      padding: 12px 14px !important;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18) !important;
+      font-family: inherit;
+      min-width: 225px;
+    }
+    .popup-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #eef4f9;
+      color: #1f5c8a;
+      margin-right: 4px;
+    }
+    .popup-addr { font-size: 12px; font-weight: 600; color: #333; margin: 5px 0 4px; }
+    .popup-price { font-size: 20px; font-weight: 800; color: #111; line-height: 1.2; }
+    .popup-unit { font-size: 12px; font-weight: 500; color: #444; }
+    .popup-tsubo { margin-top: 4px; font-size: 12px; color: #2f7db6; font-weight: 600; }
+    .popup-meta { margin-top: 6px; padding-top: 6px; border-top: 1px solid #eee; font-size: 11px; color: #555; line-height: 1.45; }
+    .rate-up { color: #c3264b; font-weight: 700; }
+    .rate-down { color: #2f7db6; font-weight: 700; }
+    .rate-flat { color: #555; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="hover-hud" id="hoverHud">
+    <span class="hud-swatch" id="hudSwatch"></span>
+    <span class="hud-price" id="hudPrice">-</span>
+    <span class="hud-sub" id="hudSub">-</span>
+  </div>
+
+  <div class="control-panel">
+    <div class="panel-header">
+      <div>
+        <h1 class="panel-title">日本全国 地価・路線価マップ</h1>
+        <div class="panel-subtitle">2026年 地価公示＋地価調査（47,021地点）＋東京23区公式路線価</div>
+      </div>
+      <button class="collapse-btn" id="collapseBtn" title="パネルを開閉">−</button>
+    </div>
+
+    <div class="panel-body" id="panelBody">
+      <div class="search-row">
+        <input id="searchInput" class="search-input" type="text" placeholder="全国の駅名・地名で移動（例: 博多, 札幌, 軽井沢）" />
+        <button id="searchBtn" class="search-btn">移動</button>
+      </div>
+      <div id="searchMsg" class="search-msg"></div>
+
+      <div class="section-label">主要都市ジャンプ</div>
+      <div class="chip-group" id="jumpChips">
+        <button class="chip" data-lon="139.745" data-lat="35.685" data-zoom="11.2">東京</button>
+        <button class="chip" data-lon="139.638" data-lat="35.455" data-zoom="11.8">横浜</button>
+        <button class="chip" data-lon="135.505" data-lat="34.685" data-zoom="11.5">大阪</button>
+        <button class="chip" data-lon="135.759" data-lat="35.004" data-zoom="12.2">京都</button>
+        <button class="chip" data-lon="135.195" data-lat="34.691" data-zoom="12.2">神戸</button>
+        <button class="chip" data-lon="136.906" data-lat="35.170" data-zoom="11.8">名古屋</button>
+        <button class="chip" data-lon="141.354" data-lat="43.062" data-zoom="11.8">札幌</button>
+        <button class="chip" data-lon="140.880" data-lat="38.260" data-zoom="12.0">仙台</button>
+        <button class="chip" data-lon="132.455" data-lat="34.396" data-zoom="12.2">広島</button>
+        <button class="chip" data-lon="130.402" data-lat="33.590" data-zoom="12.0">福岡</button>
+        <button class="chip" data-lon="127.680" data-lat="26.212" data-zoom="12.4">那覇</button>
+      </div>
+
+      <div class="section-label">表示モード・カラースケール</div>
+      <div class="chip-group" id="modeChips">
+        <button class="chip active" data-mode="national">地価（全国標準）</button>
+        <button class="chip" data-mode="metro">地価（大都市向け）</button>
+        <button class="chip" data-mode="rate">前年比変動率（%）</button>
+      </div>
+
+      <div class="section-label">背景地図</div>
+      <div class="chip-group" id="basemapChips">
+        <button class="chip active" data-base="pale">地理院 淡色</button>
+        <button class="chip" data-base="std">地理院 標準</button>
+        <button class="chip" data-base="blank">白地図</button>
+        <button class="chip" data-base="photo">航空写真</button>
+      </div>
+
+      <div class="section-label">レイヤー・表示調整</div>
+      <div class="toggle-list">
+        <label><input type="checkbox" id="toggleTokyoOfficial" checked /> 東京23区は公式「固定資産税路線価」を優先</label>
+        <label><input type="checkbox" id="togglePoints" /> 全国の実測地点ピン（47,021点）</label>
+      </div>
+      <div class="slider-row">
+        <span>道路の不透明度</span>
+        <input id="opacitySlider" type="range" min="20" max="100" value="95" />
+        <span class="slider-val" id="opacityVal">95%</span>
+      </div>
+      <div class="slider-row">
+        <span>下限フィルタ</span>
+        <input id="minPriceSlider" type="range" min="0" max="1500" step="25" value="0" />
+        <span class="slider-val" id="minPriceVal">すべて</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-title" id="legendTitle">地価・路線価（全国標準・千円/㎡）</div>
+    <div class="legend-grid" id="legendGrid"></div>
+    <div class="legend-note" id="legendNote"></div>
+  </div>
+
+  <div class="attribution-bar">
+    データ：国土交通省「国土数値情報 2026年」／ 東京都主税局（CC BY 4.0）／ OpenStreetMap contributors ／ 国土地理院
+  </div>
+
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js"></script>
+  <script>
+    const PALETTE_17 = [
+      '#4b3b97', '#3d59a8', '#2f7db6', '#3da1b5', '#5cc0a6', '#87d2a4',
+      '#b7e2a0', '#e2f29b', '#fef6b5', '#fee18d', '#fdbe6e', '#fa9354',
+      '#f16744', '#de434a', '#c3264b', '#9f0f4a', '#6e0142'
+    ];
+
+    const NATIONAL_STOPS = [
+      [0, '〜 20'], [20, '20 - 35'], [35, '35 - 50'], [50, '50 - 70'],
+      [70, '70 - 95'], [95, '95 - 125'], [125, '125 - 160'], [160, '160 - 200'],
+      [200, '200 - 250'], [250, '250 - 320'], [320, '320 - 420'], [420, '420 - 550'],
+      [550, '550 - 750'], [750, '750 - 1100'], [1100, '1100 - 2000'],
+      [2000, '2000 - 5000'], [5000, '5000 以上']
+    ].map(([min, label], i) => ({ min, label, color: PALETTE_17[i] }));
+
+    const METRO_STOPS = [
+      [0, '〜 150'], [150, '150 - 200'], [200, '200 - 240'], [240, '240 - 280'],
+      [280, '280 - 320'], [320, '320 - 360'], [360, '360 - 400'], [400, '400 - 450'],
+      [450, '450 - 500'], [500, '500 - 560'], [560, '560 - 630'], [630, '630 - 720'],
+      [720, '720 - 850'], [850, '850 - 1050'], [1050, '1050 - 1500'],
+      [1500, '1500 - 3000'], [3000, '3000 以上']
+    ].map(([min, label], i) => ({ min, label, color: PALETTE_17[i] }));
+
+    const RATE_STOPS = [
+      { min: -99,  label: '下落（〜 -0.5%）',     color: '#2f7db6' },
+      { min: -0.5, label: '横ばい（-0.5 〜 +1%）', color: '#a8ddb5' },
+      { min: 1.0,  label: '+1.0 〜 +3.0%',       color: '#fef0a5' },
+      { min: 3.0,  label: '+3.0 〜 +5.0%',       color: '#fdbe6e' },
+      { min: 5.0,  label: '+5.0 〜 +8.0%',       color: '#f16744' },
+      { min: 8.0,  label: '+8.0 〜 +12.0%',      color: '#c3264b' },
+      { min: 12.0, label: '+12.0% 以上',         color: '#6e0142' },
+    ];
+
+    function buildStepExpr(prop, stops) {
+      const expr = ['step', ['coalesce', ['get', prop], 0], stops[0].color];
+      for (let i = 1; i < stops.length; i++) {
+        expr.push(stops[i].min, stops[i].color);
+      }
+      return expr;
+    }
+
+    const nationalExpr = buildStepExpr('p', NATIONAL_STOPS);
+    const metroExpr = buildStepExpr('p', METRO_STOPS);
+    const rateExpr = buildStepExpr('r', RATE_STOPS);
+
+    function valueToColor(val, stops) {
+      for (let i = stops.length - 1; i >= 0; i--) {
+        if (val >= stops[i].min) return stops[i].color;
+      }
+      return stops[0].color;
+    }
+
+    let currentMode = 'national';
+
+    function activeStops() {
+      if (currentMode === 'rate') return RATE_STOPS;
+      return currentMode === 'metro' ? METRO_STOPS : NATIONAL_STOPS;
+    }
+
+    function renderLegend() {
+      const title = document.getElementById('legendTitle');
+      const grid = document.getElementById('legendGrid');
+      const note = document.getElementById('legendNote');
+      grid.innerHTML = '';
+
+      if (currentMode === 'rate') {
+        title.textContent = '対前年変動率（%）';
+        note.textContent = '2026年地価公示・地価調査に基づく周辺変動率（東京公式路線価レイヤーは自動的に非表示）';
+        grid.classList.add('single-col');
+        RATE_STOPS.forEach((item) => {
+          const div = document.createElement('div');
+          div.className = 'legend-item';
+          div.innerHTML = `<span class="legend-color" style="background:${item.color}"></span><span>${item.label}</span>`;
+          grid.appendChild(div);
+        });
+        return;
+      }
+
+      const stops = activeStops();
+      grid.classList.remove('single-col');
+      title.textContent = currentMode === 'metro' ? '地価・路線価（大都市向け・千円/㎡）' : '地価・路線価（全国標準・千円/㎡）';
+      note.textContent = '※全国は2026年公示・調査地価からの推定値。東京23区優先ON時は公式の固定資産税路線価（公示の約7割水準）を表示。';
+      const half = Math.ceil(stops.length / 2);
+      for (let row = 0; row < half; row++) {
+        [stops[row], stops[row + half]].forEach((item) => {
+          const div = document.createElement('div');
+          div.className = 'legend-item';
+          if (item) {
+            div.innerHTML = `<span class="legend-color" style="background:${item.color}"></span><span>${item.label}</span>`;
+          }
+          grid.appendChild(div);
+        });
+      }
+    }
+    renderLegend();
+
+    const protocol = new pmtiles.Protocol();
+    maplibregl.addProtocol('pmtiles', protocol.tile);
+
+    // Works both on http://127.0.0.1:8765/ and GitHub Pages subpath https://user.github.io/repo/
+    const baseHref = window.location.href.split('#')[0].split('?')[0];
+    const resolveTile = (rel) => `pmtiles://${new URL(rel, baseHref).href}`;
+
+    const ROAD_PARTS = 5;
+    const roadLayerIds = [];
+    const sources = {
+      gsi_pale:  { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 18 },
+      gsi_std:   { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 18 },
+      gsi_blank: { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/blank/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 14 },
+      gsi_photo: { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'], tileSize: 256, maxzoom: 18 },
+      tokyo_official: { type: 'vector', url: resolveTile('./tiles/tokyo_official.pmtiles') },
+      japan_points:   { type: 'vector', url: resolveTile('./tiles/japan_points.pmtiles') }
+    };
+
+    const layers = [
+      { id: 'base-pale',  type: 'raster', source: 'gsi_pale',  layout: { visibility: 'visible' } },
+      { id: 'base-std',   type: 'raster', source: 'gsi_std',   layout: { visibility: 'none' } },
+      { id: 'base-blank', type: 'raster', source: 'gsi_blank', layout: { visibility: 'none' } },
+      { id: 'base-photo', type: 'raster', source: 'gsi_photo', layout: { visibility: 'none' } }
+    ];
+
+    const roadLineWidth = ['interpolate', ['exponential', 1.4], ['zoom'], 8, 0.55, 11, 1.1, 13, 1.9, 15, 3.6, 17, 6.5];
+
+    for (let i = 0; i < ROAD_PARTS; i++) {
+      const srcId = `japan_roads_${i}`;
+      const layId = `japan-line-${i}`;
+      sources[srcId] = { type: 'vector', url: resolveTile(`./tiles/japan_roads_${i}.pmtiles`) };
+      roadLayerIds.push(layId);
+      layers.push({
+        id: layId,
+        type: 'line',
+        source: srcId,
+        'source-layer': 'roads',
+        minzoom: 8,
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': nationalExpr,
+          'line-width': roadLineWidth,
+          'line-opacity': 0.95
+        }
+      });
+    }
+
+    layers.push(
+      {
+        id: 'tokyo-line',
+        type: 'line',
+        source: 'tokyo_official',
+        'source-layer': 'rosenka',
+        minzoom: 9,
+        layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
+        paint: {
+          'line-color': nationalExpr,
+          'line-width': ['interpolate', ['exponential', 1.4], ['zoom'], 9, 0.75, 11, 1.2, 13, 2.0, 15, 3.7, 17, 6.6],
+          'line-opacity': 0.96
+        }
+      },
+      {
+        id: 'japan-points',
+        type: 'circle',
+        source: 'japan_points',
+        'source-layer': 'points',
+        layout: { visibility: 'none' },
+        paint: {
+          'circle-color': nationalExpr,
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 10, 3.2, 13, 5.2, 16, 7.5],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0.3, 11, 1.2, 15, 1.8],
+          'circle-opacity': 0.96
+        }
+      }
+    );
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      center: [135.505, 34.685],
+      zoom: 11.4,
+      minZoom: 5,
+      maxZoom: 18,
+      hash: true,
+      attributionControl: false,
+      style: { version: 8, sources, layers }
+    });
+
+    map.addControl(new maplibregl.NavigationControl(), 'top-right');
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-left');
+
+    const hoverHud = document.getElementById('hoverHud');
+    const hudSwatch = document.getElementById('hudSwatch');
+    const hudPrice = document.getElementById('hudPrice');
+    const hudSub = document.getElementById('hudSub');
+
+    function formatRate(r) {
+      if (r === undefined || r === null) return '';
+      const sign = r > 0 ? '+' : '';
+      return `${sign}${Number(r).toFixed(1)}%`;
+    }
+
+    map.on('mousemove', (e) => {
+      const ptFeats = map.queryRenderedFeatures(e.point, { layers: ['japan-points'] });
+      if (ptFeats.length > 0) {
+        map.getCanvas().style.cursor = 'pointer';
+        const pr = ptFeats[0].properties;
+        const p = Number(pr.p);
+        const r = pr.r !== undefined ? Number(pr.r) : null;
+        const tsuboMan = Math.round((p * 3.305785) / 10);
+        hudSwatch.style.background = valueToColor(currentMode === 'rate' ? (r ?? 0) : p, activeStops());
+        hudPrice.textContent = `実測 ${p.toLocaleString()} 千円/㎡` + (r !== null ? ` (${formatRate(r)})` : '');
+        hudSub.textContent = `坪約${tsuboMan.toLocaleString()}万円 ｜ ${pr.a || ''}`;
+        hoverHud.classList.add('visible');
+        return;
+      }
+
+      const tokyoFeats = map.queryRenderedFeatures(e.point, { layers: ['tokyo-line'] });
+      if (tokyoFeats.length > 0) {
+        map.getCanvas().style.cursor = 'pointer';
+        const pr = tokyoFeats[0].properties;
+        const p = Number(pr.p);
+        const tsuboMan = Math.round((p * 3.305785) / 10);
+        hudSwatch.style.background = valueToColor(p, activeStops());
+        hudPrice.textContent = `${p.toLocaleString()} 千円/㎡`;
+        hudSub.textContent = `${pr.w || '東京23区'} 公式路線価 ｜ 坪約${tsuboMan.toLocaleString()}万円`;
+        hoverHud.classList.add('visible');
+        return;
+      }
+
+      const jpFeats = map.queryRenderedFeatures(e.point, { layers: roadLayerIds });
+      if (jpFeats.length > 0) {
+        map.getCanvas().style.cursor = 'pointer';
+        const pr = jpFeats[0].properties;
+        const p = Number(pr.p);
+        const r = pr.r !== undefined ? Number(pr.r) : null;
+        const tsuboMan = Math.round((p * 3.305785) / 10);
+        hudSwatch.style.background = valueToColor(currentMode === 'rate' ? (r ?? 0) : p, activeStops());
+        hudPrice.textContent = `推定 ${p.toLocaleString()} 千円/㎡` + (r !== null ? ` (${formatRate(r)})` : '');
+        hudSub.textContent = `坪約${tsuboMan.toLocaleString()}万円`;
+        hoverHud.classList.add('visible');
+        return;
+      }
+
+      map.getCanvas().style.cursor = '';
+      hoverHud.classList.remove('visible');
+    });
+
+    map.on('click', (e) => {
+      const ptFeats = map.queryRenderedFeatures(e.point, { layers: ['japan-points'] });
+      if (ptFeats.length > 0) {
+        const pr = ptFeats[0].properties;
+        const p = Number(pr.p);
+        const r = pr.r !== undefined ? Number(pr.r) : null;
+        const yen = Math.round(p * 1000).toLocaleString();
+        const tsuboMan = Math.round((p * 3.305785) / 10).toLocaleString();
+        const color = valueToColor(currentMode === 'rate' ? (r ?? 0) : p, activeStops());
+        const rateClass = r === null ? 'rate-flat' : (r > 0 ? 'rate-up' : (r < 0 ? 'rate-down' : 'rate-flat'));
+        const rateHtml = r !== null ? `<span class="${rateClass}">前年比 ${formatRate(r)}</span>` : '';
+        const stationHtml = pr.s ? `最寄駅：${pr.s}${pr.d ? `（約${Number(pr.d).toLocaleString()}m）` : ''}` : '';
+        const zoningHtml = pr.z ? `用途地域：${pr.z}` : '';
+        new maplibregl.Popup({ offset: 10 })
+          .setLngLat(e.lngLat)
+          .setHTML(`
+            <div><span class="popup-badge">${pr.t || ''}</span><span class="popup-badge">${pr.u || ''}</span>${rateHtml}</div>
+            <div class="popup-addr">${pr.a || ''}</div>
+            <div class="popup-price"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>${p.toLocaleString()} <span class="popup-unit">千円/㎡</span></div>
+            <div class="popup-tsubo">坪単価：約 ${tsuboMan} 万円/坪（${yen} 円/㎡）</div>
+            <div class="popup-meta">${stationHtml ? stationHtml + '<br>' : ''}${zoningHtml}</div>
+          `).addTo(map);
+        return;
+      }
+
+      const tokyoFeats = map.queryRenderedFeatures(e.point, { layers: ['tokyo-line'] });
+      if (tokyoFeats.length > 0) {
+        const pr = tokyoFeats[0].properties;
+        const p = Number(pr.p);
+        const yen = (p * 1000).toLocaleString();
+        const tsuboMan = Math.round((p * 3.305785) / 10).toLocaleString();
+        const color = valueToColor(p, activeStops());
+        new maplibregl.Popup({ offset: 10 })
+          .setLngLat(e.lngLat)
+          .setHTML(`
+            <div><span class="popup-badge">${pr.w || '東京23区'}</span><span class="popup-badge">公式 固定資産税路線価</span></div>
+            <div class="popup-price" style="margin-top:6px;"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>${p.toLocaleString()} <span class="popup-unit">千円/㎡</span></div>
+            <div class="popup-tsubo">坪単価：約 ${tsuboMan} 万円/坪（${yen} 円/㎡）</div>
+            <div class="popup-meta">※令和6基準年度（東京都主税局）</div>
+          `).addTo(map);
+        return;
+      }
+
+      const jpFeats = map.queryRenderedFeatures(e.point, { layers: roadLayerIds });
+      if (jpFeats.length > 0) {
+        const pr = jpFeats[0].properties;
+        const p = Number(pr.p);
+        const r = pr.r !== undefined ? Number(pr.r) : null;
+        const yen = Math.round(p * 1000).toLocaleString();
+        const tsuboMan = Math.round((p * 3.305785) / 10).toLocaleString();
+        const color = valueToColor(currentMode === 'rate' ? (r ?? 0) : p, activeStops());
+        const rateClass = r === null ? 'rate-flat' : (r > 0 ? 'rate-up' : (r < 0 ? 'rate-down' : 'rate-flat'));
+        const rateHtml = r !== null ? `<span class="${rateClass}">周辺前年比 ${formatRate(r)}</span>` : '';
+        new maplibregl.Popup({ offset: 10 })
+          .setLngLat(e.lngLat)
+          .setHTML(`
+            <div><span class="popup-badge">推定地価</span>${rateHtml}</div>
+            <div class="popup-price" style="margin-top:6px;"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>${p.toLocaleString()} <span class="popup-unit">千円/㎡</span></div>
+            <div class="popup-tsubo">坪単価：約 ${tsuboMan} 万円/坪（${yen} 円/㎡）</div>
+            <div class="popup-meta">※近隣の2026年地価公示・地価調査から補間した推定値です。</div>
+          `).addTo(map);
+      }
+    });
+
+    function syncTokyoVisibility() {
+      const checked = document.getElementById('toggleTokyoOfficial').checked;
+      const show = checked && currentMode !== 'rate';
+      map.setLayoutProperty('tokyo-line', 'visibility', show ? 'visible' : 'none');
+    }
+
+    document.querySelectorAll('#modeChips .chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentMode = btn.dataset.mode;
+        document.querySelectorAll('#modeChips .chip').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const expr = currentMode === 'rate' ? rateExpr : (currentMode === 'metro' ? metroExpr : nationalExpr);
+        roadLayerIds.forEach((id) => map.setPaintProperty(id, 'line-color', expr));
+        map.setPaintProperty('japan-points', 'circle-color', expr);
+        if (currentMode !== 'rate') map.setPaintProperty('tokyo-line', 'line-color', expr);
+        syncTokyoVisibility();
+        renderLegend();
+      });
+    });
+
+    document.querySelectorAll('#jumpChips .chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        map.flyTo({ center: [Number(btn.dataset.lon), Number(btn.dataset.lat)], zoom: Number(btn.dataset.zoom), duration: 1000 });
+      });
+    });
+
+    const baseIds = ['pale', 'std', 'blank', 'photo'];
+    document.querySelectorAll('#basemapChips .chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.base;
+        document.querySelectorAll('#basemapChips .chip').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        baseIds.forEach((id) => map.setLayoutProperty(`base-${id}`, 'visibility', id === target ? 'visible' : 'none'));
+      });
+    });
+
+    document.getElementById('toggleTokyoOfficial').addEventListener('change', syncTokyoVisibility);
+    document.getElementById('togglePoints').addEventListener('change', (e) => {
+      map.setLayoutProperty('japan-points', 'visibility', e.target.checked ? 'visible' : 'none');
+    });
+
+    const opacitySlider = document.getElementById('opacitySlider');
+    const opacityVal = document.getElementById('opacityVal');
+    opacitySlider.addEventListener('input', () => {
+      const v = Number(opacitySlider.value);
+      opacityVal.textContent = `${v}%`;
+      roadLayerIds.forEach((id) => map.setPaintProperty(id, 'line-opacity', v / 100));
+      map.setPaintProperty('tokyo-line', 'line-opacity', v / 100);
+    });
+
+    const minPriceSlider = document.getElementById('minPriceSlider');
+    const minPriceVal = document.getElementById('minPriceVal');
+    minPriceSlider.addEventListener('input', () => {
+      const v = Number(minPriceSlider.value);
+      minPriceVal.textContent = v === 0 ? 'すべて' : `${v.toLocaleString()}千円〜`;
+      const filt = v === 0 ? null : ['>=', ['get', 'p'], v];
+      roadLayerIds.forEach((id) => map.setFilter(id, filt));
+      map.setFilter('tokyo-line', filt);
+      map.setFilter('japan-points', filt);
+    });
+
+    const collapseBtn = document.getElementById('collapseBtn');
+    const panelBody = document.getElementById('panelBody');
+    collapseBtn.addEventListener('click', () => {
+      const collapsed = panelBody.classList.toggle('collapsed');
+      collapseBtn.textContent = collapsed ? '+' : '−';
+    });
+
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const searchMsg = document.getElementById('searchMsg');
+
+    async function doSearch() {
+      const q = searchInput.value.trim();
+      if (!q) return;
+      searchMsg.textContent = '';
+      try {
+        const res = await fetch(`https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(q)}`);
+        const items = await res.json();
+        if (!items || items.length === 0) {
+          searchMsg.textContent = '該当する場所が見つかりませんでした';
+          return;
+        }
+        const [lon, lat] = items[0].geometry.coordinates;
+        map.flyTo({ center: [lon, lat], zoom: 13.8, duration: 1000 });
+      } catch (err) {
+        searchMsg.textContent = '検索に失敗しました（ネットワークを確認してください）';
+      }
+    }
+    searchBtn.addEventListener('click', doSearch);
+    searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+  </script>
+</body>
+</html>

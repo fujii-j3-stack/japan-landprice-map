@@ -1,0 +1,15 @@
+# Dependencies & local environments
+node_modules/
+.venv/
+
+# Raw / intermediate build artifacts (too large for git)
+data/
+public/data/
+public/tiles/japan_roads.pmtiles
+public/tiles/tokyo/
+public/tiles/osaka/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
