@@ -1,13 +1,16 @@
-import gzip
 import os
 import time
 from pmtiles.reader import MmapSource, all_tiles
 from pmtiles.tile import Compression, TileType, zxy_to_tileid
 from pmtiles.writer import Writer
 
-ROOT = r"C:\Users\jun\.gemini\antigravity\scratch\japan-landprice-map"
-PUB_TILES = os.path.join(ROOT, "public", "tiles")
-SRC_ROADS = os.path.join(PUB_TILES, "japan_roads.pmtiles")
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_ROOT = os.environ.get(
+    "DATA_ROOT",
+    r"C:\Users\jun\.gemini\antigravity\scratch\japan-landprice-map\data",
+)
+PUB_TILES = os.path.join(REPO_ROOT, "public", "tiles")
+SRC_ROADS = os.path.join(DATA_ROOT, "japan_roads.pmtiles")
 
 # Remove any old part files
 for fn in os.listdir(PUB_TILES):

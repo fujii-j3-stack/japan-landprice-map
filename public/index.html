@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>日本全国 地価・路線価マップ（2026年）</title>
+  <title>日本全国 地価・路線価マップ（1983〜2026年 変遷対応）</title>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
@@ -22,7 +22,7 @@
       position: absolute;
       top: 12px;
       left: 12px;
-      width: 326px;
+      width: 332px;
       max-width: calc(100vw - 24px);
       background: rgba(255, 255, 255, 0.95);
       backdrop-filter: blur(8px);
@@ -31,7 +31,7 @@
       padding: 14px 16px;
       z-index: 10;
       border: 1px solid rgba(0, 0, 0, 0.08);
-      max-height: calc(100vh - 48px);
+      max-height: calc(100vh - 110px);
       overflow-y: auto;
     }
     .panel-header {
@@ -96,8 +96,25 @@
     .chip:hover { background: #eef4f9; border-color: #2f7db6; color: #1f5c8a; }
     .chip.active { background: #2f7db6; border-color: #2f7db6; color: #fff; }
 
+    .sub-panel {
+      margin-top: 7px;
+      padding: 8px 9px;
+      border-radius: 8px;
+      background: #f5f8fb;
+      border: 1px solid #dce6f0;
+      display: none;
+    }
+    .sub-panel.visible { display: block; }
+    .sub-panel-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #2a5375;
+      margin-bottom: 5px;
+    }
+
     .toggle-list { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; font-size: 12px; color: #333; }
     .toggle-list label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .inline-note { font-size: 10px; color: #7a869a; margin-left: 20px; margin-top: -2px; line-height: 1.3; }
 
     .slider-row {
       display: flex;
@@ -123,7 +140,7 @@
       top: 12px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(20, 24, 31, 0.88);
+      background: rgba(20, 24, 31, 0.90);
       color: #fff;
       padding: 8px 16px;
       border-radius: 999px;
@@ -135,7 +152,7 @@
       z-index: 10;
       pointer-events: none;
       white-space: nowrap;
-      max-width: calc(100vw - 370px);
+      max-width: calc(100vw - 380px);
       overflow: hidden;
       text-overflow: ellipsis;
     }
@@ -149,6 +166,111 @@
     }
     .hud-price { font-weight: 700; font-size: 14px; }
     .hud-sub { color: #cbd5e1; font-size: 12px; }
+
+    /* Timeline Bar */
+    .timeline-bar {
+      position: absolute;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(560px, calc(100vw - 320px));
+      min-width: 320px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-radius: 14px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      padding: 10px 14px 9px;
+      z-index: 10;
+      transition: opacity 0.2s;
+    }
+    .timeline-bar.rate-inactive {
+      opacity: 0.78;
+    }
+    .timeline-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 5px;
+    }
+    .timeline-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .play-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: #2f7db6;
+      color: #fff;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .play-btn:hover { background: #246696; }
+    .play-btn.playing { background: #c3264b; }
+    .timeline-year {
+      font-size: 18px;
+      font-weight: 800;
+      color: #111;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .timeline-era {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #eef4f9;
+      color: #1f5c8a;
+    }
+    .timeline-hint {
+      font-size: 10.5px;
+      color: #667085;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .timeline-slider-wrap {
+      padding: 0 2px;
+    }
+    .timeline-slider {
+      width: 100%;
+      accent-color: #2f7db6;
+      cursor: pointer;
+      margin: 0;
+      display: block;
+    }
+    .timeline-ticks {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      margin-top: 3px;
+    }
+    .timeline-tick {
+      border: none;
+      background: transparent;
+      padding: 2px 0;
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      color: #667085;
+      cursor: pointer;
+      text-align: center;
+      border-radius: 4px;
+      transition: all 0.12s;
+    }
+    .timeline-tick:hover { background: #eef4f9; color: #1f5c8a; }
+    .timeline-tick.active {
+      color: #2f7db6;
+      font-weight: 800;
+      background: #e7f1fa;
+    }
 
     .legend {
       position: absolute;
@@ -188,12 +310,14 @@
       z-index: 5;
     }
 
+    /* Popup & History Chart */
     .maplibregl-popup-content {
-      border-radius: 10px !important;
+      border-radius: 12px !important;
       padding: 12px 14px !important;
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18) !important;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.20) !important;
       font-family: inherit;
-      min-width: 225px;
+      min-width: 292px;
+      max-width: 344px;
     }
     .popup-badge {
       display: inline-block;
@@ -205,14 +329,113 @@
       color: #1f5c8a;
       margin-right: 4px;
     }
+    .popup-badge.era { background: #fdf2e9; color: #b45309; }
     .popup-addr { font-size: 12px; font-weight: 600; color: #333; margin: 5px 0 4px; }
-    .popup-price { font-size: 20px; font-weight: 800; color: #111; line-height: 1.2; }
+    .popup-price { font-size: 20px; font-weight: 800; color: #111; line-height: 1.2; font-variant-numeric: tabular-nums; }
     .popup-unit { font-size: 12px; font-weight: 500; color: #444; }
-    .popup-tsubo { margin-top: 4px; font-size: 12px; color: #2f7db6; font-weight: 600; }
-    .popup-meta { margin-top: 6px; padding-top: 6px; border-top: 1px solid #eee; font-size: 11px; color: #555; line-height: 1.45; }
+    .popup-tsubo { margin-top: 3px; font-size: 11.5px; color: #2f7db6; font-weight: 600; }
+    .popup-subline { margin-top: 2px; font-size: 11px; color: #555; }
+    .popup-meta { margin-top: 6px; padding-top: 6px; border-top: 1px solid #eee; font-size: 10.5px; color: #666; line-height: 1.45; }
     .rate-up { color: #c3264b; font-weight: 700; }
     .rate-down { color: #2f7db6; font-weight: 700; }
     .rate-flat { color: #555; font-weight: 700; }
+
+    .chart-box {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #eceff3;
+    }
+    .chart-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .chart-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #344054;
+    }
+    .chart-tabs {
+      display: flex;
+      gap: 3px;
+    }
+    .chart-tab {
+      border: 1px solid #d5dae0;
+      background: #fff;
+      color: #475467;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .chart-tab.active {
+      background: #2f7db6;
+      border-color: #2f7db6;
+      color: #fff;
+      font-weight: 600;
+    }
+    .chart-readout {
+      font-size: 10.5px;
+      color: #475467;
+      min-height: 15px;
+      margin-bottom: 2px;
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .chart-svg-wrap {
+      width: 100%;
+      position: relative;
+      user-select: none;
+    }
+    .chart-svg {
+      width: 100%;
+      height: 112px;
+      display: block;
+      overflow: visible;
+    }
+    .delta-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .delta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: #f4f6f9;
+      color: #344054;
+      font-variant-numeric: tabular-nums;
+    }
+    .delta-pill .d-lbl { color: #667085; }
+
+    @media (max-width: 1020px) {
+      .timeline-bar {
+        left: 12px;
+        transform: none;
+        width: calc(100vw - 290px);
+        min-width: 260px;
+      }
+      .hover-hud { max-width: calc(100vw - 24px); }
+    }
+    @media (max-width: 720px) {
+      .legend { display: none; }
+      .timeline-bar {
+        left: 10px;
+        right: 10px;
+        width: auto;
+        transform: none;
+        bottom: 24px;
+      }
+      .timeline-ticks { font-size: 9px; }
+    }
   </style>
 </head>
 <body>
@@ -228,7 +451,7 @@
     <div class="panel-header">
       <div>
         <h1 class="panel-title">日本全国 地価・路線価マップ</h1>
-        <div class="panel-subtitle">2026年 地価公示＋地価調査（47,021地点）＋東京23区公式路線価</div>
+        <div class="panel-subtitle">1983〜2026年 地価公示＋地価調査（47,021地点）＋東京23区公式</div>
       </div>
       <button class="collapse-btn" id="collapseBtn" title="パネルを開閉">−</button>
     </div>
@@ -259,7 +482,18 @@
       <div class="chip-group" id="modeChips">
         <button class="chip active" data-mode="national">地価（全国標準）</button>
         <button class="chip" data-mode="metro">地価（大都市向け）</button>
-        <button class="chip" data-mode="rate">前年比変動率（%）</button>
+        <button class="chip" data-mode="rate">騰落率マップ（%）</button>
+      </div>
+
+      <div class="sub-panel" id="ratePeriodPanel">
+        <div class="sub-panel-title">比較期間（2026年との比較）</div>
+        <div class="chip-group" id="ratePeriodChips">
+          <button class="chip active" data-period="1y">前年比</button>
+          <button class="chip" data-period="5y">5年比</button>
+          <button class="chip" data-period="10y">10年比</button>
+          <button class="chip" data-period="covid">コロナ前比</button>
+          <button class="chip" data-period="bubble">バブル期比</button>
+        </div>
       </div>
 
       <div class="section-label">背景地図</div>
@@ -273,7 +507,8 @@
       <div class="section-label">レイヤー・表示調整</div>
       <div class="toggle-list">
         <label><input type="checkbox" id="toggleTokyoOfficial" checked /> 東京23区は公式「固定資産税路線価」を優先</label>
-        <label><input type="checkbox" id="togglePoints" /> 全国の実測地点ピン（47,021点）</label>
+        <div class="inline-note" id="tokyoNote">※過去年・騰落率表示中は全国統一データへ自動切替</div>
+        <label><input type="checkbox" id="togglePoints" /> 全国の実測地点ピン（クリックで最大44年推移）</label>
       </div>
       <div class="slider-row">
         <span>道路の不透明度</span>
@@ -288,6 +523,22 @@
     </div>
   </div>
 
+  <!-- Timeline Bar -->
+  <div class="timeline-bar" id="timelineBar">
+    <div class="timeline-top">
+      <div class="timeline-left">
+        <button class="play-btn" id="playBtn" title="1991年〜2026年を自動再生">▶</button>
+        <span class="timeline-year" id="timelineYearText">2026年</span>
+        <span class="timeline-era" id="timelineEraText">最新</span>
+      </div>
+      <div class="timeline-hint" id="timelineHint">年代を動かして35年間の地価変遷を見る</div>
+    </div>
+    <div class="timeline-slider-wrap">
+      <input class="timeline-slider" id="yearSlider" type="range" min="0" max="9" step="1" value="9" />
+      <div class="timeline-ticks" id="timelineTicks"></div>
+    </div>
+  </div>
+
   <div class="legend">
     <div class="legend-title" id="legendTitle">地価・路線価（全国標準・千円/㎡）</div>
     <div class="legend-grid" id="legendGrid"></div>
@@ -295,7 +546,7 @@
   </div>
 
   <div class="attribution-bar">
-    データ：国土交通省「国土数値情報 2026年」／ 東京都主税局（CC BY 4.0）／ OpenStreetMap contributors ／ 国土地理院
+    データ：国土交通省「国土数値情報 1983〜2026年」／ 東京都主税局（CC BY 4.0）／ OpenStreetMap contributors ／ 国土地理院
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -323,29 +574,149 @@
       [1500, '1500 - 3000'], [3000, '3000 以上']
     ].map(([min, label], i) => ({ min, label, color: PALETTE_17[i] }));
 
-    const RATE_STOPS = [
-      { min: -99,  label: '下落（〜 -0.5%）',     color: '#2f7db6' },
-      { min: -0.5, label: '横ばい（-0.5 〜 +1%）', color: '#a8ddb5' },
-      { min: 1.0,  label: '+1.0 〜 +3.0%',       color: '#fef0a5' },
-      { min: 3.0,  label: '+3.0 〜 +5.0%',       color: '#fdbe6e' },
-      { min: 5.0,  label: '+5.0 〜 +8.0%',       color: '#f16744' },
-      { min: 8.0,  label: '+8.0 〜 +12.0%',      color: '#c3264b' },
-      { min: 12.0, label: '+12.0% 以上',         color: '#6e0142' },
+    const TIMELINE = [
+      { year: 1991, prop: 'p91', era: 'バブル期ピーク' },
+      { year: 1996, prop: 'p96', era: 'バブル崩壊後' },
+      { year: 2001, prop: 'p01', era: 'ITバブル期' },
+      { year: 2006, prop: 'p06', era: 'ミニバブル期' },
+      { year: 2011, prop: 'p11', era: 'リーマン後' },
+      { year: 2016, prop: 'p16', era: '10年前' },
+      { year: 2020, prop: 'p20', era: 'コロナ前' },
+      { year: 2021, prop: 'p21', era: '5年前・コロナ禍' },
+      { year: 2023, prop: 'p23', era: '回復期' },
+      { year: 2026, prop: 'p',   era: '最新' }
     ];
 
-    function buildStepExpr(prop, stops) {
-      const expr = ['step', ['coalesce', ['get', prop], 0], stops[0].color];
-      for (let i = 1; i < stops.length; i++) {
-        expr.push(stops[i].min, stops[i].color);
+    const RATE_CONFIGS = {
+      '1y': {
+        label: '前年比',
+        title: '対前年変動率（2025→2026年・%）',
+        note: '2026年地価公示・地価調査に基づく周辺前年比（東京公式路線価レイヤーは自動非表示）',
+        baseProp: null,
+        stops: [
+          { min: -999, label: '下落（〜 -0.5%）',     color: '#2f7db6' },
+          { min: -0.5, label: '横ばい（-0.5 〜 +1%）', color: '#a8ddb5' },
+          { min: 1.0,  label: '+1.0 〜 +3.0%',       color: '#fef0a5' },
+          { min: 3.0,  label: '+3.0 〜 +5.0%',       color: '#fdbe6e' },
+          { min: 5.0,  label: '+5.0 〜 +8.0%',       color: '#f16744' },
+          { min: 8.0,  label: '+8.0 〜 +12.0%',      color: '#c3264b' },
+          { min: 12.0, label: '+12.0% 以上',         color: '#6e0142' }
+        ]
+      },
+      '5y': {
+        label: '5年比',
+        title: '5年騰落率（2021→2026年・%）',
+        note: '2021年と2026年の同一地点比較から算出した5年間の変化率',
+        baseProp: 'p21',
+        stops: [
+          { min: -999, label: '下落（〜 -10%）',      color: '#264b96' },
+          { min: -10,  label: 'やや下落（-10 〜 -2%）', color: '#4e8ec9' },
+          { min: -2,   label: '横ばい（-2 〜 +3%）',   color: '#a8ddb5' },
+          { min: 3,    label: '+3 〜 +10%',          color: '#fef0a5' },
+          { min: 10,   label: '+10 〜 +20%',         color: '#fdbe6e' },
+          { min: 20,   label: '+20 〜 +35%',         color: '#f16744' },
+          { min: 35,   label: '+35 〜 +50%',         color: '#c3264b' },
+          { min: 50,   label: '+50% 以上',           color: '#6e0142' }
+        ]
+      },
+      'covid': {
+        label: 'コロナ前比',
+        title: 'コロナ前比 騰落率（2020→2026年・%）',
+        note: 'コロナ禍直前（2020年）と2026年の比較。観光・再開発エリアの伸びが一目でわかります。',
+        baseProp: 'p20',
+        stops: [
+          { min: -999, label: '下落（〜 -10%）',      color: '#264b96' },
+          { min: -10,  label: 'やや下落（-10 〜 -2%）', color: '#4e8ec9' },
+          { min: -2,   label: '横ばい（-2 〜 +3%）',   color: '#a8ddb5' },
+          { min: 3,    label: '+3 〜 +10%',          color: '#fef0a5' },
+          { min: 10,   label: '+10 〜 +20%',         color: '#fdbe6e' },
+          { min: 20,   label: '+20 〜 +35%',         color: '#f16744' },
+          { min: 35,   label: '+35 〜 +50%',         color: '#c3264b' },
+          { min: 50,   label: '+50% 以上',           color: '#6e0142' }
+        ]
+      },
+      '10y': {
+        label: '10年比',
+        title: '10年騰落率（2016→2026年・%）',
+        note: '2016年から2026年までの10年間変化率。+100%以上は地価が2倍超に上昇したエリア。',
+        baseProp: 'p16',
+        stops: [
+          { min: -999, label: '大幅下落（〜 -20%）',   color: '#264b96' },
+          { min: -20,  label: '下落（-20 〜 -5%）',    color: '#4e8ec9' },
+          { min: -5,   label: '横ばい（-5 〜 +5%）',   color: '#a8ddb5' },
+          { min: 5,    label: '+5 〜 +20%',          color: '#fef0a5' },
+          { min: 20,   label: '+20 〜 +40%',         color: '#fdbe6e' },
+          { min: 40,   label: '+40 〜 +70%',         color: '#f16744' },
+          { min: 70,   label: '+70 〜 +100%',        color: '#c3264b' },
+          { min: 100,  label: '+100% 以上（2倍超）',   color: '#6e0142' }
+        ]
+      },
+      'bubble': {
+        label: 'バブル期比',
+        title: 'バブル期比（1991→2026年・%）',
+        note: '平成バブル絶頂期（1991年）と2026年の比較。オレンジ〜濃紅はバブル期を超えたエリア。',
+        baseProp: 'p91',
+        stops: [
+          { min: -999, label: '1/3未満（〜 -70%）',     color: '#233b7a' },
+          { min: -70,  label: '半値以下（-70 〜 -50%）', color: '#346bb0' },
+          { min: -50,  label: '3〜5割減（-50 〜 -30%）', color: '#67a9cf' },
+          { min: -30,  label: '1〜3割減（-30 〜 -10%）', color: '#b8e1c6' },
+          { min: -10,  label: 'バブル付近（-10 〜 0%）', color: '#fef0a5' },
+          { min: 0,    label: 'バブル超え（0 〜 +25%）', color: '#fd9b4e' },
+          { min: 25,   label: '大幅超え（+25 〜 +60%）', color: '#d6334c' },
+          { min: 60,   label: '+60% 以上（1.6倍超）',   color: '#6e0142' }
+        ]
       }
-      return expr;
+    };
+
+    function buildPriceExpr(prop, stops) {
+      const valExpr = ['to-number', ['get', prop], 0];
+      const stepExpr = ['step', valExpr, stops[0].color];
+      for (let i = 1; i < stops.length; i++) {
+        stepExpr.push(stops[i].min, stops[i].color);
+      }
+      return [
+        'case',
+        ['>', valExpr, 0],
+        stepExpr,
+        'rgba(176, 186, 196, 0.38)'
+      ];
     }
 
-    const nationalExpr = buildStepExpr('p', NATIONAL_STOPS);
-    const metroExpr = buildStepExpr('p', METRO_STOPS);
-    const rateExpr = buildStepExpr('r', RATE_STOPS);
+    function buildRateExpr(periodKey) {
+      const cfg = RATE_CONFIGS[periodKey];
+      const stops = cfg.stops;
+      if (!cfg.baseProp) {
+        const rExpr = ['to-number', ['get', 'r'], 0];
+        const stepExpr = ['step', rExpr, stops[0].color];
+        for (let i = 1; i < stops.length; i++) {
+          stepExpr.push(stops[i].min, stops[i].color);
+        }
+        return [
+          'case',
+          ['has', 'r'],
+          stepExpr,
+          'rgba(176, 186, 196, 0.45)'
+        ];
+      }
+      const bp = cfg.baseProp;
+      const pExpr = ['to-number', ['get', 'p'], 0];
+      const bExpr = ['to-number', ['get', bp], 0];
+      const pctExpr = ['*', ['/', ['-', pExpr, bExpr], ['max', 1, bExpr]], 100];
+      const stepExpr = ['step', pctExpr, stops[0].color];
+      for (let i = 1; i < stops.length; i++) {
+        stepExpr.push(stops[i].min, stops[i].color);
+      }
+      return [
+        'case',
+        ['all', ['>', bExpr, 0], ['>', pExpr, 0]],
+        stepExpr,
+        'rgba(176, 186, 196, 0.42)'
+      ];
+    }
 
     function valueToColor(val, stops) {
+      if (val === null || val === undefined || Number.isNaN(val)) return '#b0bac4';
       for (let i = stops.length - 1; i >= 0; i--) {
         if (val >= stops[i].min) return stops[i].color;
       }
@@ -353,10 +724,42 @@
     }
 
     let currentMode = 'national';
+    let lastPriceMode = 'national';
+    let currentRatePeriod = '1y';
+    let currentYearIdx = TIMELINE.length - 1; // 2026
+    let playTimer = null;
+
+    function activeTimeline() {
+      return TIMELINE[currentYearIdx];
+    }
 
     function activeStops() {
-      if (currentMode === 'rate') return RATE_STOPS;
+      if (currentMode === 'rate') return RATE_CONFIGS[currentRatePeriod].stops;
       return currentMode === 'metro' ? METRO_STOPS : NATIONAL_STOPS;
+    }
+
+    function computeFeatureRate(pr, periodKey) {
+      const cfg = RATE_CONFIGS[periodKey];
+      if (!cfg.baseProp) {
+        return pr.r !== undefined && pr.r !== null ? Number(pr.r) : null;
+      }
+      const p26 = Number(pr.p);
+      const base = pr[cfg.baseProp] !== undefined ? Number(pr[cfg.baseProp]) : 0;
+      if (!p26 || !base || base <= 0) return null;
+      return ((p26 - base) / base) * 100;
+    }
+
+    function formatRate(r) {
+      if (r === undefined || r === null || Number.isNaN(r)) return '-';
+      const sign = r > 0 ? '+' : '';
+      return `${sign}${Number(r).toFixed(1)}%`;
+    }
+
+    function rateClassOf(r) {
+      if (r === null || r === undefined || Number.isNaN(r)) return 'rate-flat';
+      if (r > 0.05) return 'rate-up';
+      if (r < -0.05) return 'rate-down';
+      return 'rate-flat';
     }
 
     function renderLegend() {
@@ -366,10 +769,11 @@
       grid.innerHTML = '';
 
       if (currentMode === 'rate') {
-        title.textContent = '対前年変動率（%）';
-        note.textContent = '2026年地価公示・地価調査に基づく周辺変動率（東京公式路線価レイヤーは自動的に非表示）';
+        const cfg = RATE_CONFIGS[currentRatePeriod];
+        title.textContent = cfg.title;
+        note.textContent = cfg.note;
         grid.classList.add('single-col');
-        RATE_STOPS.forEach((item) => {
+        cfg.stops.forEach((item) => {
           const div = document.createElement('div');
           div.className = 'legend-item';
           div.innerHTML = `<span class="legend-color" style="background:${item.color}"></span><span>${item.label}</span>`;
@@ -379,9 +783,16 @@
       }
 
       const stops = activeStops();
+      const tl = activeTimeline();
       grid.classList.remove('single-col');
-      title.textContent = currentMode === 'metro' ? '地価・路線価（大都市向け・千円/㎡）' : '地価・路線価（全国標準・千円/㎡）';
-      note.textContent = '※全国は2026年公示・調査地価からの推定値。東京23区優先ON時は公式の固定資産税路線価（公示の約7割水準）を表示。';
+      const scaleLbl = currentMode === 'metro' ? '大都市向け' : '全国標準';
+      title.textContent = `${tl.year}年 地価・路線価（${scaleLbl}・千円/㎡）`;
+      if (tl.year === 2026) {
+        note.textContent = '※全国は2026年公示・調査地価からの推定値。東京23区優先ON時は公式の固定資産税路線価（公示の約7割水準）を表示。';
+      } else {
+        note.textContent = `※${tl.year}年（${tl.era}）時点の推定地価（同一地点の過去推移比から全国道路へ補間）。東京公式路線価レイヤーは2026年表示時のみ適用。`;
+      }
+
       const half = Math.ceil(stops.length / 2);
       for (let row = 0; row < half; row++) {
         [stops[row], stops[row + half]].forEach((item) => {
@@ -394,16 +805,49 @@
         });
       }
     }
+
+    // Build timeline tick buttons
+    const timelineTicksEl = document.getElementById('timelineTicks');
+    TIMELINE.forEach((item, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'timeline-tick' + (idx === currentYearIdx ? ' active' : '');
+      btn.textContent = String(item.year);
+      btn.title = `${item.year}年（${item.era}）`;
+      btn.dataset.idx = String(idx);
+      timelineTicksEl.appendChild(btn);
+    });
+
+    function updateTimelineUI() {
+      const tl = activeTimeline();
+      document.getElementById('timelineYearText').textContent = `${tl.year}年`;
+      document.getElementById('timelineEraText').textContent = tl.era;
+      document.getElementById('yearSlider').value = String(currentYearIdx);
+      document.querySelectorAll('#timelineTicks .timeline-tick').forEach((b, i) => {
+        b.classList.toggle('active', i === currentYearIdx);
+      });
+      const bar = document.getElementById('timelineBar');
+      const hint = document.getElementById('timelineHint');
+      if (currentMode === 'rate') {
+        bar.classList.add('rate-inactive');
+        hint.textContent = `騰落率モード中（${RATE_CONFIGS[currentRatePeriod].label}）— 年代選択で地価へ切替`;
+      } else {
+        bar.classList.remove('rate-inactive');
+        hint.textContent = tl.year === 2026
+          ? 'スライダー・再生で1991年からの35年変遷を表示'
+          : `${tl.year}年時点を表示中（2026年との比較は「騰落率マップ」へ）`;
+      }
+    }
+
     renderLegend();
+    updateTimelineUI();
 
     const protocol = new pmtiles.Protocol();
     maplibregl.addProtocol('pmtiles', protocol.tile);
 
-    // Works both on http://127.0.0.1:8765/ and GitHub Pages subpath https://user.github.io/repo/
     const baseHref = window.location.href.split('#')[0].split('?')[0];
     const resolveTile = (rel) => `pmtiles://${new URL(rel, baseHref).href}`;
 
-    const ROAD_PARTS = 5;
+    const ROAD_PARTS = 7;
     const roadLayerIds = [];
     const sources = {
       gsi_pale:  { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 18 },
@@ -421,6 +865,7 @@
       { id: 'base-photo', type: 'raster', source: 'gsi_photo', layout: { visibility: 'none' } }
     ];
 
+    const initialExpr = buildPriceExpr('p', NATIONAL_STOPS);
     const roadLineWidth = ['interpolate', ['exponential', 1.4], ['zoom'], 8, 0.55, 11, 1.1, 13, 1.9, 15, 3.6, 17, 6.5];
 
     for (let i = 0; i < ROAD_PARTS; i++) {
@@ -436,7 +881,7 @@
         minzoom: 8,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-          'line-color': nationalExpr,
+          'line-color': initialExpr,
           'line-width': roadLineWidth,
           'line-opacity': 0.95
         }
@@ -452,7 +897,7 @@
         minzoom: 9,
         layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
         paint: {
-          'line-color': nationalExpr,
+          'line-color': initialExpr,
           'line-width': ['interpolate', ['exponential', 1.4], ['zoom'], 9, 0.75, 11, 1.2, 13, 2.0, 15, 3.7, 17, 6.6],
           'line-opacity': 0.96
         }
@@ -464,7 +909,7 @@
         'source-layer': 'points',
         layout: { visibility: 'none' },
         paint: {
-          'circle-color': nationalExpr,
+          'circle-color': initialExpr,
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 10, 3.2, 13, 5.2, 16, 7.5],
           'circle-stroke-color': '#ffffff',
           'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0.3, 11, 1.2, 15, 1.8],
@@ -475,8 +920,8 @@
 
     const map = new maplibregl.Map({
       container: 'map',
-      center: [135.505, 34.685],
-      zoom: 11.4,
+      center: [139.745, 35.685],
+      zoom: 11.2,
       minZoom: 5,
       maxZoom: 18,
       hash: true,
@@ -487,28 +932,309 @@
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-left');
 
+    // Sync map paint + filters + visibility
+    function syncTokyoVisibility() {
+      const checked = document.getElementById('toggleTokyoOfficial').checked;
+      const is2026 = activeTimeline().year === 2026;
+      const show = checked && currentMode !== 'rate' && is2026;
+      if (map.getLayer('tokyo-line')) {
+        map.setLayoutProperty('tokyo-line', 'visibility', show ? 'visible' : 'none');
+      }
+      const noteEl = document.getElementById('tokyoNote');
+      if (!checked) {
+        noteEl.textContent = '※OFF：東京23区も全国統一の推定地価を表示中';
+        noteEl.style.color = '#7a869a';
+      } else if (currentMode === 'rate') {
+        noteEl.textContent = '※騰落率モード中は全国統一データで色分け表示中';
+        noteEl.style.color = '#b45309';
+      } else if (!is2026) {
+        noteEl.textContent = `※${activeTimeline().year}年表示中のため全国統一データへ自動切替中`;
+        noteEl.style.color = '#b45309';
+      } else {
+        noteEl.textContent = '※過去年・騰落率表示中は全国統一データへ自動切替';
+        noteEl.style.color = '#7a869a';
+      }
+    }
+
+    function applyFilter() {
+      const v = Number(document.getElementById('minPriceSlider').value);
+      document.getElementById('minPriceVal').textContent = v === 0 ? 'すべて' : `${v.toLocaleString()}千円〜`;
+      const prop = currentMode === 'rate' ? 'p' : activeTimeline().prop;
+      const filt = v === 0 ? null : ['>=', ['to-number', ['get', prop], 0], v];
+      const tokyoFilt = v === 0 ? null : ['>=', ['to-number', ['get', 'p'], 0], v];
+      roadLayerIds.forEach((id) => {
+        if (map.getLayer(id)) map.setFilter(id, filt);
+      });
+      if (map.getLayer('japan-points')) map.setFilter('japan-points', filt);
+      if (map.getLayer('tokyo-line')) map.setFilter('tokyo-line', tokyoFilt);
+    }
+
+    function applyMapStyle() {
+      let expr;
+      if (currentMode === 'rate') {
+        expr = buildRateExpr(currentRatePeriod);
+      } else {
+        const stops = currentMode === 'metro' ? METRO_STOPS : NATIONAL_STOPS;
+        expr = buildPriceExpr(activeTimeline().prop, stops);
+      }
+      roadLayerIds.forEach((id) => {
+        if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', expr);
+      });
+      if (map.getLayer('japan-points')) {
+        map.setPaintProperty('japan-points', 'circle-color', expr);
+      }
+      if (currentMode !== 'rate' && map.getLayer('tokyo-line')) {
+        const tokyoExpr = buildPriceExpr('p', currentMode === 'metro' ? METRO_STOPS : NATIONAL_STOPS);
+        map.setPaintProperty('tokyo-line', 'line-color', tokyoExpr);
+      }
+      syncTokyoVisibility();
+      applyFilter();
+      renderLegend();
+      updateTimelineUI();
+    }
+
+    // ---- Historical Series Parsing & Interactive SVG Chart ----
+    function parsePointSeries(pr) {
+      if (pr.hy !== undefined && pr.h) {
+        const startY = Number(pr.hy);
+        const parts = String(pr.h).split(',');
+        const pts = [];
+        for (let i = 0; i < parts.length; i++) {
+          const s = parts[i];
+          if (s !== '') {
+            const v = Number(s);
+            if (v > 0) pts.push({ year: startY + i, val: v });
+          }
+        }
+        if (pts.length >= 2) return pts;
+      }
+      return parseMilestoneSeries(pr);
+    }
+
+    function parseMilestoneSeries(pr) {
+      const pts = [];
+      for (const item of TIMELINE) {
+        const raw = pr[item.prop];
+        if (raw !== undefined && raw !== null) {
+          const v = Number(raw);
+          if (v > 0) pts.push({ year: item.year, val: v });
+        }
+      }
+      return pts;
+    }
+
+    function buildDeltaBadgesHtml(pr) {
+      const p26 = Number(pr.p);
+      if (!p26 || p26 <= 0) return '';
+      const defs = [
+        { lbl: '前年比', val: pr.r !== undefined ? Number(pr.r) : null },
+        { lbl: '5年比', val: computeFeatureRate(pr, '5y') },
+        { lbl: '10年比', val: computeFeatureRate(pr, '10y') },
+        { lbl: 'コロナ前比', val: computeFeatureRate(pr, 'covid') },
+        { lbl: 'バブル期比', val: computeFeatureRate(pr, 'bubble') }
+      ];
+      const pills = defs
+        .filter((d) => d.val !== null && !Number.isNaN(d.val))
+        .map((d) => `<span class="delta-pill"><span class="d-lbl">${d.lbl}</span><span class="${rateClassOf(d.val)}">${formatRate(d.val)}</span></span>`);
+      return pills.length ? `<div class="delta-grid">${pills.join('')}</div>` : '';
+    }
+
+    function mountHistoryChart(container, allSeries, opts) {
+      if (!container || !allSeries || allSeries.length < 2) return;
+      const { title, highlightYear } = opts;
+      const hasLongSpan =
+        allSeries[0].year <= 2013 &&
+        allSeries.filter((d) => d.year >= 2016).length >= 2;
+      let rangeMode = 'all'; // 'all' | '10y'
+
+      const box = document.createElement('div');
+      box.className = 'chart-box';
+      const tabsHtml = hasLongSpan
+        ? `<div class="chart-tabs"><button class="chart-tab active" data-r="all">全期間(${allSeries[0].year}〜)</button><button class="chart-tab" data-r="10y">直近10年</button></div>`
+        : '';
+      box.innerHTML = `
+        <div class="chart-header">
+          <span class="chart-title">${title}</span>
+          ${tabsHtml}
+        </div>
+        <div class="chart-readout">
+          <span class="cr-left"></span>
+          <span class="cr-right"></span>
+        </div>
+        <div class="chart-svg-wrap"></div>
+      `;
+      container.appendChild(box);
+
+      const crLeft = box.querySelector('.cr-left');
+      const crRight = box.querySelector('.cr-right');
+      const svgWrap = box.querySelector('.chart-svg-wrap');
+
+      function draw() {
+        const series = rangeMode === '10y'
+          ? allSeries.filter((d) => d.year >= 2016)
+          : allSeries;
+        if (series.length < 2) return;
+
+        const W = 286, H = 114;
+        const padL = 44, padR = 8, padT = 10, padB = 20;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const minY = series[0].year;
+        const maxY = series[series.length - 1].year;
+        const spanY = Math.max(1, maxY - minY);
+
+        let minV = Infinity, maxV = -Infinity, peak = series[0];
+        for (const pt of series) {
+          if (pt.val < minV) minV = pt.val;
+          if (pt.val > maxV) { maxV = pt.val; peak = pt; }
+        }
+        const yMin = minV === maxV ? Math.max(0, minV * 0.8) : Math.max(0, minV * 0.88);
+        const yMax = minV === maxV ? maxV * 1.2 : maxV * 1.06;
+        const spanV = Math.max(1, yMax - yMin);
+
+        const xOf = (yr) => padL + ((yr - minY) / spanY) * plotW;
+        const yOf = (v) => padT + plotH - ((v - yMin) / spanV) * plotH;
+
+        const coords = series.map((pt) => ({ ...pt, x: xOf(pt.year), y: yOf(pt.val) }));
+        const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+        const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+
+        const latest = coords[coords.length - 1];
+        const first = coords[0];
+        const isUp = latest.val >= first.val;
+        const strokeColor = isUp ? '#c3264b' : '#2f7db6';
+        const gradId = 'cg_' + Math.random().toString(36).slice(2, 8);
+
+        const midV = (yMin + yMax) / 2;
+        const fmtAxis = (v) => Math.round(v).toLocaleString();
+
+        // X axis labels (3 ticks: start, middle, end)
+        const midYear = Math.round((minY + maxY) / 2);
+        const xTicks = [minY, midYear, maxY];
+
+        // Active timeline marker
+        const hlPt = coords.find((c) => c.year === highlightYear);
+        const hlSvg = hlPt
+          ? `<line x1="${hlPt.x.toFixed(1)}" y1="${padT}" x2="${hlPt.x.toFixed(1)}" y2="${padT + plotH}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="2,2" />
+             <circle cx="${hlPt.x.toFixed(1)}" cy="${hlPt.y.toFixed(1)}" r="3.5" fill="#f59e0b" stroke="#fff" stroke-width="1.2" />`
+          : '';
+
+        const peakC = coords.find((c) => c.year === peak.year);
+        const peakSvg = peakC && peakC.year !== latest.year
+          ? `<circle cx="${peakC.x.toFixed(1)}" cy="${peakC.y.toFixed(1)}" r="2.8" fill="#6e0142" stroke="#fff" stroke-width="1" />`
+          : '';
+
+        svgWrap.innerHTML = `
+          <svg class="chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.24" />
+                <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="#eaecf0" stroke-width="1" />
+            <line x1="${padL}" y1="${(padT + plotH / 2).toFixed(1)}" x2="${W - padR}" y2="${(padT + plotH / 2).toFixed(1)}" stroke="#f2f4f7" stroke-width="1" />
+            <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#d0d5dd" stroke-width="1" />
+            <text x="${padL - 4}" y="${padT + 3}" text-anchor="end" font-size="8.5" fill="#667085">${fmtAxis(yMax)}</text>
+            <text x="${padL - 4}" y="${(padT + plotH / 2 + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#98a2b3">${fmtAxis(midV)}</text>
+            <text x="${padL - 4}" y="${padT + plotH + 3}" text-anchor="end" font-size="8.5" fill="#667085">${fmtAxis(yMin)}</text>
+            ${xTicks.map((yr, idx) => `<text x="${xOf(yr).toFixed(1)}" y="${H - 4}" text-anchor="${idx === 0 ? 'start' : (idx === 2 ? 'end' : 'middle')}" font-size="9" fill="#667085">${yr}</text>`).join('')}
+            <path d="${areaPath}" fill="url(#${gradId})" />
+            <path d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+            ${peakSvg}
+            ${hlSvg}
+            <circle cx="${latest.x.toFixed(1)}" cy="${latest.y.toFixed(1)}" r="3.2" fill="${strokeColor}" stroke="#fff" stroke-width="1.3" />
+            <line class="hover-line" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#344054" stroke-width="1" stroke-dasharray="2,2" visibility="hidden" />
+            <circle class="hover-dot" cx="0" cy="0" r="4" fill="${strokeColor}" stroke="#fff" stroke-width="1.5" visibility="hidden" />
+            <rect class="hover-hit" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair" />
+          </svg>
+        `;
+
+        const defaultLeft = `最高 ${peak.year}年: ${peak.val.toLocaleString()} 千円/㎡`;
+        const defaultRight = `最新 ${latest.year}年: ${latest.val.toLocaleString()}`;
+        crLeft.textContent = defaultLeft;
+        crRight.textContent = defaultRight;
+
+        const svg = svgWrap.querySelector('svg');
+        const hit = svg.querySelector('.hover-hit');
+        const hLine = svg.querySelector('.hover-line');
+        const hDot = svg.querySelector('.hover-dot');
+
+        hit.addEventListener('mousemove', (ev) => {
+          const rect = svg.getBoundingClientRect();
+          const mx = ((ev.clientX - rect.left) / rect.width) * W;
+          let nearest = coords[0], bestDist = Infinity;
+          for (const c of coords) {
+            const d = Math.abs(c.x - mx);
+            if (d < bestDist) { bestDist = d; nearest = c; }
+          }
+          hLine.setAttribute('x1', nearest.x.toFixed(1));
+          hLine.setAttribute('x2', nearest.x.toFixed(1));
+          hLine.setAttribute('visibility', 'visible');
+          hDot.setAttribute('cx', nearest.x.toFixed(1));
+          hDot.setAttribute('cy', nearest.y.toFixed(1));
+          hDot.setAttribute('visibility', 'visible');
+
+          const tsubo = Math.round((nearest.val * 3.305785) / 10);
+          crLeft.innerHTML = `<strong>${nearest.year}年</strong>：${nearest.val.toLocaleString()} 千円/㎡`;
+          crRight.textContent = `坪約${tsubo.toLocaleString()}万円`;
+        });
+        hit.addEventListener('mouseleave', () => {
+          hLine.setAttribute('visibility', 'hidden');
+          hDot.setAttribute('visibility', 'hidden');
+          crLeft.textContent = defaultLeft;
+          crRight.textContent = defaultRight;
+        });
+      }
+
+      draw();
+
+      box.querySelectorAll('.chart-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          rangeMode = tab.dataset.r;
+          box.querySelectorAll('.chart-tab').forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          draw();
+        });
+      });
+    }
+
+    // ---- Hover HUD ----
     const hoverHud = document.getElementById('hoverHud');
     const hudSwatch = document.getElementById('hudSwatch');
     const hudPrice = document.getElementById('hudPrice');
     const hudSub = document.getElementById('hudSub');
 
-    function formatRate(r) {
-      if (r === undefined || r === null) return '';
-      const sign = r > 0 ? '+' : '';
-      return `${sign}${Number(r).toFixed(1)}%`;
-    }
-
     map.on('mousemove', (e) => {
+      const tl = activeTimeline();
       const ptFeats = map.queryRenderedFeatures(e.point, { layers: ['japan-points'] });
       if (ptFeats.length > 0) {
         map.getCanvas().style.cursor = 'pointer';
         const pr = ptFeats[0].properties;
-        const p = Number(pr.p);
-        const r = pr.r !== undefined ? Number(pr.r) : null;
-        const tsuboMan = Math.round((p * 3.305785) / 10);
-        hudSwatch.style.background = valueToColor(currentMode === 'rate' ? (r ?? 0) : p, activeStops());
-        hudPrice.textContent = `実測 ${p.toLocaleString()} 千円/㎡` + (r !== null ? ` (${formatRate(r)})` : '');
-        hudSub.textContent = `坪約${tsuboMan.toLocaleString()}万円 ｜ ${pr.a || ''}`;
+        const p26 = Number(pr.p);
+        if (currentMode === 'rate') {
+          const rVal = computeFeatureRate(pr, currentRatePeriod);
+          const cfg = RATE_CONFIGS[currentRatePeriod];
+          hudSwatch.style.background = valueToColor(rVal, cfg.stops);
+          hudPrice.textContent = rVal !== null ? `実測 ${cfg.label} ${formatRate(rVal)}` : `実測 ${cfg.label} データなし`;
+          hudSub.textContent = `2026年 ${p26.toLocaleString()}千円/㎡ ｜ ${pr.a || ''}`;
+        } else {
+          const py = pr[tl.prop] !== undefined ? Number(pr[tl.prop]) : null;
+          if (py && py > 0) {
+            const tsuboMan = Math.round((py * 3.305785) / 10);
+            hudSwatch.style.background = valueToColor(py, activeStops());
+            const diffStr = tl.year === 2026
+              ? (pr.r !== undefined ? ` (${formatRate(Number(pr.r))})` : '')
+              : ` (→2026年 ${formatRate(((p26 - py) / py) * 100)})`;
+            hudPrice.textContent = `実測 ${tl.year}年 ${py.toLocaleString()} 千円/㎡${diffStr}`;
+            hudSub.textContent = `坪約${tsuboMan.toLocaleString()}万円 ｜ ${pr.a || ''}`;
+          } else {
+            hudSwatch.style.background = '#b0bac4';
+            hudPrice.textContent = `実測 ${tl.year}年データなし`;
+            hudSub.textContent = `2026年 ${p26.toLocaleString()}千円/㎡ ｜ ${pr.a || ''}`;
+          }
+        }
         hoverHud.classList.add('visible');
         return;
       }
@@ -521,7 +1247,7 @@
         const tsuboMan = Math.round((p * 3.305785) / 10);
         hudSwatch.style.background = valueToColor(p, activeStops());
         hudPrice.textContent = `${p.toLocaleString()} 千円/㎡`;
-        hudSub.textContent = `${pr.w || '東京23区'} 公式路線価 ｜ 坪約${tsuboMan.toLocaleString()}万円`;
+        hudSub.textContent = `${pr.w || '東京23区'} 公式路線価 ｜ 坪約${tsuboMan.toLocaleString()}万円（クリックで推移グラフ）`;
         hoverHud.classList.add('visible');
         return;
       }
@@ -530,12 +1256,29 @@
       if (jpFeats.length > 0) {
         map.getCanvas().style.cursor = 'pointer';
         const pr = jpFeats[0].properties;
-        const p = Number(pr.p);
-        const r = pr.r !== undefined ? Number(pr.r) : null;
-        const tsuboMan = Math.round((p * 3.305785) / 10);
-        hudSwatch.style.background = valueToColor(currentMode === 'rate' ? (r ?? 0) : p, activeStops());
-        hudPrice.textContent = `推定 ${p.toLocaleString()} 千円/㎡` + (r !== null ? ` (${formatRate(r)})` : '');
-        hudSub.textContent = `坪約${tsuboMan.toLocaleString()}万円`;
+        const p26 = Number(pr.p);
+        if (currentMode === 'rate') {
+          const rVal = computeFeatureRate(pr, currentRatePeriod);
+          const cfg = RATE_CONFIGS[currentRatePeriod];
+          hudSwatch.style.background = valueToColor(rVal, cfg.stops);
+          hudPrice.textContent = rVal !== null ? `${cfg.label} ${formatRate(rVal)}` : `${cfg.label} データなし`;
+          hudSub.textContent = `2026年推定 ${p26.toLocaleString()}千円/㎡（クリックで推移グラフ）`;
+        } else {
+          const py = pr[tl.prop] !== undefined ? Number(pr[tl.prop]) : null;
+          if (py && py > 0) {
+            const tsuboMan = Math.round((py * 3.305785) / 10);
+            hudSwatch.style.background = valueToColor(py, activeStops());
+            const diffStr = tl.year === 2026
+              ? (pr.r !== undefined ? ` (${formatRate(Number(pr.r))})` : '')
+              : ` (→2026年 ${formatRate(((p26 - py) / py) * 100)})`;
+            hudPrice.textContent = `${tl.year}年推定 ${py.toLocaleString()} 千円/㎡${diffStr}`;
+            hudSub.textContent = `坪約${tsuboMan.toLocaleString()}万円（クリックで推移グラフ）`;
+          } else {
+            hudSwatch.style.background = '#b0bac4';
+            hudPrice.textContent = `${tl.year}年推定データなし`;
+            hudSub.textContent = `2026年推定 ${p26.toLocaleString()}千円/㎡`;
+          }
+        }
         hoverHud.classList.add('visible');
         return;
       }
@@ -544,88 +1287,205 @@
       hoverHud.classList.remove('visible');
     });
 
+    // ---- Click Popups with Interactive History Charts ----
     map.on('click', (e) => {
+      const tl = activeTimeline();
       const ptFeats = map.queryRenderedFeatures(e.point, { layers: ['japan-points'] });
       if (ptFeats.length > 0) {
         const pr = ptFeats[0].properties;
-        const p = Number(pr.p);
-        const r = pr.r !== undefined ? Number(pr.r) : null;
-        const yen = Math.round(p * 1000).toLocaleString();
-        const tsuboMan = Math.round((p * 3.305785) / 10).toLocaleString();
-        const color = valueToColor(currentMode === 'rate' ? (r ?? 0) : p, activeStops());
-        const rateClass = r === null ? 'rate-flat' : (r > 0 ? 'rate-up' : (r < 0 ? 'rate-down' : 'rate-flat'));
-        const rateHtml = r !== null ? `<span class="${rateClass}">前年比 ${formatRate(r)}</span>` : '';
+        const p26 = Number(pr.p);
+        const py = pr[tl.prop] !== undefined ? Number(pr[tl.prop]) : null;
+        const displayP = (currentMode !== 'rate' && py && py > 0) ? py : p26;
+        const displayYear = (currentMode !== 'rate' && py && py > 0) ? tl.year : 2026;
+        const yen = Math.round(displayP * 1000).toLocaleString();
+        const tsuboMan = Math.round((displayP * 3.305785) / 10).toLocaleString();
+        const color = currentMode === 'rate'
+          ? valueToColor(computeFeatureRate(pr, currentRatePeriod), activeStops())
+          : valueToColor(displayP, activeStops());
         const stationHtml = pr.s ? `最寄駅：${pr.s}${pr.d ? `（約${Number(pr.d).toLocaleString()}m）` : ''}` : '';
         const zoningHtml = pr.z ? `用途地域：${pr.z}` : '';
-        new maplibregl.Popup({ offset: 10 })
+        const sublineHtml = displayYear !== 2026
+          ? `<div class="popup-subline">2026年最新：<strong>${p26.toLocaleString()} 千円/㎡</strong>（${displayYear}→2026年 <span class="${rateClassOf(((p26 - displayP) / displayP) * 100)}">${formatRate(((p26 - displayP) / displayP) * 100)}</span>）</div>`
+          : (currentMode !== 'rate' && tl.year !== 2026 ? `<div class="popup-subline">※${tl.year}年時点の観測データなし（最新2026年を表示）</div>` : '');
+
+        const wrap = document.createElement('div');
+        wrap.innerHTML = `
+          <div><span class="popup-badge">${pr.t || ''}</span><span class="popup-badge">${pr.u || ''}</span><span class="popup-badge era">${displayYear}年</span></div>
+          <div class="popup-addr">${pr.a || ''}</div>
+          <div class="popup-price"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>${displayP.toLocaleString()} <span class="popup-unit">千円/㎡</span></div>
+          <div class="popup-tsubo">坪単価：約 ${tsuboMan} 万円/坪（${yen} 円/㎡）</div>
+          ${sublineHtml}
+          ${buildDeltaBadgesHtml(pr)}
+          <div class="chart-slot"></div>
+          <div class="popup-meta">${stationHtml ? stationHtml + '<br>' : ''}${zoningHtml}</div>
+        `;
+        const series = parsePointSeries(pr);
+        mountHistoryChart(wrap.querySelector('.chart-slot'), series, {
+          title: `公式地価の推移（${series.length ? `${series[0].year}〜${series[series.length - 1].year}年` : ''}・千円/㎡）`,
+          highlightYear: tl.year
+        });
+        new maplibregl.Popup({ offset: 10, maxWidth: '350px' })
           .setLngLat(e.lngLat)
-          .setHTML(`
-            <div><span class="popup-badge">${pr.t || ''}</span><span class="popup-badge">${pr.u || ''}</span>${rateHtml}</div>
-            <div class="popup-addr">${pr.a || ''}</div>
-            <div class="popup-price"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>${p.toLocaleString()} <span class="popup-unit">千円/㎡</span></div>
-            <div class="popup-tsubo">坪単価：約 ${tsuboMan} 万円/坪（${yen} 円/㎡）</div>
-            <div class="popup-meta">${stationHtml ? stationHtml + '<br>' : ''}${zoningHtml}</div>
-          `).addTo(map);
+          .setDOMContent(wrap)
+          .addTo(map);
         return;
       }
 
       const tokyoFeats = map.queryRenderedFeatures(e.point, { layers: ['tokyo-line'] });
+      const jpFeats = map.queryRenderedFeatures(e.point, { layers: roadLayerIds });
+
       if (tokyoFeats.length > 0) {
         const pr = tokyoFeats[0].properties;
         const p = Number(pr.p);
         const yen = (p * 1000).toLocaleString();
         const tsuboMan = Math.round((p * 3.305785) / 10).toLocaleString();
         const color = valueToColor(p, activeStops());
-        new maplibregl.Popup({ offset: 10 })
+        const underPr = jpFeats.length > 0 ? jpFeats[0].properties : null;
+
+        const wrap = document.createElement('div');
+        wrap.innerHTML = `
+          <div><span class="popup-badge">${pr.w || '東京23区'}</span><span class="popup-badge">公式 固定資産税路線価</span></div>
+          <div class="popup-price" style="margin-top:6px;"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>${p.toLocaleString()} <span class="popup-unit">千円/㎡</span></div>
+          <div class="popup-tsubo">坪単価：約 ${tsuboMan} 万円/坪（${yen} 円/㎡）</div>
+          ${underPr ? buildDeltaBadgesHtml(underPr) : ''}
+          <div class="chart-slot"></div>
+          <div class="popup-meta">※路線価は令和6基準年度（東京都主税局）。推移グラフ・騰落率は近隣の公示・調査地価ベース。</div>
+        `;
+        if (underPr) {
+          const series = parseMilestoneSeries(underPr);
+          mountHistoryChart(wrap.querySelector('.chart-slot'), series, {
+            title: '周辺公示地価の推定推移（1991〜2026年・千円/㎡）',
+            highlightYear: tl.year
+          });
+        }
+        new maplibregl.Popup({ offset: 10, maxWidth: '350px' })
           .setLngLat(e.lngLat)
-          .setHTML(`
-            <div><span class="popup-badge">${pr.w || '東京23区'}</span><span class="popup-badge">公式 固定資産税路線価</span></div>
-            <div class="popup-price" style="margin-top:6px;"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>${p.toLocaleString()} <span class="popup-unit">千円/㎡</span></div>
-            <div class="popup-tsubo">坪単価：約 ${tsuboMan} 万円/坪（${yen} 円/㎡）</div>
-            <div class="popup-meta">※令和6基準年度（東京都主税局）</div>
-          `).addTo(map);
+          .setDOMContent(wrap)
+          .addTo(map);
         return;
       }
 
-      const jpFeats = map.queryRenderedFeatures(e.point, { layers: roadLayerIds });
       if (jpFeats.length > 0) {
         const pr = jpFeats[0].properties;
-        const p = Number(pr.p);
-        const r = pr.r !== undefined ? Number(pr.r) : null;
-        const yen = Math.round(p * 1000).toLocaleString();
-        const tsuboMan = Math.round((p * 3.305785) / 10).toLocaleString();
-        const color = valueToColor(currentMode === 'rate' ? (r ?? 0) : p, activeStops());
-        const rateClass = r === null ? 'rate-flat' : (r > 0 ? 'rate-up' : (r < 0 ? 'rate-down' : 'rate-flat'));
-        const rateHtml = r !== null ? `<span class="${rateClass}">周辺前年比 ${formatRate(r)}</span>` : '';
-        new maplibregl.Popup({ offset: 10 })
+        const p26 = Number(pr.p);
+        const py = pr[tl.prop] !== undefined ? Number(pr[tl.prop]) : null;
+        const displayP = (currentMode !== 'rate' && py && py > 0) ? py : p26;
+        const displayYear = (currentMode !== 'rate' && py && py > 0) ? tl.year : 2026;
+        const yen = Math.round(displayP * 1000).toLocaleString();
+        const tsuboMan = Math.round((displayP * 3.305785) / 10).toLocaleString();
+        const color = currentMode === 'rate'
+          ? valueToColor(computeFeatureRate(pr, currentRatePeriod), activeStops())
+          : valueToColor(displayP, activeStops());
+        const sublineHtml = displayYear !== 2026
+          ? `<div class="popup-subline">2026年推定：<strong>${p26.toLocaleString()} 千円/㎡</strong>（${displayYear}→2026年 <span class="${rateClassOf(((p26 - displayP) / displayP) * 100)}">${formatRate(((p26 - displayP) / displayP) * 100)}</span>）</div>`
+          : '';
+
+        const wrap = document.createElement('div');
+        wrap.innerHTML = `
+          <div><span class="popup-badge">推定地価</span><span class="popup-badge era">${displayYear}年</span></div>
+          <div class="popup-price" style="margin-top:6px;"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>${displayP.toLocaleString()} <span class="popup-unit">千円/㎡</span></div>
+          <div class="popup-tsubo">坪単価：約 ${tsuboMan} 万円/坪（${yen} 円/㎡）</div>
+          ${sublineHtml}
+          ${buildDeltaBadgesHtml(pr)}
+          <div class="chart-slot"></div>
+          <div class="popup-meta">※近隣の地価公示・地価調査（同一地点推移比）から補間した推定値です。</div>
+        `;
+        const series = parseMilestoneSeries(pr);
+        mountHistoryChart(wrap.querySelector('.chart-slot'), series, {
+          title: '周辺推定地価の推移（1991〜2026年・千円/㎡）',
+          highlightYear: tl.year
+        });
+        new maplibregl.Popup({ offset: 10, maxWidth: '350px' })
           .setLngLat(e.lngLat)
-          .setHTML(`
-            <div><span class="popup-badge">推定地価</span>${rateHtml}</div>
-            <div class="popup-price" style="margin-top:6px;"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>${p.toLocaleString()} <span class="popup-unit">千円/㎡</span></div>
-            <div class="popup-tsubo">坪単価：約 ${tsuboMan} 万円/坪（${yen} 円/㎡）</div>
-            <div class="popup-meta">※近隣の2026年地価公示・地価調査から補間した推定値です。</div>
-          `).addTo(map);
+          .setDOMContent(wrap)
+          .addTo(map);
       }
     });
 
-    function syncTokyoVisibility() {
-      const checked = document.getElementById('toggleTokyoOfficial').checked;
-      const show = checked && currentMode !== 'rate';
-      map.setLayoutProperty('tokyo-line', 'visibility', show ? 'visible' : 'none');
+    // ---- Controls & Interactions ----
+    function setMode(mode) {
+      currentMode = mode;
+      if (mode !== 'rate') lastPriceMode = mode;
+      document.querySelectorAll('#modeChips .chip').forEach((b) => {
+        b.classList.toggle('active', b.dataset.mode === mode);
+      });
+      document.getElementById('ratePeriodPanel').classList.toggle('visible', mode === 'rate');
+      if (mode === 'rate') stopPlayback();
+      applyMapStyle();
     }
 
     document.querySelectorAll('#modeChips .chip').forEach((btn) => {
+      btn.addEventListener('click', () => setMode(btn.dataset.mode));
+    });
+
+    document.querySelectorAll('#ratePeriodChips .chip').forEach((btn) => {
       btn.addEventListener('click', () => {
-        currentMode = btn.dataset.mode;
-        document.querySelectorAll('#modeChips .chip').forEach((b) => b.classList.remove('active'));
+        currentRatePeriod = btn.dataset.period;
+        document.querySelectorAll('#ratePeriodChips .chip').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        const expr = currentMode === 'rate' ? rateExpr : (currentMode === 'metro' ? metroExpr : nationalExpr);
-        roadLayerIds.forEach((id) => map.setPaintProperty(id, 'line-color', expr));
-        map.setPaintProperty('japan-points', 'circle-color', expr);
-        if (currentMode !== 'rate') map.setPaintProperty('tokyo-line', 'line-color', expr);
-        syncTokyoVisibility();
-        renderLegend();
+        if (currentMode !== 'rate') {
+          setMode('rate');
+        } else {
+          applyMapStyle();
+        }
       });
+    });
+
+    function selectYearIndex(idx) {
+      currentYearIdx = Math.max(0, Math.min(TIMELINE.length - 1, idx));
+      if (currentMode === 'rate') {
+        currentMode = lastPriceMode;
+        document.querySelectorAll('#modeChips .chip').forEach((b) => {
+          b.classList.toggle('active', b.dataset.mode === currentMode);
+        });
+        document.getElementById('ratePeriodPanel').classList.remove('visible');
+      }
+      applyMapStyle();
+    }
+
+    document.getElementById('yearSlider').addEventListener('input', (e) => {
+      stopPlayback();
+      selectYearIndex(Number(e.target.value));
+    });
+
+    document.querySelectorAll('#timelineTicks .timeline-tick').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        stopPlayback();
+        selectYearIndex(Number(btn.dataset.idx));
+      });
+    });
+
+    const playBtn = document.getElementById('playBtn');
+    function stopPlayback() {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      playBtn.textContent = '▶';
+      playBtn.classList.remove('playing');
+      playBtn.title = '1991年〜2026年を自動再生';
+    }
+
+    playBtn.addEventListener('click', () => {
+      if (playTimer) {
+        stopPlayback();
+        return;
+      }
+      if (currentYearIdx >= TIMELINE.length - 1) {
+        selectYearIndex(0);
+      } else if (currentMode === 'rate') {
+        selectYearIndex(0);
+      }
+      playBtn.textContent = '⏸';
+      playBtn.classList.add('playing');
+      playBtn.title = '再生を停止';
+      playTimer = setInterval(() => {
+        if (currentYearIdx >= TIMELINE.length - 1) {
+          stopPlayback();
+          return;
+        }
+        selectYearIndex(currentYearIdx + 1);
+      }, 1150);
     });
 
     document.querySelectorAll('#jumpChips .chip').forEach((btn) => {
@@ -658,16 +1518,7 @@
       map.setPaintProperty('tokyo-line', 'line-opacity', v / 100);
     });
 
-    const minPriceSlider = document.getElementById('minPriceSlider');
-    const minPriceVal = document.getElementById('minPriceVal');
-    minPriceSlider.addEventListener('input', () => {
-      const v = Number(minPriceSlider.value);
-      minPriceVal.textContent = v === 0 ? 'すべて' : `${v.toLocaleString()}千円〜`;
-      const filt = v === 0 ? null : ['>=', ['get', 'p'], v];
-      roadLayerIds.forEach((id) => map.setFilter(id, filt));
-      map.setFilter('tokyo-line', filt);
-      map.setFilter('japan-points', filt);
-    });
+    document.getElementById('minPriceSlider').addEventListener('input', applyFilter);
 
     const collapseBtn = document.getElementById('collapseBtn');
     const panelBody = document.getElementById('panelBody');

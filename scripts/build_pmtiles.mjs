@@ -4,10 +4,13 @@ import zlib from 'node:zlib';
 import geojsonvt from 'geojson-vt';
 import vtpbf from 'vt-pbf';
 
-const CHUNKS_DIR = 'C:\\Users\\jun\\.gemini\\antigravity\\scratch\\japan-landprice-map\\data\\chunks';
-const POINTS_FILE = 'C:\\Users\\jun\\.gemini\\antigravity\\scratch\\japan-landprice-map\\public\\data\\japan_points.geojson';
-const TMP_ROADS = 'C:\\Users\\jun\\.gemini\\antigravity\\scratch\\japan-landprice-map\\data\\tmp_tiles_roads';
-const TMP_POINTS = 'C:\\Users\\jun\\.gemini\\antigravity\\scratch\\japan-landprice-map\\data\\tmp_tiles_points';
+const DATA_ROOT =
+  process.env.DATA_ROOT ||
+  'C:\\Users\\jun\\.gemini\\antigravity\\scratch\\japan-landprice-map\\data';
+const CHUNKS_DIR = path.join(DATA_ROOT, 'chunks');
+const POINTS_FILE = path.join(DATA_ROOT, 'processed', 'japan_points.geojson');
+const TMP_ROADS = path.join(DATA_ROOT, 'tmp_tiles_roads');
+const TMP_POINTS = path.join(DATA_ROOT, 'tmp_tiles_points');
 
 const CHUNK_Z = 8;
 const MIN_ROAD_Z = 8;

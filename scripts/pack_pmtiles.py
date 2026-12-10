@@ -4,8 +4,12 @@ import time
 from pmtiles.tile import Compression, TileType, zxy_to_tileid
 from pmtiles.writer import Writer
 
-ROOT = r"C:\Users\jun\.gemini\antigravity\scratch\japan-landprice-map"
-PUB_TILES = os.path.join(ROOT, "public", "tiles")
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_ROOT = os.environ.get(
+    "DATA_ROOT",
+    r"C:\Users\jun\.gemini\antigravity\scratch\japan-landprice-map\data",
+)
+PUB_TILES = os.path.join(REPO_ROOT, "public", "tiles")
 os.makedirs(PUB_TILES, exist_ok=True)
 
 def pack_dir(src_dir, out_file, layer_name, min_z, max_z, desc):
@@ -61,11 +65,11 @@ def pack_dir(src_dir, out_file, layer_name, min_z, max_z, desc):
     mb = os.path.getsize(out_file) / 1024 / 1024
     print(f"[OK] {out_file}: {mb:.2f} MB in {time.time()-t0:.1f}s", flush=True)
 
-tmp_points = os.path.join(ROOT, "data", "tmp_tiles_points")
-tmp_roads = os.path.join(ROOT, "data", "tmp_tiles_roads")
+tmp_points = os.path.join(DATA_ROOT, "tmp_tiles_points")
+tmp_roads = os.path.join(DATA_ROOT, "tmp_tiles_roads")
 
-pack_dir(tmp_points, os.path.join(PUB_TILES, "japan_points.pmtiles"), "points", 6, 13, "2026 Nationwide Land Price Points (MLIT L01+L02)")
-pack_dir(tmp_roads, os.path.join(PUB_TILES, "japan_roads.pmtiles"), "roads", 8, 13, "2026 Nationwide Estimated Road Land Prices (OSM + MLIT)")
+pack_dir(tmp_points, os.path.join(PUB_TILES, "japan_points.pmtiles"), "points", 6, 13, "1983-2026 Nationwide Land Price Points (MLIT L01+L02)")
+pack_dir(tmp_roads, os.path.join(DATA_ROOT, "japan_roads.pmtiles"), "roads", 8, 13, "1991-2026 Nationwide Estimated Road Land Prices (OSM + MLIT)")
 
 # Clean up temporary tile directories to save space
 shutil.rmtree(tmp_points, ignore_errors=True)
