@@ -59,7 +59,7 @@ flowchart TD
 | **フロントエンド** | **Vanilla HTML / CSS / JavaScript**（単一ファイル [`public/index.html`](public/index.html)）＋ **インラインSVG** | フレームワークやバンドラを排し、保守性と読み込み速度を優先。ポップアップ内の推移グラフも外部チャートライブラリを使わず軽量SVGで直接描画。 |
 | **データ収集・補間** | **Python 3** ＋ `osmium` ＋ `pmtiles` | 巨大な OSM PBF（約2GB）の高速ストリーミング解析に `pyosmium`、PMTiles の生成・分割に公式 `pmtiles` パッケージを使用。 |
 | **ベクトルタイル化** | **Node.js** ＋ `geojson-vt` ＋ `vt-pbf` ＋ `zlib` | GeoJSON を高速にズームレベル別の MVT バイナリ（Protocol Buffers）へ変換・gzip 圧縮するため採用。 |
-| **背景地図・検索** | **国土地理院タイル** / **国土地理院 住所検索API** | 淡色・標準・白地図・航空写真の4種の背景タイルと、駅名・地名からのジオコーディングに利用。 |
+| **背景地図・ハザード・検索** | **国土地理院タイル** / **国土交通省 ハザードマップポータルサイト** / **住所検索API** | 淡色・標準・白地図・航空写真の4種背景タイル、公式ハザードマップ（洪水・内水・高潮・津波・土砂災害）のXYZラスタタイル、駅名・地名ジオコーディングに利用。 |
 | **ホスティング / CI** | **GitHub Pages** ＋ **GitHub Actions**（[`.github/workflows/pages.yml`](.github/workflows/pages.yml)） | `main` ブランチへのプッシュをトリガーに `public/` を自動デプロイ。ローカル検証用に HTTP Range 対応の簡易サーバ（[`server.mjs`](server.mjs)）も同梱。 |
 
 ---
@@ -141,9 +141,10 @@ Geofabrik が公開する日本全体の OpenStreetMap データ（`japan-latest
 
 ### 6.1 レイヤー構成（下から上への描画順）
 1. **背景ラスターレイヤー**（`base-pale` / `base-std` / `base-blank` / `base-photo`）：国土地理院タイル。表示切替は `visibility` 属性のみを変更。
-2. **全国道路ベクターレイヤー**（`japan-line-0` 〜 `japan-line-6`）：7分割の PMTiles をそれぞれ独立ソースとして登録し、同一の `paint` / `filter` 式を一括適用。線幅は `['interpolate', ['exponential', 1.4], ['zoom'], 8, 0.55, ..., 17, 6.5]` でズームに応じて自然拡大。
-3. **東京23区公式路線価レイヤー**（`tokyo-line`）：2026年・地価表示時のみ全国道路の上に重ねて優先表示。過去年や騰落率モード時は自動で `visibility: 'none'` に切り替え、全国統一基準で比較できるように制御。
-4. **全国実測地点サークルレイヤー**（`japan-points`）：デフォルトOFF、トグルONで47,021地点の円マーカーを最前面に描画。
+2. **ハザードマップラスターレイヤー**（`hazard-flood` / `hazard-naisui` / `hazard-hightide` / `hazard-tsunami` / `hazard-kyukeisha` / `hazard-dosekiryu` / `hazard-jisuberi`）：国土交通省 `disaportaldata.gsi.go.jp` の全国統合公式 XYZ タイル（z2〜z17）。地価（暖色〜紫）との色被りを防ぐため、GPU 側での色分離モード（**ハザード暗影**＝`raster-saturation / contrast / brightness-max` によるダーク影化、**地価モノクロ**＝道路ラインを紺黒モノクロ17階調へ切替、**両方カラー**）および「道路の下／道路の上」の重ね順切替（`map.moveLayer`）に対応。
+3. **全国道路ベクターレイヤー**（`japan-line-0` 〜 `japan-line-6`）：7分割の PMTiles をそれぞれ独立ソースとして登録し、同一の `paint` / `filter` 式を一括適用。線幅は `['interpolate', ['exponential', 1.4], ['zoom'], 8, 0.55, ..., 17, 6.5]` でズームに応じて自然拡大。
+4. **東京23区公式路線価レイヤー**（`tokyo-line`）：2026年・地価表示時のみ全国道路の上に重ねて優先表示。過去年や騰落率モード時は自動で `visibility: 'none'` に切り替え、全国統一基準で比較できるように制御。
+5. **全国実測地点サークルレイヤー**（`japan-points`）：デフォルトOFF、トグルONで47,021地点の円マーカーを最前面に描画。
 
 ### 6.2 GPU 式（Style Expressions）による 0ms 動的切替
 年代タイムスライダーや騰落率モードの切替では、**タイルの再ダウンロードや JavaScript でのループ再計算を一切行わず**、MapLibre GL の `setPaintProperty('line-color', expr)` で GPU シェーダ式を差し替えています。

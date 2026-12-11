@@ -112,6 +112,134 @@
       margin-bottom: 5px;
     }
 
+    /* Hazard Map Panel */
+    .hazard-card {
+      margin-top: 8px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: #fff9f2;
+      border: 1px solid #f5d8b8;
+    }
+    .hazard-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .hazard-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #9a3412;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .hazard-badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: #ffedd5;
+      color: #c2410c;
+    }
+    .hazard-clear-btn {
+      border: none;
+      background: transparent;
+      color: #9a3412;
+      font-size: 10px;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 4px;
+      text-decoration: underline;
+    }
+    .hazard-clear-btn:hover { background: #ffedd5; }
+    .hazard-chip {
+      border: 1px solid #e7cba9;
+      background: #fff;
+      color: #431407;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.12s;
+    }
+    .hazard-chip:hover { background: #fff3e6; border-color: #ea580c; }
+    .hazard-chip.active {
+      background: #c2410c;
+      border-color: #c2410c;
+      color: #fff;
+      font-weight: 600;
+    }
+    .hazard-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .hazard-chip.active .hazard-dot {
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.85);
+    }
+    .hazard-subrow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 7px;
+      font-size: 10.5px;
+      color: #7c2d12;
+      white-space: nowrap;
+    }
+    .mini-seg {
+      display: inline-flex;
+      border: 1px solid #e7cba9;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .mini-seg button {
+      border: none;
+      background: transparent;
+      color: #7c2d12;
+      padding: 3px 7px;
+      font-size: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1.25;
+    }
+    .mini-seg button.active {
+      background: #ea580c;
+      color: #fff;
+      font-weight: 700;
+    }
+    .hazard-legend-sec {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid #e5e7eb;
+      display: none;
+    }
+    .hazard-legend-sec.visible { display: block; }
+    .hazard-legend-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #9a3412;
+      margin-bottom: 4px;
+    }
+    .hazard-legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 2px 10px;
+      font-size: 10.5px;
+      color: #222;
+    }
+    .hazard-legend-grid .legend-color {
+      border: 1px solid rgba(0, 0, 0, 0.15);
+    }
+
     .toggle-list { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; font-size: 12px; color: #333; }
     .toggle-list label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
     .inline-note { font-size: 10px; color: #7a869a; margin-left: 20px; margin-top: -2px; line-height: 1.3; }
@@ -504,6 +632,43 @@
         <button class="chip" data-base="photo">航空写真</button>
       </div>
 
+      <div class="hazard-card">
+        <div class="hazard-head">
+          <div class="hazard-title">ハザードマップ重ね合わせ <span class="hazard-badge">全国対応</span></div>
+          <button class="hazard-clear-btn" id="hazardClearBtn" style="display:none;">すべてOFF</button>
+        </div>
+        <div class="chip-group" id="hazardChips">
+          <button class="hazard-chip" data-hazard="flood"><span class="hazard-dot" style="background:#ff9191"></span>洪水浸水</button>
+          <button class="hazard-chip" data-hazard="naisui"><span class="hazard-dot" style="background:#ffd8c0"></span>内水浸水</button>
+          <button class="hazard-chip" data-hazard="hightide"><span class="hazard-dot" style="background:#f285c9"></span>高潮浸水</button>
+          <button class="hazard-chip" data-hazard="tsunami"><span class="hazard-dot" style="background:#dc7adc"></span>津波浸水</button>
+          <button class="hazard-chip" data-hazard="landslide"><span class="hazard-dot" style="background:#fae600;border:1px solid #d97706"></span>土砂災害</button>
+        </div>
+
+        <div class="hazard-subrow">
+          <span>色分離</span>
+          <div class="mini-seg" id="hazardStyleSeg">
+            <button class="active" data-hstyle="dark_hazard" title="地価をカラーのまま、ハザードを暗い影にして色被りを防止">ハザード暗影</button>
+            <button data-hstyle="mono_price" title="ハザードを公式色のまま、地価を濃淡モノクロで表示">地価モノクロ</button>
+            <button data-hstyle="both_color" title="どちらも元のカラーで重ね合わせ">両方カラー</button>
+          </div>
+        </div>
+
+        <div class="hazard-subrow">
+          <span>重ね順</span>
+          <div class="mini-seg" id="hazardOrderSeg">
+            <button class="active" data-order="below">道路の下（見やすい）</button>
+            <button data-order="above">道路の上（境界重視）</button>
+          </div>
+        </div>
+
+        <div class="slider-row" style="margin-top:6px;">
+          <span style="color:#7c2d12;font-size:11px;white-space:nowrap;">ハザード濃度</span>
+          <input id="hazardOpacitySlider" type="range" min="15" max="95" value="65" style="accent-color:#ea580c;" />
+          <span class="slider-val" id="hazardOpacityVal" style="color:#7c2d12;min-width:36px;">65%</span>
+        </div>
+      </div>
+
       <div class="section-label">レイヤー・表示調整</div>
       <div class="toggle-list">
         <label><input type="checkbox" id="toggleTokyoOfficial" checked /> 東京23区は公式「固定資産税路線価」を優先</label>
@@ -512,7 +677,7 @@
       </div>
       <div class="slider-row">
         <span>道路の不透明度</span>
-        <input id="opacitySlider" type="range" min="20" max="100" value="95" />
+        <input id="opacitySlider" type="range" min="0" max="100" value="95" />
         <span class="slider-val" id="opacityVal">95%</span>
       </div>
       <div class="slider-row">
@@ -543,10 +708,14 @@
     <div class="legend-title" id="legendTitle">地価・路線価（全国標準・千円/㎡）</div>
     <div class="legend-grid" id="legendGrid"></div>
     <div class="legend-note" id="legendNote"></div>
+    <div class="hazard-legend-sec" id="hazardLegendSec">
+      <div class="hazard-legend-title" id="hazardLegendTitle">ハザードマップ凡例</div>
+      <div class="hazard-legend-grid" id="hazardLegendGrid"></div>
+    </div>
   </div>
 
   <div class="attribution-bar">
-    データ：国土交通省「国土数値情報 1983〜2026年」／ 東京都主税局（CC BY 4.0）／ OpenStreetMap contributors ／ 国土地理院
+    データ：国土交通省「国土数値情報 1983〜2026年」「ハザードマップポータルサイト」／ 東京都主税局（CC BY 4.0）／ OpenStreetMap ／ 国土地理院
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -558,21 +727,32 @@
       '#f16744', '#de434a', '#c3264b', '#9f0f4a', '#6e0142'
     ];
 
-    const NATIONAL_STOPS = [
+    // High-contrast cool charcoal/navy monochrome palette (orthogonal to MLIT yellow/orange/pink/red hazard colors)
+    const MONO_PALETTE_17 = [
+      '#d5dde6', '#c5d0dc', '#b4c2d1', '#a2b3c6', '#90a3ba', '#7e93ad',
+      '#6c829f', '#5c7290', '#4d6382', '#3f5473', '#324664', '#263956',
+      '#1d2e49', '#15233b', '#0f1a2e', '#091121', '#040812'
+    ];
+
+    const NATIONAL_RANGES = [
       [0, '〜 20'], [20, '20 - 35'], [35, '35 - 50'], [50, '50 - 70'],
       [70, '70 - 95'], [95, '95 - 125'], [125, '125 - 160'], [160, '160 - 200'],
       [200, '200 - 250'], [250, '250 - 320'], [320, '320 - 420'], [420, '420 - 550'],
       [550, '550 - 750'], [750, '750 - 1100'], [1100, '1100 - 2000'],
       [2000, '2000 - 5000'], [5000, '5000 以上']
-    ].map(([min, label], i) => ({ min, label, color: PALETTE_17[i] }));
+    ];
+    const NATIONAL_STOPS = NATIONAL_RANGES.map(([min, label], i) => ({ min, label, color: PALETTE_17[i] }));
+    const NATIONAL_MONO_STOPS = NATIONAL_RANGES.map(([min, label], i) => ({ min, label, color: MONO_PALETTE_17[i] }));
 
-    const METRO_STOPS = [
+    const METRO_RANGES = [
       [0, '〜 150'], [150, '150 - 200'], [200, '200 - 240'], [240, '240 - 280'],
       [280, '280 - 320'], [320, '320 - 360'], [360, '360 - 400'], [400, '400 - 450'],
       [450, '450 - 500'], [500, '500 - 560'], [560, '560 - 630'], [630, '630 - 720'],
       [720, '720 - 850'], [850, '850 - 1050'], [1050, '1050 - 1500'],
       [1500, '1500 - 3000'], [3000, '3000 以上']
-    ].map(([min, label], i) => ({ min, label, color: PALETTE_17[i] }));
+    ];
+    const METRO_STOPS = METRO_RANGES.map(([min, label], i) => ({ min, label, color: PALETTE_17[i] }));
+    const METRO_MONO_STOPS = METRO_RANGES.map(([min, label], i) => ({ min, label, color: MONO_PALETTE_17[i] }));
 
     const TIMELINE = [
       { year: 1991, prop: 'p91', era: 'バブル期ピーク' },
@@ -728,6 +908,14 @@
     let currentRatePeriod = '1y';
     let currentYearIdx = TIMELINE.length - 1; // 2026
     let playTimer = null;
+    const activeHazards = new Set();
+    let hazardOrder = 'below'; // 'below' | 'above'
+    let hazardStyle = 'dark_hazard'; // 'dark_hazard' | 'mono_price' | 'both_color'
+    let hazardOpacity = 0.65;
+
+    function isMonoPriceActive() {
+      return activeHazards.size > 0 && hazardStyle === 'mono_price' && currentMode !== 'rate';
+    }
 
     function activeTimeline() {
       return TIMELINE[currentYearIdx];
@@ -735,6 +923,9 @@
 
     function activeStops() {
       if (currentMode === 'rate') return RATE_CONFIGS[currentRatePeriod].stops;
+      if (isMonoPriceActive()) {
+        return currentMode === 'metro' ? METRO_MONO_STOPS : NATIONAL_MONO_STOPS;
+      }
       return currentMode === 'metro' ? METRO_STOPS : NATIONAL_STOPS;
     }
 
@@ -786,7 +977,8 @@
       const tl = activeTimeline();
       grid.classList.remove('single-col');
       const scaleLbl = currentMode === 'metro' ? '大都市向け' : '全国標準';
-      title.textContent = `${tl.year}年 地価・路線価（${scaleLbl}・千円/㎡）`;
+      const monoTag = isMonoPriceActive() ? '・モノクロ濃淡' : '';
+      title.textContent = `${tl.year}年 地価・路線価（${scaleLbl}${monoTag}・千円/㎡）`;
       if (tl.year === 2026) {
         note.textContent = '※全国は2026年公示・調査地価からの推定値。東京23区優先ON時は公式の固定資産税路線価（公示の約7割水準）を表示。';
       } else {
@@ -864,6 +1056,35 @@
       { id: 'base-blank', type: 'raster', source: 'gsi_blank', layout: { visibility: 'none' } },
       { id: 'base-photo', type: 'raster', source: 'gsi_photo', layout: { visibility: 'none' } }
     ];
+
+    // Official MLIT Nationwide Hazard Map raster tile definitions
+    const NATIONWIDE_BOUNDS = [122.5, 24.0, 146.0, 46.0];
+    const HAZARD_DEFS = [
+      { id: 'hazard-flood',     group: 'flood',     url: 'https://disaportaldata.gsi.go.jp/raster/01_flood_l2_shinsuishin_data/{z}/{x}/{y}.png' },
+      { id: 'hazard-naisui',    group: 'naisui',    url: 'https://disaportaldata.gsi.go.jp/raster/02_naisui_data/{z}/{x}/{y}.png' },
+      { id: 'hazard-hightide',  group: 'hightide',  url: 'https://disaportaldata.gsi.go.jp/raster/03_hightide_l2_shinsuishin_data/{z}/{x}/{y}.png' },
+      { id: 'hazard-tsunami',   group: 'tsunami',   url: 'https://disaportaldata.gsi.go.jp/raster/04_tsunami_newlegend_data/{z}/{x}/{y}.png' },
+      { id: 'hazard-kyukeisha', group: 'landslide', url: 'https://disaportaldata.gsi.go.jp/raster/05_kyukeishakeikaikuiki/{z}/{x}/{y}.png' },
+      { id: 'hazard-dosekiryu', group: 'landslide', url: 'https://disaportaldata.gsi.go.jp/raster/05_dosekiryukeikaikuiki/{z}/{x}/{y}.png' },
+      { id: 'hazard-jisuberi',  group: 'landslide', url: 'https://disaportaldata.gsi.go.jp/raster/05_jisuberikeikaikuiki/{z}/{x}/{y}.png' }
+    ];
+    for (const hd of HAZARD_DEFS) {
+      sources[hd.id] = {
+        type: 'raster',
+        tiles: [hd.url],
+        tileSize: 256,
+        minzoom: 2,
+        maxzoom: 17,
+        bounds: NATIONWIDE_BOUNDS
+      };
+      layers.push({
+        id: hd.id,
+        type: 'raster',
+        source: hd.id,
+        layout: { visibility: 'none' },
+        paint: { 'raster-opacity': hazardOpacity }
+      });
+    }
 
     const initialExpr = buildPriceExpr('p', NATIONAL_STOPS);
     const roadLineWidth = ['interpolate', ['exponential', 1.4], ['zoom'], 8, 0.55, 11, 1.1, 13, 1.9, 15, 3.6, 17, 6.5];
@@ -974,7 +1195,7 @@
       if (currentMode === 'rate') {
         expr = buildRateExpr(currentRatePeriod);
       } else {
-        const stops = currentMode === 'metro' ? METRO_STOPS : NATIONAL_STOPS;
+        const stops = activeStops();
         expr = buildPriceExpr(activeTimeline().prop, stops);
       }
       roadLayerIds.forEach((id) => {
@@ -984,7 +1205,7 @@
         map.setPaintProperty('japan-points', 'circle-color', expr);
       }
       if (currentMode !== 'rate' && map.getLayer('tokyo-line')) {
-        const tokyoExpr = buildPriceExpr('p', currentMode === 'metro' ? METRO_STOPS : NATIONAL_STOPS);
+        const tokyoExpr = buildPriceExpr('p', activeStops());
         map.setPaintProperty('tokyo-line', 'line-color', tokyoExpr);
       }
       syncTokyoVisibility();
@@ -1492,6 +1713,159 @@
       btn.addEventListener('click', () => {
         map.flyTo({ center: [Number(btn.dataset.lon), Number(btn.dataset.lat)], zoom: Number(btn.dataset.zoom), duration: 1000 });
       });
+    });
+
+    // ---- Hazard Map Overlay Controls ----
+    const FLOOD_LEGEND_ITEMS = [
+      { color: '#f7f5a9', label: '0.5m未満（床下）' },
+      { color: '#ffd8c0', label: '0.5〜3m（1階）' },
+      { color: '#ffb7b7', label: '3〜5m（2階）' },
+      { color: '#ff9191', label: '5〜10m（3階）' },
+      { color: '#f285c9', label: '10〜20m' },
+      { color: '#dc7adc', label: '20m以上' }
+    ];
+    const FLOOD_DARK_LEGEND_ITEMS = [
+      { color: '#94a3b8', label: '0.5m未満（淡影）' },
+      { color: '#64748b', label: '0.5〜3m（中影）' },
+      { color: '#475569', label: '3〜5m（濃影）' },
+      { color: '#334155', label: '5〜10m（深影）' },
+      { color: '#1e293b', label: '10〜20m（極濃）' },
+      { color: '#0f172a', label: '20m以上（最濃）' }
+    ];
+    const LANDSLIDE_LEGEND_ITEMS = [
+      { color: '#fae600', label: '土砂 警戒区域' },
+      { color: '#e60012', label: '土砂 特別警戒' }
+    ];
+    const LANDSLIDE_DARK_LEGEND_ITEMS = [
+      { color: '#64748b', label: '土砂 警戒（影）' },
+      { color: '#0f172a', label: '土砂 特別警戒（濃影）' }
+    ];
+
+    function hazardPaintConfig() {
+      if (hazardStyle === 'dark_hazard') {
+        return {
+          'raster-opacity': Math.min(0.95, hazardOpacity + 0.12),
+          'raster-saturation': -0.95,
+          'raster-contrast': 0.55,
+          'raster-brightness-min': 0.0,
+          'raster-brightness-max': 0.42
+        };
+      }
+      return {
+        'raster-opacity': hazardOpacity,
+        'raster-saturation': 0.15,
+        'raster-contrast': 0.1,
+        'raster-brightness-min': 0.0,
+        'raster-brightness-max': 1.0
+      };
+    }
+
+    function applyHazardPaintToLayer(id) {
+      if (!map.getLayer(id)) return;
+      const cfg = hazardPaintConfig();
+      for (const [k, v] of Object.entries(cfg)) {
+        map.setPaintProperty(id, k, v);
+      }
+    }
+
+    function renderHazardLegend() {
+      const sec = document.getElementById('hazardLegendSec');
+      const grid = document.getElementById('hazardLegendGrid');
+      const title = document.getElementById('hazardLegendTitle');
+      const clearBtn = document.getElementById('hazardClearBtn');
+      clearBtn.style.display = activeHazards.size > 0 ? 'inline-block' : 'none';
+
+      if (activeHazards.size === 0) {
+        sec.classList.remove('visible');
+        return;
+      }
+      sec.classList.add('visible');
+      const styleTxt = hazardStyle === 'dark_hazard' ? '暗影表示・' : '';
+      title.textContent = `ハザード凡例（${styleTxt}国交省）`;
+      grid.innerHTML = '';
+
+      const hasWater = ['flood', 'naisui', 'hightide', 'tsunami'].some((g) => activeHazards.has(g));
+      const hasLandslide = activeHazards.has('landslide');
+      const isDark = hazardStyle === 'dark_hazard';
+      const items = [];
+      if (hasWater) items.push(...(isDark ? FLOOD_DARK_LEGEND_ITEMS : FLOOD_LEGEND_ITEMS));
+      if (hasLandslide) items.push(...(isDark ? LANDSLIDE_DARK_LEGEND_ITEMS : LANDSLIDE_LEGEND_ITEMS));
+
+      items.forEach((it) => {
+        const div = document.createElement('div');
+        div.className = 'legend-item';
+        div.innerHTML = `<span class="legend-color" style="background:${it.color}"></span><span>${it.label}</span>`;
+        grid.appendChild(div);
+      });
+    }
+
+    function syncHazardLayers() {
+      for (const hd of HAZARD_DEFS) {
+        if (!map.getLayer(hd.id)) continue;
+        const on = activeHazards.has(hd.group);
+        map.setLayoutProperty(hd.id, 'visibility', on ? 'visible' : 'none');
+        applyHazardPaintToLayer(hd.id);
+      }
+      applyMapStyle();
+      renderHazardLegend();
+    }
+
+    function applyHazardOrder() {
+      const beforeId = hazardOrder === 'below' ? 'japan-line-0' : 'japan-points';
+      for (const hd of HAZARD_DEFS) {
+        if (map.getLayer(hd.id) && map.getLayer(beforeId)) {
+          map.moveLayer(hd.id, beforeId);
+        }
+      }
+    }
+
+    document.querySelectorAll('#hazardStyleSeg button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        hazardStyle = btn.dataset.hstyle;
+        document.querySelectorAll('#hazardStyleSeg button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        syncHazardLayers();
+      });
+    });
+
+    document.querySelectorAll('#hazardChips .hazard-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const group = btn.dataset.hazard;
+        if (activeHazards.has(group)) {
+          activeHazards.delete(group);
+          btn.classList.remove('active');
+        } else {
+          activeHazards.add(group);
+          btn.classList.add('active');
+        }
+        syncHazardLayers();
+      });
+    });
+
+    document.getElementById('hazardClearBtn').addEventListener('click', () => {
+      activeHazards.clear();
+      document.querySelectorAll('#hazardChips .hazard-chip').forEach((b) => b.classList.remove('active'));
+      syncHazardLayers();
+    });
+
+    document.querySelectorAll('#hazardOrderSeg button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        hazardOrder = btn.dataset.order;
+        document.querySelectorAll('#hazardOrderSeg button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        applyHazardOrder();
+      });
+    });
+
+    const hazardOpacitySlider = document.getElementById('hazardOpacitySlider');
+    const hazardOpacityVal = document.getElementById('hazardOpacityVal');
+    hazardOpacitySlider.addEventListener('input', () => {
+      const v = Number(hazardOpacitySlider.value);
+      hazardOpacity = v / 100;
+      hazardOpacityVal.textContent = `${v}%`;
+      for (const hd of HAZARD_DEFS) {
+        applyHazardPaintToLayer(hd.id);
+      }
     });
 
     const baseIds = ['pale', 'std', 'blank', 'photo'];
