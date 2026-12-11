@@ -82,6 +82,40 @@
     .search-msg { font-size: 11px; color: #b42318; margin: -6px 0 8px; min-height: 14px; }
 
     .section-label { font-size: 11px; font-weight: 600; color: #555; margin: 8px 0 5px; }
+    .section-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin: 8px 0 5px;
+    }
+    .section-head-row .section-label { margin: 0; }
+    .layer-toggle-btn {
+      border: 1px solid #93c5fd;
+      background: #fff;
+      color: #1f5c8a;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .layer-toggle-btn:hover { background: #e7f1fa; }
+    .layer-toggle-btn.active {
+      background: #2f7db6;
+      border-color: #2f7db6;
+      color: #fff;
+    }
+    .mode-wrap.off { opacity: 0.45; }
+    .legend.hidden { display: none; }
+    .price-legend-sec.hidden { display: none; }
+    .hazard-legend-sec.first-visible,
+    .zoning-legend-sec.first-visible {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
     .chip-group { display: flex; flex-wrap: wrap; gap: 5px; }
     .chip {
       border: 1px solid #d5dae0;
@@ -238,6 +272,144 @@
     }
     .hazard-legend-grid .legend-color {
       border: 1px solid rgba(0, 0, 0, 0.15);
+    }
+
+    /* Urban Planning Zoning Panel */
+    .zoning-card {
+      margin-top: 8px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: #f2fbf6;
+      border: 1px solid #bce3cb;
+    }
+    .zoning-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .zoning-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #14532d;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .zoning-badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #15803d;
+    }
+    .zoning-toggle-btn {
+      border: 1px solid #86efac;
+      background: #fff;
+      color: #166534;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .zoning-toggle-btn:hover { background: #dcfce7; }
+    .zoning-toggle-btn.active {
+      background: #15803d;
+      border-color: #15803d;
+      color: #fff;
+    }
+    .zoning-controls {
+      display: none;
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px dashed #bce3cb;
+    }
+    .zoning-controls.visible { display: block; }
+    .zoning-subrow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10.5px;
+      color: #14532d;
+      white-space: nowrap;
+    }
+    .zoning-seg {
+      display: inline-flex;
+      border: 1px solid #9bd8b2;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .zoning-seg button {
+      border: none;
+      background: transparent;
+      color: #14532d;
+      padding: 3px 7px;
+      font-size: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1.25;
+    }
+    .zoning-seg button.active {
+      background: #15803d;
+      color: #fff;
+      font-weight: 700;
+    }
+    .zoning-check {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+      font-size: 11px;
+      color: #14532d;
+      cursor: pointer;
+    }
+    .zoning-legend-sec {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid #e5e7eb;
+      display: none;
+    }
+    .zoning-legend-sec.visible { display: block; }
+    .zoning-legend-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #14532d;
+      margin-bottom: 4px;
+    }
+    .zoning-legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 2px 10px;
+      font-size: 10px;
+      color: #222;
+    }
+    .zoning-legend-grid .legend-color {
+      border: 1px solid rgba(0, 0, 0, 0.16);
+    }
+    .popup-zoning-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 5px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: #f4f6f9;
+      font-size: 11px;
+      color: #1f2937;
+      font-weight: 600;
+    }
+    .popup-zoning-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      flex-shrink: 0;
     }
 
     .toggle-list { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; font-size: 12px; color: #333; }
@@ -606,21 +778,26 @@
         <button class="chip" data-lon="127.680" data-lat="26.212" data-zoom="12.4">那覇</button>
       </div>
 
-      <div class="section-label">表示モード・カラースケール</div>
-      <div class="chip-group" id="modeChips">
-        <button class="chip active" data-mode="national">地価（全国標準）</button>
-        <button class="chip" data-mode="metro">地価（大都市向け）</button>
-        <button class="chip" data-mode="rate">騰落率マップ（%）</button>
+      <div class="section-head-row">
+        <div class="section-label">路線価・地価ライン（表示モード）</div>
+        <button class="layer-toggle-btn active" id="roadsToggleBtn" title="路線価・地価ラインの表示をON/OFF">ON</button>
       </div>
+      <div class="mode-wrap" id="modeWrap">
+        <div class="chip-group" id="modeChips">
+          <button class="chip active" data-mode="national">地価（全国標準）</button>
+          <button class="chip" data-mode="metro">地価（大都市向け）</button>
+          <button class="chip" data-mode="rate">騰落率マップ（%）</button>
+        </div>
 
-      <div class="sub-panel" id="ratePeriodPanel">
-        <div class="sub-panel-title">比較期間（2026年との比較）</div>
-        <div class="chip-group" id="ratePeriodChips">
-          <button class="chip active" data-period="1y">前年比</button>
-          <button class="chip" data-period="5y">5年比</button>
-          <button class="chip" data-period="10y">10年比</button>
-          <button class="chip" data-period="covid">コロナ前比</button>
-          <button class="chip" data-period="bubble">バブル期比</button>
+        <div class="sub-panel" id="ratePeriodPanel">
+          <div class="sub-panel-title">比較期間（2026年との比較）</div>
+          <div class="chip-group" id="ratePeriodChips">
+            <button class="chip active" data-period="1y">前年比</button>
+            <button class="chip" data-period="5y">5年比</button>
+            <button class="chip" data-period="10y">10年比</button>
+            <button class="chip" data-period="covid">コロナ前比</button>
+            <button class="chip" data-period="bubble">バブル期比</button>
+          </div>
         </div>
       </div>
 
@@ -669,6 +846,33 @@
         </div>
       </div>
 
+      <div class="zoning-card">
+        <div class="zoning-head">
+          <div class="zoning-title">都市計画：用途地域 <span class="zoning-badge">全国13種</span></div>
+          <button class="zoning-toggle-btn" id="zoningToggleBtn">OFF</button>
+        </div>
+        <div class="zoning-controls" id="zoningControls">
+          <div class="zoning-subrow">
+            <span>種別</span>
+            <div class="zoning-seg" id="zoningCatSeg">
+              <button class="active" data-zcat="all">すべて</button>
+              <button data-zcat="res">住居系</button>
+              <button data-zcat="com">商業系</button>
+              <button data-zcat="ind">工業系</button>
+            </div>
+          </div>
+          <label class="zoning-check">
+            <input type="checkbox" id="zoningMonoCheck" checked style="accent-color:#15803d;" />
+            路線価をモノクロ化（色被り防止）
+          </label>
+          <div class="slider-row" style="margin-top:5px;">
+            <span style="color:#14532d;font-size:11px;white-space:nowrap;">塗りの濃さ</span>
+            <input id="zoningOpacitySlider" type="range" min="15" max="85" value="48" style="accent-color:#15803d;" />
+            <span class="slider-val" id="zoningOpacityVal" style="color:#14532d;min-width:36px;">48%</span>
+          </div>
+        </div>
+      </div>
+
       <div class="section-label">レイヤー・表示調整</div>
       <div class="toggle-list">
         <label><input type="checkbox" id="toggleTokyoOfficial" checked /> 東京23区は公式「固定資産税路線価」を優先</label>
@@ -704,13 +908,19 @@
     </div>
   </div>
 
-  <div class="legend">
-    <div class="legend-title" id="legendTitle">地価・路線価（全国標準・千円/㎡）</div>
-    <div class="legend-grid" id="legendGrid"></div>
-    <div class="legend-note" id="legendNote"></div>
+  <div class="legend" id="legendCard">
+    <div class="price-legend-sec" id="priceLegendSec">
+      <div class="legend-title" id="legendTitle">地価・路線価（全国標準・千円/㎡）</div>
+      <div class="legend-grid" id="legendGrid"></div>
+      <div class="legend-note" id="legendNote"></div>
+    </div>
     <div class="hazard-legend-sec" id="hazardLegendSec">
       <div class="hazard-legend-title" id="hazardLegendTitle">ハザードマップ凡例</div>
       <div class="hazard-legend-grid" id="hazardLegendGrid"></div>
+    </div>
+    <div class="zoning-legend-sec" id="zoningLegendSec">
+      <div class="zoning-legend-title" id="zoningLegendTitle">用途地域凡例（2024年・国交省）</div>
+      <div class="zoning-legend-grid" id="zoningLegendGrid"></div>
     </div>
   </div>
 
@@ -903,6 +1113,7 @@
       return stops[0].color;
     }
 
+    let roadsEnabled = true;
     let currentMode = 'national';
     let lastPriceMode = 'national';
     let currentRatePeriod = '1y';
@@ -913,8 +1124,42 @@
     let hazardStyle = 'dark_hazard'; // 'dark_hazard' | 'mono_price' | 'both_color'
     let hazardOpacity = 0.65;
 
+    let zoningEnabled = false;
+    let zoningCategory = 'all'; // 'all' | 'res' | 'com' | 'ind'
+    let zoningMonoPrice = true;
+    let zoningOpacity = 0.48;
+
+    // 13 Statutory Japanese Urban Planning Use Districts (MLIT A55-24 urf:function 1..13)
+    const ZONING_META = {
+      1:  { name: '第1種低層住居専用地域', short: '1種低層住居', cat: 'res', color: '#1b9e56', desc: '低層住宅の良好な住環境を守る地域（高さ10m/12m制限など最も厳しい住居規制）' },
+      2:  { name: '第2種低層住居専用地域', short: '2種低層住居', cat: 'res', color: '#52c47b', desc: '主に低層住宅向け。小規模な店舗・飲食店（150㎡以下）も立地可能' },
+      3:  { name: '第1種中高層住居専用地域', short: '1種中高層',   cat: 'res', color: '#8cd74d', desc: '中高層マンションなど良好な住環境を守る地域。500㎡以下の店舗・病院・大学も可' },
+      4:  { name: '第2種中高層住居専用地域', short: '2種中高層',   cat: 'res', color: '#c5e86c', desc: '主に中高層住宅向け。1,500㎡以下の店舗・事務所も建築可能' },
+      5:  { name: '第1種住居地域',         short: '1種住居',     cat: 'res', color: '#f7e849', desc: '住居環境を守りつつ3,000㎡以下の店舗・事務所・ホテルなども混在可能' },
+      6:  { name: '第2種住居地域',         short: '2種住居',     cat: 'res', color: '#f9bc40', desc: '主に住居向けだが、1万㎡以下の店舗・事務所・カラオケ等も立地可能' },
+      7:  { name: '準住居地域',           short: '準住居',      cat: 'res', color: '#f38938', desc: '幹線道路沿いなど、自動車関連施設と住居の調和を図る地域' },
+      8:  { name: '田園住居地域',         short: '田園住居',    cat: 'res', color: '#7ea844', desc: '農地と低層住宅が調和した良好な居住環境を守る地域' },
+      9:  { name: '近隣商業地域',         short: '近隣商業',    cat: 'com', color: '#f28db2', desc: '近隣住民の日用品買い物向けの商店街・駅前エリア' },
+      10: { name: '商業地域',             short: '商業地域',    cat: 'com', color: '#e64873', desc: '百貨店・オフィスビル・繁華街など商業業務が集積する中心エリア' },
+      11: { name: '準工業地域',           short: '準工業',      cat: 'ind', color: '#9c73cf', desc: '環境悪化の恐れが少ない軽工業・住宅・商業が混在できるエリア' },
+      12: { name: '工業地域',             short: '工業地域',    cat: 'ind', color: '#58b4e3', desc: '主として工業の利便を増進する地域（住宅・店舗も建築可だが学校・病院は不可）' },
+      13: { name: '工業専用地域',         short: '工業専用',    cat: 'ind', color: '#2b7ec1', desc: '工場専用の地域。住宅・店舗・ホテル等は建築不可' }
+    };
+
+    const zoningColorExpr = [
+      'match',
+      ['to-number', ['get', 'c'], 0],
+      1, '#1b9e56', 2, '#52c47b', 3, '#8cd74d', 4, '#c5e86c',
+      5, '#f7e849', 6, '#f9bc40', 7, '#f38938', 8, '#7ea844',
+      9, '#f28db2', 10, '#e64873', 11, '#9c73cf', 12, '#58b4e3', 13, '#2b7ec1',
+      '#cbd5e1'
+    ];
+
     function isMonoPriceActive() {
-      return activeHazards.size > 0 && hazardStyle === 'mono_price' && currentMode !== 'rate';
+      if (currentMode === 'rate') return false;
+      const hazardMono = activeHazards.size > 0 && hazardStyle === 'mono_price';
+      const zoningMono = zoningEnabled && zoningMonoPrice;
+      return hazardMono || zoningMono;
     }
 
     function activeTimeline() {
@@ -1019,7 +1264,11 @@
       });
       const bar = document.getElementById('timelineBar');
       const hint = document.getElementById('timelineHint');
-      if (currentMode === 'rate') {
+      const pointsOn = document.getElementById('togglePoints').checked;
+      if (!roadsEnabled && !pointsOn) {
+        bar.classList.add('rate-inactive');
+        hint.textContent = '路線価ラインOFF中 — 年代選択で路線価を再表示';
+      } else if (currentMode === 'rate') {
         bar.classList.add('rate-inactive');
         hint.textContent = `騰落率モード中（${RATE_CONFIGS[currentRatePeriod].label}）— 年代選択で地価へ切替`;
       } else {
@@ -1028,6 +1277,23 @@
           ? 'スライダー・再生で1991年からの35年変遷を表示'
           : `${tl.year}年時点を表示中（2026年との比較は「騰落率マップ」へ）`;
       }
+    }
+
+    function syncLegendCardVisibility() {
+      const pointsOn = document.getElementById('togglePoints').checked;
+      const showPrice = roadsEnabled || pointsOn;
+      const showHazard = activeHazards.size > 0;
+      const showZoning = zoningEnabled;
+
+      const card = document.getElementById('legendCard');
+      const priceSec = document.getElementById('priceLegendSec');
+      const hazardSec = document.getElementById('hazardLegendSec');
+      const zoningSec = document.getElementById('zoningLegendSec');
+
+      priceSec.classList.toggle('hidden', !showPrice);
+      hazardSec.classList.toggle('first-visible', !showPrice && showHazard);
+      zoningSec.classList.toggle('first-visible', !showPrice && !showHazard && showZoning);
+      card.classList.toggle('hidden', !showPrice && !showHazard && !showZoning);
     }
 
     renderLegend();
@@ -1047,14 +1313,39 @@
       gsi_blank: { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/blank/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 14 },
       gsi_photo: { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'], tileSize: 256, maxzoom: 18 },
       tokyo_official: { type: 'vector', url: resolveTile('./tiles/tokyo_official.pmtiles') },
-      japan_points:   { type: 'vector', url: resolveTile('./tiles/japan_points.pmtiles') }
+      japan_points:   { type: 'vector', url: resolveTile('./tiles/japan_points.pmtiles') },
+      japan_zoning:   { type: 'vector', url: resolveTile('./tiles/japan_zoning.pmtiles') }
     };
 
     const layers = [
       { id: 'base-pale',  type: 'raster', source: 'gsi_pale',  layout: { visibility: 'visible' } },
       { id: 'base-std',   type: 'raster', source: 'gsi_std',   layout: { visibility: 'none' } },
       { id: 'base-blank', type: 'raster', source: 'gsi_blank', layout: { visibility: 'none' } },
-      { id: 'base-photo', type: 'raster', source: 'gsi_photo', layout: { visibility: 'none' } }
+      { id: 'base-photo', type: 'raster', source: 'gsi_photo', layout: { visibility: 'none' } },
+      {
+        id: 'zoning-fill',
+        type: 'fill',
+        source: 'japan_zoning',
+        'source-layer': 'zoning',
+        minzoom: 8,
+        layout: { visibility: 'none' },
+        paint: {
+          'fill-color': zoningColorExpr,
+          'fill-opacity': zoningOpacity
+        }
+      },
+      {
+        id: 'zoning-outline',
+        type: 'line',
+        source: 'japan_zoning',
+        'source-layer': 'zoning',
+        minzoom: 10,
+        layout: { visibility: 'none' },
+        paint: {
+          'line-color': 'rgba(30, 41, 59, 0.42)',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.5, 13, 1.0, 16, 1.8]
+        }
+      }
     ];
 
     // Official MLIT Nationwide Hazard Map raster tile definitions
@@ -1154,15 +1445,32 @@
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-left');
 
     // Sync map paint + filters + visibility
+    function syncRoadVisibility() {
+      const vis = roadsEnabled ? 'visible' : 'none';
+      roadLayerIds.forEach((id) => {
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
+      });
+      const btn = document.getElementById('roadsToggleBtn');
+      btn.textContent = roadsEnabled ? 'ON' : 'OFF';
+      btn.classList.toggle('active', roadsEnabled);
+      document.getElementById('modeWrap').classList.toggle('off', !roadsEnabled);
+      syncTokyoVisibility();
+      syncLegendCardVisibility();
+      updateTimelineUI();
+    }
+
     function syncTokyoVisibility() {
       const checked = document.getElementById('toggleTokyoOfficial').checked;
       const is2026 = activeTimeline().year === 2026;
-      const show = checked && currentMode !== 'rate' && is2026;
+      const show = roadsEnabled && checked && currentMode !== 'rate' && is2026;
       if (map.getLayer('tokyo-line')) {
         map.setLayoutProperty('tokyo-line', 'visibility', show ? 'visible' : 'none');
       }
       const noteEl = document.getElementById('tokyoNote');
-      if (!checked) {
+      if (!roadsEnabled) {
+        noteEl.textContent = '※路線価ラインOFF中（ONにすると自動復帰）';
+        noteEl.style.color = '#7a869a';
+      } else if (!checked) {
         noteEl.textContent = '※OFF：東京23区も全国統一の推定地価を表示中';
         noteEl.style.color = '#7a869a';
       } else if (currentMode === 'rate') {
@@ -1427,8 +1735,33 @@
     const hudPrice = document.getElementById('hudPrice');
     const hudSub = document.getElementById('hudSub');
 
+    function formatZoningTag(zPr) {
+      if (!zPr) return '';
+      const info = ZONING_META[Number(zPr.c)];
+      if (!info) return '';
+      const parts = [];
+      if (zPr.b) parts.push(`建ぺい${zPr.b}%`);
+      if (zPr.f) parts.push(`容積${zPr.f}%`);
+      return parts.length ? `${info.short}（${parts.join('/')}）` : info.short;
+    }
+
+    function buildZoningBadgeHtml(zPr) {
+      if (!zPr) return '';
+      const info = ZONING_META[Number(zPr.c)];
+      if (!info) return '';
+      const rates = [];
+      if (zPr.b) rates.push(`建ぺい率 ${zPr.b}%`);
+      if (zPr.f) rates.push(`容積率 ${zPr.f}%`);
+      const rateTxt = rates.length ? ` ｜ ${rates.join('・')}` : '';
+      return `<div class="popup-zoning-row"><span class="popup-zoning-dot" style="background:${info.color}"></span><span>${info.name}${rateTxt}</span></div>`;
+    }
+
     map.on('mousemove', (e) => {
       const tl = activeTimeline();
+      const zFeats = zoningEnabled ? map.queryRenderedFeatures(e.point, { layers: ['zoning-fill'] }) : [];
+      const zPr = zFeats.length > 0 ? zFeats[0].properties : null;
+      const zSuffix = zPr ? ` ｜ ${formatZoningTag(zPr)}` : '';
+
       const ptFeats = map.queryRenderedFeatures(e.point, { layers: ['japan-points'] });
       if (ptFeats.length > 0) {
         map.getCanvas().style.cursor = 'pointer';
@@ -1468,7 +1801,7 @@
         const tsuboMan = Math.round((p * 3.305785) / 10);
         hudSwatch.style.background = valueToColor(p, activeStops());
         hudPrice.textContent = `${p.toLocaleString()} 千円/㎡`;
-        hudSub.textContent = `${pr.w || '東京23区'} 公式路線価 ｜ 坪約${tsuboMan.toLocaleString()}万円（クリックで推移グラフ）`;
+        hudSub.textContent = `${pr.w || '東京23区'} 公式路線価 ｜ 坪約${tsuboMan.toLocaleString()}万円${zSuffix}`;
         hoverHud.classList.add('visible');
         return;
       }
@@ -1483,7 +1816,7 @@
           const cfg = RATE_CONFIGS[currentRatePeriod];
           hudSwatch.style.background = valueToColor(rVal, cfg.stops);
           hudPrice.textContent = rVal !== null ? `${cfg.label} ${formatRate(rVal)}` : `${cfg.label} データなし`;
-          hudSub.textContent = `2026年推定 ${p26.toLocaleString()}千円/㎡（クリックで推移グラフ）`;
+          hudSub.textContent = `2026年推定 ${p26.toLocaleString()}千円/㎡${zSuffix}`;
         } else {
           const py = pr[tl.prop] !== undefined ? Number(pr[tl.prop]) : null;
           if (py && py > 0) {
@@ -1493,15 +1826,30 @@
               ? (pr.r !== undefined ? ` (${formatRate(Number(pr.r))})` : '')
               : ` (→2026年 ${formatRate(((p26 - py) / py) * 100)})`;
             hudPrice.textContent = `${tl.year}年推定 ${py.toLocaleString()} 千円/㎡${diffStr}`;
-            hudSub.textContent = `坪約${tsuboMan.toLocaleString()}万円（クリックで推移グラフ）`;
+            hudSub.textContent = `坪約${tsuboMan.toLocaleString()}万円${zSuffix || '（クリックで推移グラフ）'}`;
           } else {
             hudSwatch.style.background = '#b0bac4';
             hudPrice.textContent = `${tl.year}年推定データなし`;
-            hudSub.textContent = `2026年推定 ${p26.toLocaleString()}千円/㎡`;
+            hudSub.textContent = `2026年推定 ${p26.toLocaleString()}千円/㎡${zSuffix}`;
           }
         }
         hoverHud.classList.add('visible');
         return;
+      }
+
+      if (zPr) {
+        const info = ZONING_META[Number(zPr.c)];
+        if (info) {
+          map.getCanvas().style.cursor = 'pointer';
+          const rates = [];
+          if (zPr.b) rates.push(`建ぺい率 ${zPr.b}%`);
+          if (zPr.f) rates.push(`容積率 ${zPr.f}%`);
+          hudSwatch.style.background = info.color;
+          hudPrice.textContent = info.name;
+          hudSub.textContent = rates.length ? `${rates.join(' ／ ')}（クリックで詳細）` : '用途地域（クリックで詳細）';
+          hoverHud.classList.add('visible');
+          return;
+        }
       }
 
       map.getCanvas().style.cursor = '';
@@ -1554,6 +1902,8 @@
 
       const tokyoFeats = map.queryRenderedFeatures(e.point, { layers: ['tokyo-line'] });
       const jpFeats = map.queryRenderedFeatures(e.point, { layers: roadLayerIds });
+      const zFeats = zoningEnabled ? map.queryRenderedFeatures(e.point, { layers: ['zoning-fill'] }) : [];
+      const zPr = zFeats.length > 0 ? zFeats[0].properties : null;
 
       if (tokyoFeats.length > 0) {
         const pr = tokyoFeats[0].properties;
@@ -1568,6 +1918,7 @@
           <div><span class="popup-badge">${pr.w || '東京23区'}</span><span class="popup-badge">公式 固定資産税路線価</span></div>
           <div class="popup-price" style="margin-top:6px;"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>${p.toLocaleString()} <span class="popup-unit">千円/㎡</span></div>
           <div class="popup-tsubo">坪単価：約 ${tsuboMan} 万円/坪（${yen} 円/㎡）</div>
+          ${buildZoningBadgeHtml(zPr)}
           ${underPr ? buildDeltaBadgesHtml(underPr) : ''}
           <div class="chart-slot"></div>
           <div class="popup-meta">※路線価は令和6基準年度（東京都主税局）。推移グラフ・騰落率は近隣の公示・調査地価ベース。</div>
@@ -1607,6 +1958,7 @@
           <div class="popup-price" style="margin-top:6px;"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>${displayP.toLocaleString()} <span class="popup-unit">千円/㎡</span></div>
           <div class="popup-tsubo">坪単価：約 ${tsuboMan} 万円/坪（${yen} 円/㎡）</div>
           ${sublineHtml}
+          ${buildZoningBadgeHtml(zPr)}
           ${buildDeltaBadgesHtml(pr)}
           <div class="chart-slot"></div>
           <div class="popup-meta">※近隣の地価公示・地価調査（同一地点推移比）から補間した推定値です。</div>
@@ -1620,11 +1972,44 @@
           .setLngLat(e.lngLat)
           .setDOMContent(wrap)
           .addTo(map);
+        return;
+      }
+
+      if (zPr) {
+        const info = ZONING_META[Number(zPr.c)];
+        if (info) {
+          const catLbl = info.cat === 'res' ? '住居系' : (info.cat === 'com' ? '商業系' : '工業系');
+          const specs = [];
+          if (zPr.b) specs.push(`建ぺい率：<strong>${zPr.b}%</strong>`);
+          if (zPr.f) specs.push(`容積率：<strong>${zPr.f}%</strong>`);
+          new maplibregl.Popup({ offset: 8, maxWidth: '320px' })
+            .setLngLat(e.lngLat)
+            .setHTML(`
+              <div><span class="popup-badge">都市計画 用途地域</span><span class="popup-badge">${catLbl}</span></div>
+              <div style="font-size:15px;font-weight:800;color:#111;margin-top:6px;display:flex;align-items:center;gap:7px;">
+                <span style="display:inline-block;width:13px;height:13px;border-radius:3px;background:${info.color};border:1px solid rgba(0,0,0,0.2);flex-shrink:0;"></span>
+                <span>${info.name}</span>
+              </div>
+              ${specs.length ? `<div style="margin-top:6px;font-size:12.5px;color:#1f2937;">${specs.join('　／　')}</div>` : ''}
+              <div class="popup-meta">${info.desc}<br>※出典：国土交通省「都市計画決定情報データ 2024年度（A55-24）」</div>
+            `)
+            .addTo(map);
+        }
       }
     });
 
     // ---- Controls & Interactions ----
+    document.getElementById('roadsToggleBtn').addEventListener('click', () => {
+      roadsEnabled = !roadsEnabled;
+      if (!roadsEnabled) stopPlayback();
+      syncRoadVisibility();
+    });
+
     function setMode(mode) {
+      if (!roadsEnabled) {
+        roadsEnabled = true;
+        syncRoadVisibility();
+      }
       currentMode = mode;
       if (mode !== 'rate') lastPriceMode = mode;
       document.querySelectorAll('#modeChips .chip').forEach((b) => {
@@ -1653,6 +2038,10 @@
     });
 
     function selectYearIndex(idx) {
+      if (!roadsEnabled && !document.getElementById('togglePoints').checked) {
+        roadsEnabled = true;
+        syncRoadVisibility();
+      }
       currentYearIdx = Math.max(0, Math.min(TIMELINE.length - 1, idx));
       if (currentMode === 'rate') {
         currentMode = lastPriceMode;
@@ -1777,9 +2166,11 @@
 
       if (activeHazards.size === 0) {
         sec.classList.remove('visible');
+        syncLegendCardVisibility();
         return;
       }
       sec.classList.add('visible');
+      syncLegendCardVisibility();
       const styleTxt = hazardStyle === 'dark_hazard' ? '暗影表示・' : '';
       title.textContent = `ハザード凡例（${styleTxt}国交省）`;
       grid.innerHTML = '';
@@ -1868,6 +2259,85 @@
       }
     });
 
+    // ---- Urban Planning Zoning Controls ----
+    function renderZoningLegend() {
+      const sec = document.getElementById('zoningLegendSec');
+      const grid = document.getElementById('zoningLegendGrid');
+      if (!zoningEnabled) {
+        sec.classList.remove('visible');
+        syncLegendCardVisibility();
+        return;
+      }
+      sec.classList.add('visible');
+      syncLegendCardVisibility();
+      grid.innerHTML = '';
+      for (let code = 1; code <= 13; code++) {
+        const info = ZONING_META[code];
+        if (zoningCategory !== 'all' && info.cat !== zoningCategory) continue;
+        const div = document.createElement('div');
+        div.className = 'legend-item';
+        div.innerHTML = `<span class="legend-color" style="background:${info.color}"></span><span>${info.short}</span>`;
+        grid.appendChild(div);
+      }
+    }
+
+    function zoningFilterExpr() {
+      if (zoningCategory === 'res') return ['<=', ['to-number', ['get', 'c'], 0], 8];
+      if (zoningCategory === 'com') return ['in', ['to-number', ['get', 'c'], 0], ['literal', [9, 10]]];
+      if (zoningCategory === 'ind') return ['>=', ['to-number', ['get', 'c'], 0], 11];
+      return null;
+    }
+
+    function syncZoningLayers() {
+      const vis = zoningEnabled ? 'visible' : 'none';
+      const filt = zoningFilterExpr();
+      if (map.getLayer('zoning-fill')) {
+        map.setLayoutProperty('zoning-fill', 'visibility', vis);
+        map.setPaintProperty('zoning-fill', 'fill-opacity', zoningOpacity);
+        map.setFilter('zoning-fill', filt);
+      }
+      if (map.getLayer('zoning-outline')) {
+        map.setLayoutProperty('zoning-outline', 'visibility', vis);
+        map.setFilter('zoning-outline', filt);
+      }
+      const btn = document.getElementById('zoningToggleBtn');
+      btn.textContent = zoningEnabled ? 'ON' : 'OFF';
+      btn.classList.toggle('active', zoningEnabled);
+      document.getElementById('zoningControls').classList.toggle('visible', zoningEnabled);
+      applyMapStyle();
+      renderZoningLegend();
+    }
+
+    document.getElementById('zoningToggleBtn').addEventListener('click', () => {
+      zoningEnabled = !zoningEnabled;
+      syncZoningLayers();
+    });
+
+    document.querySelectorAll('#zoningCatSeg button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        zoningCategory = btn.dataset.zcat;
+        document.querySelectorAll('#zoningCatSeg button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        syncZoningLayers();
+      });
+    });
+
+    document.getElementById('zoningMonoCheck').addEventListener('change', (e) => {
+      zoningMonoPrice = e.target.checked;
+      applyMapStyle();
+    });
+
+    const zoningOpacitySlider = document.getElementById('zoningOpacitySlider');
+    const zoningOpacityVal = document.getElementById('zoningOpacityVal');
+    zoningOpacitySlider.addEventListener('input', () => {
+      const v = Number(zoningOpacitySlider.value);
+      zoningOpacity = v / 100;
+      zoningOpacityVal.textContent = `${v}%`;
+      if (map.getLayer('zoning-fill')) {
+        map.setPaintProperty('zoning-fill', 'fill-opacity', zoningOpacity);
+      }
+    });
+
     const baseIds = ['pale', 'std', 'blank', 'photo'];
     document.querySelectorAll('#basemapChips .chip').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1881,6 +2351,8 @@
     document.getElementById('toggleTokyoOfficial').addEventListener('change', syncTokyoVisibility);
     document.getElementById('togglePoints').addEventListener('change', (e) => {
       map.setLayoutProperty('japan-points', 'visibility', e.target.checked ? 'visible' : 'none');
+      syncLegendCardVisibility();
+      updateTimelineUI();
     });
 
     const opacitySlider = document.getElementById('opacitySlider');

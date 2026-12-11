@@ -131,6 +131,7 @@ Geofabrik が公開する日本全体の OpenStreetMap データ（`japan-latest
 |---|---:|---:|---:|
 | `japan_points.pmtiles` | z6〜z13 | 15,103 | 47.3 MB |
 | `japan_roads_0..6.pmtiles`（7分割） | z8〜z13 | 21,780 | 計 481.0 MB（各 51〜93.8 MB） |
+| `japan_zoning.pmtiles`（全国用途地域13種） | z8〜z13 | 10,197 | 38.2 MB |
 | `tokyo_official.pmtiles` | z9〜z14 | 285 | 14.9 MB |
 
 ---
@@ -141,7 +142,8 @@ Geofabrik が公開する日本全体の OpenStreetMap データ（`japan-latest
 
 ### 6.1 レイヤー構成（下から上への描画順）
 1. **背景ラスターレイヤー**（`base-pale` / `base-std` / `base-blank` / `base-photo`）：国土地理院タイル。表示切替は `visibility` 属性のみを変更。
-2. **ハザードマップラスターレイヤー**（`hazard-flood` / `hazard-naisui` / `hazard-hightide` / `hazard-tsunami` / `hazard-kyukeisha` / `hazard-dosekiryu` / `hazard-jisuberi`）：国土交通省 `disaportaldata.gsi.go.jp` の全国統合公式 XYZ タイル（z2〜z17）。地価（暖色〜紫）との色被りを防ぐため、GPU 側での色分離モード（**ハザード暗影**＝`raster-saturation / contrast / brightness-max` によるダーク影化、**地価モノクロ**＝道路ラインを紺黒モノクロ17階調へ切替、**両方カラー**）および「道路の下／道路の上」の重ね順切替（`map.moveLayer`）に対応。
+2. **全国 都市計画「用途地域」ベクターレイヤー**（`zoning-fill` / `zoning-outline`）：国土数値情報 `A55-24`（全国47都道府県・1,214自治体・106,002ポリゴン）から生成した `japan_zoning.pmtiles`（38.2 MB）を法定13色（住居系・商業系・工業系）で塗り分け＋境界線描画。種別フィルタ・塗りの濃さ・路線価モノクロ化連携に対応し、クリックで用途地域名・建ぺい率・容積率・解説を表示。
+3. **ハザードマップラスターレイヤー**（`hazard-flood` / `hazard-naisui` / `hazard-hightide` / `hazard-tsunami` / `hazard-kyukeisha` / `hazard-dosekiryu` / `hazard-jisuberi`）：国土交通省 `disaportaldata.gsi.go.jp` の全国統合公式 XYZ タイル（z2〜z17）。地価（暖色〜紫）との色被りを防ぐため、GPU 側での色分離モード（**ハザード暗影**＝`raster-saturation / contrast / brightness-max` によるダーク影化、**地価モノクロ**＝道路ラインを紺黒モノクロ17階調へ切替、**両方カラー**）および「道路の下／道路の上」の重ね順切替（`map.moveLayer`）に対応。
 3. **全国道路ベクターレイヤー**（`japan-line-0` 〜 `japan-line-6`）：7分割の PMTiles をそれぞれ独立ソースとして登録し、同一の `paint` / `filter` 式を一括適用。線幅は `['interpolate', ['exponential', 1.4], ['zoom'], 8, 0.55, ..., 17, 6.5]` でズームに応じて自然拡大。
 4. **東京23区公式路線価レイヤー**（`tokyo-line`）：2026年・地価表示時のみ全国道路の上に重ねて優先表示。過去年や騰落率モード時は自動で `visibility: 'none'` に切り替え、全国統一基準で比較できるように制御。
 5. **全国実測地点サークルレイヤー**（`japan-points`）：デフォルトOFF、トグルONで47,021地点の円マーカーを最前面に描画。
