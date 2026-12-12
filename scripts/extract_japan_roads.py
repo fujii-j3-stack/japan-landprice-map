@@ -21,6 +21,20 @@ TARGET_HIGHWAYS = {
     "unclassified", "residential", "living_street",
 }
 
+# Road hierarchy class for zoom-dependent thinning in build_pmtiles.mjs:
+#   2 = major arterials (shown from z8+)
+#   1 = collector roads (shown from z10+)
+#   0 = residential / local roads (shown from z11+)
+HIGHWAY_CLASS = {
+    "trunk": 2,
+    "primary": 2,
+    "secondary": 2,
+    "tertiary": 1,
+    "unclassified": 0,
+    "residential": 0,
+    "living_street": 0,
+}
+
 BIN_DEG = 0.025        # ~2.5km for 2026 price interpolation
 MAX_DIST_KM = 1.6
 K_NEAREST = 8
@@ -201,6 +215,10 @@ def enrich_existing_chunks():
                 coords = feat["geometry"]["coordinates"]
                 mid = coords[len(coords) // 2]
                 props = feat["properties"]
+                if props.get("c") not in (0, 1, 2):
+                    raise RuntimeError(
+                        f"Chunk {fname} lacks road class 'c'. Run full OSM extraction (without --enrich-only) first."
+                    )
                 p = props["p"]
                 attach_history_props(props, p, mid[0], mid[1])
                 fout.write(json.dumps(feat, separators=(",", ":")) + "\n")
@@ -271,7 +289,7 @@ def extract_from_osm():
             if est is None:
                 return
             p, r = est
-            props = {"p": p, "r": r}
+            props = {"p": p, "r": r, "c": HIGHWAY_CLASS.get(hw, 0)}
             attach_history_props(props, p, mid[0], mid[1])
 
             lons = [c[0] for c in coords]

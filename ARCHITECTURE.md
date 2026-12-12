@@ -20,11 +20,11 @@ flowchart TD
         PTS["build_japan_points.py<br/>44年時系列抽出＆GeoJSON化"]
         ROADS["extract_japan_roads.py<br/>455万路線抽出＋対数IDW補間＋過去推移比補間<br/>（z8 地理チャンク 77分割）"]
         MVT["build_pmtiles.mjs<br/>geojson-vt → vt-pbf → gzip<br/>（MVTベクトルタイル生成）"]
-        PACK["pack_pmtiles.py & split_for_github.py<br/>PMTiles化＆地域別7分割（各100MB未満）"]
+        PACK["pack_pmtiles.py & split_for_github.py<br/>PMTiles化＆地域別5分割（各75MB未満・bounds自動同期）"]
     end
 
     subgraph Hosting["3. 配信（静的ホスティング）"]
-        GHP["GitHub Pages / server.mjs<br/>index.html + PMTiles群（計 約544MB）"]
+        GHP["GitHub Pages / server.mjs<br/>index.html + PMTiles群（計 約423MB）"]
         GSI["国土地理院<br/>背景タイル & 住所検索API"]
     end
 
@@ -117,20 +117,21 @@ Geofabrik が公開する日本全体の OpenStreetMap データ（`japan-latest
 ### 5.1 z8 地理チャンクによる省メモリタイル生成
 全国455万路線を一括でメモリに載せると数GB以上のRAMを消費するため、以下のパイプラインで分割処理しています。
 1. **チャンク書き出し**：抽出時に道路をズーム8（`z8`）のタイル範囲ごとに NDJSON ファイル（全国77チャンク）へ分割保存。
-2. **MVT 変換**（[`scripts/build_pmtiles.mjs`](scripts/build_pmtiles.mjs)）：1チャンクずつ `geojson-vt` に読み込み、その `z8` 領域配下の `z8〜z13` タイル（計 21,780 タイル）を生成して `vt-pbf` ＋ `gzip` 化。
+2. **MVT 変換**（[`scripts/build_pmtiles.mjs`](scripts/build_pmtiles.mjs)）：1チャンクずつ `geojson-vt` に読み込み、その `z8` 領域配下の `z8〜z13` タイル（計 21,773 タイル）を生成して `vt-pbf` ＋ `gzip` 化。広域ズームの描画負荷とデータ容量を抑えるため、道路種別クラス（`trunk/primary/secondary`・`tertiary`・生活道路）に応じて **`z8〜z9` は主要幹線のみ、`z10` は補助幹線まで、`z11〜z13` は全路線** を収録する段階的間引きを行い、一時的な種別属性は MVT 出力時に除去しています。
    - 全国実測ピンも同様に `z6〜z13`（15,103タイル）を生成。
 3. **PMTiles 梱包**（[`scripts/pack_pmtiles.py`](scripts/pack_pmtiles.py)）：Hilbert 曲線順の TileID（`zxy_to_tileid`）でソートして単一アーカイブへ書き込み。
 
-### 5.2 GitHub 100MB 制限への対応（オーバーズーム重複ゼロの地域分割）
-全道路アーカイブは合計約481MBになり、GitHub の1ファイル上限（100MB）を超えます。そこで [`scripts/split_for_github.py`](scripts/split_for_github.py) で次の工夫を行っています。
+### 5.2 GitHub 100MB 制限への対応（オーバーズーム重複ゼロ＋地域別 `bounds` 設定）
+全道路アーカイブは合計約322MBになり、GitHub の1ファイル上限（100MB）を超えます。そこで [`scripts/split_for_github.py`](scripts/split_for_github.py) で次の工夫を行っています。
 - すべてのタイル（`z8〜z13`）を **z8 の親タイル座標 `(x >> (z-8), y >> (z-8))` でグルーピング**。
-- 西から東へ並べて 1ファイル 75MB 程度（最大でも 100MB 未満）になるように **7ファイル（`japan_roads_0.pmtiles` 〜 `japan_roads_6.pmtiles`）** に分割。
+- 西から東へ並べて 1ファイル 75MB 未満になるように **5ファイル（`japan_roads_0.pmtiles` 〜 `japan_roads_4.pmtiles`）** に分割。
 - 各ファイルが独立した完全な `z8〜z13` ピラミッドを持つため、高ズーム（`z14〜z18`）でのオーバーズーム時にもファイル間で道路が二重描画されません。
+- さらに各分割ファイルの z8 ブロック群から正確な地理的 `bounds`（最小／最大緯度経度）を算出して PMTiles ヘッダ・`public/tiles/roads_manifest.json` へ書き出すとともに、`public/index.html` 内の `ROAD_PART_BOUNDS` マーカー領域を自動同期することで、表示範囲外の地域アーカイブを読み込まない構成とフロントエンドとの整合性を保証しています。
 
 | ファイル | ズーム範囲 | タイル数 | 容量 |
 |---|---:|---:|---:|
 | `japan_points.pmtiles` | z6〜z13 | 15,103 | 47.3 MB |
-| `japan_roads_0..6.pmtiles`（7分割） | z8〜z13 | 21,780 | 計 481.0 MB（各 51〜93.8 MB） |
+| `japan_roads_0..4.pmtiles`（5分割） | z8〜z13 | 21,773 | 計 322.3 MB（各 34.5〜74.1 MB） |
 | `japan_zoning.pmtiles`（全国用途地域13種） | z8〜z13 | 10,197 | 38.2 MB |
 | `tokyo_official.pmtiles` | z9〜z14 | 285 | 14.9 MB |
 
@@ -140,13 +141,14 @@ Geofabrik が公開する日本全体の OpenStreetMap データ（`japan-latest
 
 [`public/index.html`](public/index.html) におけるクライアント側レンダリングの設計ポイントです。
 
-### 6.1 レイヤー構成（下から上への描画順）
-1. **背景ラスターレイヤー**（`base-pale` / `base-std` / `base-blank` / `base-photo`）：国土地理院タイル。表示切替は `visibility` 属性のみを変更。
-2. **全国 都市計画「用途地域」ベクターレイヤー**（`zoning-fill` / `zoning-outline`）：国土数値情報 `A55-24`（全国47都道府県・1,214自治体・106,002ポリゴン）から生成した `japan_zoning.pmtiles`（38.2 MB）を法定13色（住居系・商業系・工業系）で塗り分け＋境界線描画。種別フィルタ・塗りの濃さ・路線価モノクロ化連携に対応し、クリックで用途地域名・建ぺい率・容積率・解説を表示。
-3. **ハザードマップラスターレイヤー**（`hazard-flood` / `hazard-naisui` / `hazard-hightide` / `hazard-tsunami` / `hazard-kyukeisha` / `hazard-dosekiryu` / `hazard-jisuberi`）：国土交通省 `disaportaldata.gsi.go.jp` の全国統合公式 XYZ タイル（z2〜z17）。地価（暖色〜紫）との色被りを防ぐため、GPU 側での色分離モード（**ハザード暗影**＝`raster-saturation / contrast / brightness-max` によるダーク影化、**地価モノクロ**＝道路ラインを紺黒モノクロ17階調へ切替、**両方カラー**）および「道路の下／道路の上」の重ね順切替（`map.moveLayer`）に対応。
-3. **全国道路ベクターレイヤー**（`japan-line-0` 〜 `japan-line-6`）：7分割の PMTiles をそれぞれ独立ソースとして登録し、同一の `paint` / `filter` 式を一括適用。線幅は `['interpolate', ['exponential', 1.4], ['zoom'], 8, 0.55, ..., 17, 6.5]` でズームに応じて自然拡大。
-4. **東京23区公式路線価レイヤー**（`tokyo-line`）：2026年・地価表示時のみ全国道路の上に重ねて優先表示。過去年や騰落率モード時は自動で `visibility: 'none'` に切り替え、全国統一基準で比較できるように制御。
-5. **全国実測地点サークルレイヤー**（`japan-points`）：デフォルトOFF、トグルONで47,021地点の円マーカーを最前面に描画。
+### 6.1 レイヤー構成と遅延読み込み（Lazy Load）
+初期起動時は **淡色背景地図・全国道路（5分割、地域別 `bounds` 付き）・東京23区公式路線価（23区 `bounds` 付き）** のみを登録し、初期OFFのレイヤー（実測ピン・用途地域・ハザード7種・切替用背景地図）はユーザーが初めてONにした瞬間に `addSource` / `addLayer` で動的に追加します。Zオーダー（下→上）は補助関数により常に以下の順序で保たれます。
+1. **背景ラスターレイヤー**（`base-pale`、遅延追加：`base-std` / `base-blank` / `base-photo`）：国土地理院タイル。
+2. **全国 都市計画「用途地域」ベクターレイヤー**（遅延追加：`zoning-fill` / `zoning-outline`）：国土数値情報 `A55-24`（全国47都道府県・1,214自治体・106,002ポリゴン）から生成した `japan_zoning.pmtiles`（38.2 MB）を法定13色（住居系・商業系・工業系）で塗り分け＋境界線描画。種別フィルタ・塗りの濃さ・路線価モノクロ化連携に対応し、クリックで用途地域名・建ぺい率・容積率・解説を表示。
+3. **ハザードマップラスターレイヤー**（遅延追加：`hazard-flood` / `hazard-naisui` / `hazard-hightide` / `hazard-tsunami` / `hazard-kyukeisha` / `hazard-dosekiryu` / `hazard-jisuberi`）：国土交通省 `disaportaldata.gsi.go.jp` の全国統合公式 XYZ タイル（z2〜z17）。地価（暖色〜紫）との色被りを防ぐため、GPU 側での色分離モード（**ハザード暗影**＝`raster-saturation / contrast / brightness-max` によるダーク影化、**地価モノクロ**＝道路ラインを紺黒モノクロ17階調へ切替、**両方カラー**）および「道路の下／道路の上」の重ね順切替（`map.moveLayer`）に対応。
+4. **全国道路ベクターレイヤー**（`japan-line-0` 〜 `japan-line-4`）：5分割の PMTiles をそれぞれ地域別 `bounds` 付きソースとして登録し、同一の `paint` / `filter` 式を一括適用。GPU 頂点数を抑えるため `line-cap: 'butt'` / `line-join: 'miter'` を採用。
+5. **東京23区公式路線価レイヤー**（`tokyo-line`）：2026年・地価表示時のみ全国道路の上に重ねて優先表示。過去年や騰落率モード時は自動で `visibility: 'none'` に切り替え、全国統一基準で比較できるように制御。
+6. **全国実測地点サークルレイヤー**（遅延追加：`japan-points`）：デフォルトOFF、トグルONで47,021地点の円マーカーを最前面に描画。
 
 ### 6.2 GPU 式（Style Expressions）による 0ms 動的切替
 年代タイムスライダーや騰落率モードの切替では、**タイルの再ダウンロードや JavaScript でのループ再計算を一切行わず**、MapLibre GL の `setPaintProperty('line-color', expr)` で GPU シェーダ式を差し替えています。
@@ -165,8 +167,9 @@ Geofabrik が公開する日本全体の OpenStreetMap データ（`japan-latest
   表示中の年代プロパティに対して `map.setFilter(id, ['>=', ['to-number', ['get', prop], 0], minVal])` を適用。
 
 ### 6.3 ホバーHUD・クリックポップアップとSVG推移グラフ
-- **空間ヒット判定（`queryRenderedFeatures`）**：
-  マウス位置の描画済みベクター要素を **「実測ピン → 東京公式路線価 → 全国道路」** の優先順で取得。
+- **空間ヒット判定の最適化（`queryRenderedFeatures`）**：
+  - `mousemove` は `requestAnimationFrame`（最小間隔 32ms）で間引き、地図の移動・ズーム中（`movestart`〜`moveend`）はスキップ。タッチ端末ではホバー監視自体を無効化。
+  - 現在ロード済みかつ表示中（visible）のレイヤーだけを1回の `queryRenderedFeatures` で一括取得し、**「実測ピン → 東京公式路線価 → 全国道路 → 用途地域」** の優先順で判定しています。
   - 東京23区公式路線価をクリックした場合も、同じ座標の背面にある全国道路フィーチャを同時に取得し、「公式固定資産税路線価」と「周辺の1991〜2026年推定推移グラフ」を1つのポップアップに合成して表示しています。
 - **インラインSVG推移グラフ（`mountHistoryChart`）**：
   - 実測ピンは `hy` と `h` をパースして最大44年分（1983〜2026年）、道路は `p91`〜`p` の10時点を折れ線＋エリアグラデーションとして描画。

@@ -24,8 +24,7 @@
       left: 12px;
       width: 332px;
       max-width: calc(100vw - 24px);
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(8px);
+      background: rgba(255, 255, 255, 0.96);
       border-radius: 12px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
       padding: 14px 16px;
@@ -475,8 +474,7 @@
       transform: translateX(-50%);
       width: min(560px, calc(100vw - 320px));
       min-width: 320px;
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.96);
       border-radius: 14px;
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
       border: 1px solid rgba(0, 0, 0, 0.08);
@@ -576,8 +574,7 @@
       position: absolute;
       bottom: 28px;
       right: 12px;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(8px);
+      background: rgba(255, 255, 255, 0.96);
       border-radius: 10px;
       box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
       padding: 10px 12px;
@@ -1303,53 +1300,28 @@
     maplibregl.addProtocol('pmtiles', protocol.tile);
 
     const baseHref = window.location.href.split('#')[0].split('?')[0];
-    const resolveTile = (rel) => `pmtiles://${new URL(rel, baseHref).href}`;
+    const resolveTileTemplate = (rel) => `pmtiles://${new URL(rel, baseHref).href}/{z}/{x}/{y}`;
 
-    const ROAD_PARTS = 7;
-    const roadLayerIds = [];
-    const sources = {
-      gsi_pale:  { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 18 },
-      gsi_std:   { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 18 },
-      gsi_blank: { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/blank/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 14 },
-      gsi_photo: { type: 'raster', tiles: ['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'], tileSize: 256, maxzoom: 18 },
-      tokyo_official: { type: 'vector', url: resolveTile('./tiles/tokyo_official.pmtiles') },
-      japan_points:   { type: 'vector', url: resolveTile('./tiles/japan_points.pmtiles') },
-      japan_zoning:   { type: 'vector', url: resolveTile('./tiles/japan_zoning.pmtiles') }
+    // Per-part tight geographic bounds (auto-synced by scripts/split_for_github.py)
+    // Allows MapLibre to skip loading/decoding out-of-viewport regional archives.
+    const ROAD_PART_BOUNDS = /* ROAD_PART_BOUNDS_START */[
+      [122.50001, 24.00001, 134.99999, 36.59787],
+      [133.59376, 33.13757, 137.81249, 37.71858],
+      [136.40626, 33.13757, 140.62499, 44.08757],
+      [139.21876, 35.46068, 140.62499, 38.82258],
+      [139.21876, 25.79991, 145.99999, 45.99999]
+    ]/* ROAD_PART_BOUNDS_END */;
+    const TOKYO_BOUNDS = [139.55, 35.52, 139.93, 35.82];
+    const NATIONWIDE_BOUNDS = [122.5, 24.0, 146.0, 46.0];
+
+    const BASEMAP_DEFS = {
+      pale:  { sourceId: 'gsi_pale',  url: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', maxzoom: 18 },
+      std:   { sourceId: 'gsi_std',   url: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png', maxzoom: 18 },
+      blank: { sourceId: 'gsi_blank', url: 'https://cyberjapandata.gsi.go.jp/xyz/blank/{z}/{x}/{y}.png', maxzoom: 14 },
+      photo: { sourceId: 'gsi_photo', url: 'https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg', maxzoom: 18 }
     };
 
-    const layers = [
-      { id: 'base-pale',  type: 'raster', source: 'gsi_pale',  layout: { visibility: 'visible' } },
-      { id: 'base-std',   type: 'raster', source: 'gsi_std',   layout: { visibility: 'none' } },
-      { id: 'base-blank', type: 'raster', source: 'gsi_blank', layout: { visibility: 'none' } },
-      { id: 'base-photo', type: 'raster', source: 'gsi_photo', layout: { visibility: 'none' } },
-      {
-        id: 'zoning-fill',
-        type: 'fill',
-        source: 'japan_zoning',
-        'source-layer': 'zoning',
-        minzoom: 8,
-        layout: { visibility: 'none' },
-        paint: {
-          'fill-color': zoningColorExpr,
-          'fill-opacity': zoningOpacity
-        }
-      },
-      {
-        id: 'zoning-outline',
-        type: 'line',
-        source: 'japan_zoning',
-        'source-layer': 'zoning',
-        minzoom: 10,
-        layout: { visibility: 'none' },
-        paint: {
-          'line-color': 'rgba(30, 41, 59, 0.42)',
-          'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.5, 13, 1.0, 16, 1.8]
-        }
-      }
-    ];
-
-    // Official MLIT Nationwide Hazard Map raster tile definitions
-    const NATIONWIDE_BOUNDS = [122.5, 24.0, 146.0, 46.0];
+    // Official MLIT Nationwide Hazard Map raster tile definitions (lazy-loaded on first toggle)
     const HAZARD_DEFS = [
       { id: 'hazard-flood',     group: 'flood',     url: 'https://disaportaldata.gsi.go.jp/raster/01_flood_l2_shinsuishin_data/{z}/{x}/{y}.png' },
       { id: 'hazard-naisui',    group: 'naisui',    url: 'https://disaportaldata.gsi.go.jp/raster/02_naisui_data/{z}/{x}/{y}.png' },
@@ -1359,31 +1331,38 @@
       { id: 'hazard-dosekiryu', group: 'landslide', url: 'https://disaportaldata.gsi.go.jp/raster/05_dosekiryukeikaikuiki/{z}/{x}/{y}.png' },
       { id: 'hazard-jisuberi',  group: 'landslide', url: 'https://disaportaldata.gsi.go.jp/raster/05_jisuberikeikaikuiki/{z}/{x}/{y}.png' }
     ];
-    for (const hd of HAZARD_DEFS) {
-      sources[hd.id] = {
-        type: 'raster',
-        tiles: [hd.url],
-        tileSize: 256,
-        minzoom: 2,
-        maxzoom: 17,
-        bounds: NATIONWIDE_BOUNDS
-      };
-      layers.push({
-        id: hd.id,
-        type: 'raster',
-        source: hd.id,
-        layout: { visibility: 'none' },
-        paint: { 'raster-opacity': hazardOpacity }
-      });
-    }
+
+    const roadLayerIds = [];
+    // Initial style only loads active startup sources (pale basemap + bounded roads + bounded Tokyo official).
+    // Points, zoning, hazards, and alternate basemaps are lazy-loaded on first activation.
+    const sources = {
+      gsi_pale: { type: 'raster', tiles: [BASEMAP_DEFS.pale.url], tileSize: 256, maxzoom: BASEMAP_DEFS.pale.maxzoom },
+      tokyo_official: {
+        type: 'vector',
+        tiles: [resolveTileTemplate('./tiles/tokyo_official.pmtiles')],
+        minzoom: 9,
+        maxzoom: 14,
+        bounds: TOKYO_BOUNDS
+      }
+    };
+
+    const layers = [
+      { id: 'base-pale', type: 'raster', source: 'gsi_pale', layout: { visibility: 'visible' } }
+    ];
 
     const initialExpr = buildPriceExpr('p', NATIONAL_STOPS);
-    const roadLineWidth = ['interpolate', ['exponential', 1.4], ['zoom'], 8, 0.55, 11, 1.1, 13, 1.9, 15, 3.6, 17, 6.5];
+    const roadLineWidth = ['interpolate', ['exponential', 1.4], ['zoom'], 8, 0.9, 10, 1.35, 11, 1.1, 13, 1.9, 15, 3.6, 17, 6.5];
 
-    for (let i = 0; i < ROAD_PARTS; i++) {
+    for (let i = 0; i < ROAD_PART_BOUNDS.length; i++) {
       const srcId = `japan_roads_${i}`;
       const layId = `japan-line-${i}`;
-      sources[srcId] = { type: 'vector', url: resolveTile(`./tiles/japan_roads_${i}.pmtiles`) };
+      sources[srcId] = {
+        type: 'vector',
+        tiles: [resolveTileTemplate(`./tiles/japan_roads_${i}.pmtiles`)],
+        minzoom: 8,
+        maxzoom: 13,
+        bounds: ROAD_PART_BOUNDS[i]
+      };
       roadLayerIds.push(layId);
       layers.push({
         id: layId,
@@ -1391,7 +1370,7 @@
         source: srcId,
         'source-layer': 'roads',
         minzoom: 8,
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        layout: { 'line-cap': 'butt', 'line-join': 'miter' },
         paint: {
           'line-color': initialExpr,
           'line-width': roadLineWidth,
@@ -1400,35 +1379,19 @@
       });
     }
 
-    layers.push(
-      {
-        id: 'tokyo-line',
-        type: 'line',
-        source: 'tokyo_official',
-        'source-layer': 'rosenka',
-        minzoom: 9,
-        layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
-        paint: {
-          'line-color': initialExpr,
-          'line-width': ['interpolate', ['exponential', 1.4], ['zoom'], 9, 0.75, 11, 1.2, 13, 2.0, 15, 3.7, 17, 6.6],
-          'line-opacity': 0.96
-        }
-      },
-      {
-        id: 'japan-points',
-        type: 'circle',
-        source: 'japan_points',
-        'source-layer': 'points',
-        layout: { visibility: 'none' },
-        paint: {
-          'circle-color': initialExpr,
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 10, 3.2, 13, 5.2, 16, 7.5],
-          'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0.3, 11, 1.2, 15, 1.8],
-          'circle-opacity': 0.96
-        }
+    layers.push({
+      id: 'tokyo-line',
+      type: 'line',
+      source: 'tokyo_official',
+      'source-layer': 'rosenka',
+      minzoom: 9,
+      layout: { 'line-cap': 'butt', 'line-join': 'miter', visibility: 'visible' },
+      paint: {
+        'line-color': initialExpr,
+        'line-width': ['interpolate', ['exponential', 1.4], ['zoom'], 9, 0.85, 11, 1.2, 13, 2.0, 15, 3.7, 17, 6.6],
+        'line-opacity': 0.96
       }
-    );
+    });
 
     const map = new maplibregl.Map({
       container: 'map',
@@ -1443,6 +1406,189 @@
 
     map.addControl(new maplibregl.NavigationControl(), 'top-right');
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-left');
+
+    // ---- Lazy Layer Registration & Deterministic Z-Order ----
+    function getEarliestExistingLayer(candidateIds) {
+      const idSet = new Set(candidateIds);
+      const styleLayers = map.getStyle()?.layers || [];
+      for (const layer of styleLayers) {
+        if (idSet.has(layer.id)) return layer.id;
+      }
+      return undefined;
+    }
+
+    function getHazardBeforeId(hd) {
+      const fallback = hazardOrder === 'below'
+        ? getEarliestExistingLayer([...roadLayerIds, 'tokyo-line', 'japan-points'])
+        : (map.getLayer('japan-points') ? 'japan-points' : undefined);
+      if (!hd) return fallback;
+      // Keep canonical HAZARD_DEFS stacking order regardless of toggle sequence
+      const idx = HAZARD_DEFS.findIndex((h) => h.id === hd.id);
+      if (idx >= 0) {
+        const laterIds = HAZARD_DEFS.slice(idx + 1).map((h) => h.id);
+        const earliestLater = getEarliestExistingLayer(laterIds);
+        if (earliestLater) return earliestLater;
+      }
+      return fallback;
+    }
+
+    function getZoningBeforeId() {
+      const belowHazards = hazardOrder === 'below' ? HAZARD_DEFS.map((h) => h.id) : [];
+      return getEarliestExistingLayer([...belowHazards, ...roadLayerIds, 'tokyo-line', 'japan-points']);
+    }
+
+    function getBasemapBeforeId() {
+      const belowHazards = hazardOrder === 'below' ? HAZARD_DEFS.map((h) => h.id) : [];
+      return getEarliestExistingLayer(['zoning-fill', 'zoning-outline', ...belowHazards, ...roadLayerIds, 'tokyo-line', 'japan-points']);
+    }
+
+    function currentColorExpr() {
+      if (currentMode === 'rate') return buildRateExpr(currentRatePeriod);
+      return buildPriceExpr(activeTimeline().prop, activeStops());
+    }
+
+    function currentPriceFilter() {
+      const v = Number(document.getElementById('minPriceSlider').value);
+      if (v === 0) return null;
+      const prop = currentMode === 'rate' ? 'p' : activeTimeline().prop;
+      return ['>=', ['to-number', ['get', prop], 0], v];
+    }
+
+    let styleReady = false;
+    let activeBasemap = 'pale';
+
+    function ensureBasemapLayer(baseKey) {
+      const layId = `base-${baseKey}`;
+      if (map.getLayer(layId)) return true;
+      if (!styleReady) return false;
+      const def = BASEMAP_DEFS[baseKey];
+      if (!def) return false;
+      if (!map.getSource(def.sourceId)) {
+        map.addSource(def.sourceId, {
+          type: 'raster',
+          tiles: [def.url],
+          tileSize: 256,
+          maxzoom: def.maxzoom
+        });
+      }
+      map.addLayer(
+        { id: layId, type: 'raster', source: def.sourceId, layout: { visibility: 'none' } },
+        getBasemapBeforeId()
+      );
+      return true;
+    }
+
+    function ensurePointsLayer() {
+      if (map.getLayer('japan-points')) return true;
+      if (!styleReady) return false;
+      if (!map.getSource('japan_points')) {
+        map.addSource('japan_points', {
+          type: 'vector',
+          tiles: [resolveTileTemplate('./tiles/japan_points.pmtiles')],
+          minzoom: 6,
+          maxzoom: 13,
+          bounds: NATIONWIDE_BOUNDS
+        });
+      }
+      const filt = currentPriceFilter();
+      const layerDef = {
+        id: 'japan-points',
+        type: 'circle',
+        source: 'japan_points',
+        'source-layer': 'points',
+        layout: { visibility: 'visible' },
+        paint: {
+          'circle-color': currentColorExpr(),
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 1.8, 10, 3.2, 13, 5.2, 16, 7.5],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 0.3, 11, 1.2, 15, 1.8],
+          'circle-opacity': 0.96
+        }
+      };
+      if (filt) layerDef.filter = filt;
+      map.addLayer(layerDef);
+      return true;
+    }
+
+    function ensureZoningLayers() {
+      if (map.getLayer('zoning-fill') && map.getLayer('zoning-outline')) return true;
+      if (!styleReady) return false;
+      if (!map.getSource('japan_zoning')) {
+        map.addSource('japan_zoning', {
+          type: 'vector',
+          tiles: [resolveTileTemplate('./tiles/japan_zoning.pmtiles')],
+          minzoom: 8,
+          maxzoom: 13,
+          bounds: NATIONWIDE_BOUNDS
+        });
+      }
+      const beforeId = getZoningBeforeId();
+      const filt = zoningFilterExpr();
+      if (!map.getLayer('zoning-fill')) {
+        const fillDef = {
+          id: 'zoning-fill',
+          type: 'fill',
+          source: 'japan_zoning',
+          'source-layer': 'zoning',
+          minzoom: 8,
+          layout: { visibility: 'visible' },
+          paint: { 'fill-color': zoningColorExpr, 'fill-opacity': zoningOpacity }
+        };
+        if (filt) fillDef.filter = filt;
+        map.addLayer(fillDef, beforeId);
+      }
+      if (!map.getLayer('zoning-outline')) {
+        const outDef = {
+          id: 'zoning-outline',
+          type: 'line',
+          source: 'japan_zoning',
+          'source-layer': 'zoning',
+          minzoom: 10,
+          layout: { visibility: 'visible' },
+          paint: {
+            'line-color': 'rgba(30, 41, 59, 0.42)',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.5, 13, 1.0, 16, 1.8]
+          }
+        };
+        if (filt) outDef.filter = filt;
+        map.addLayer(outDef, beforeId);
+      }
+      return true;
+    }
+
+    function ensureHazardLayer(hd) {
+      if (map.getLayer(hd.id)) return true;
+      if (!styleReady) return false;
+      if (!map.getSource(hd.id)) {
+        map.addSource(hd.id, {
+          type: 'raster',
+          tiles: [hd.url],
+          tileSize: 256,
+          minzoom: 2,
+          maxzoom: 17,
+          bounds: NATIONWIDE_BOUNDS
+        });
+      }
+      map.addLayer(
+        {
+          id: hd.id,
+          type: 'raster',
+          source: hd.id,
+          layout: { visibility: 'visible' },
+          paint: hazardPaintConfig()
+        },
+        getHazardBeforeId(hd)
+      );
+      return true;
+    }
+
+    map.on('style.load', () => {
+      styleReady = true;
+      if (activeBasemap !== 'pale') applyBasemap(activeBasemap);
+      if (document.getElementById('togglePoints').checked) ensurePointsLayer();
+      if (zoningEnabled) syncZoningLayers();
+      if (activeHazards.size > 0) syncHazardLayers();
+    });
 
     // Sync map paint + filters + visibility
     function syncRoadVisibility() {
@@ -1756,16 +1902,75 @@
       return `<div class="popup-zoning-row"><span class="popup-zoning-dot" style="background:${info.color}"></span><span>${info.name}${rateTxt}</span></div>`;
     }
 
-    map.on('mousemove', (e) => {
+    // Helper: return only currently loaded & visible interactive layers
+    function getQueryableLayers() {
+      const out = [];
+      if (map.getLayer('japan-points') && map.getLayoutProperty('japan-points', 'visibility') !== 'none') {
+        out.push('japan-points');
+      }
+      if (roadsEnabled) {
+        if (map.getLayer('tokyo-line') && map.getLayoutProperty('tokyo-line', 'visibility') !== 'none') {
+          out.push('tokyo-line');
+        }
+        for (const id of roadLayerIds) {
+          if (map.getLayer(id)) out.push(id);
+        }
+      }
+      if (zoningEnabled && map.getLayer('zoning-fill') && map.getLayoutProperty('zoning-fill', 'visibility') !== 'none') {
+        out.push('zoning-fill');
+      }
+      return out;
+    }
+
+    function hideHoverHud() {
+      map.getCanvas().style.cursor = '';
+      hoverHud.classList.remove('visible');
+    }
+
+    let isMapMoving = false;
+    map.on('movestart', () => {
+      isMapMoving = true;
+      hideHoverHud();
+    });
+    map.on('moveend', () => {
+      isMapMoving = false;
+    });
+
+    const supportsHover = !window.matchMedia || window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    let hoverRafId = 0;
+    let lastHoverTs = 0;
+    let pendingHoverPoint = null;
+
+    function runHoverQuery(pt) {
+      if (isMapMoving) return;
+      const queryLayers = getQueryableLayers();
+      if (queryLayers.length === 0) {
+        hideHoverHud();
+        return;
+      }
+      // Single unified queryRenderedFeatures call across only active visible layers
+      const feats = map.queryRenderedFeatures(pt, { layers: queryLayers });
+      if (feats.length === 0) {
+        hideHoverHud();
+        return;
+      }
+
+      let ptFeat = null, tokyoFeat = null, jpFeat = null, zFeat = null;
+      for (const f of feats) {
+        const lid = f.layer.id;
+        if (lid === 'japan-points') { if (!ptFeat) ptFeat = f; }
+        else if (lid === 'tokyo-line') { if (!tokyoFeat) tokyoFeat = f; }
+        else if (lid === 'zoning-fill') { if (!zFeat) zFeat = f; }
+        else if (!jpFeat) { jpFeat = f; }
+      }
+
       const tl = activeTimeline();
-      const zFeats = zoningEnabled ? map.queryRenderedFeatures(e.point, { layers: ['zoning-fill'] }) : [];
-      const zPr = zFeats.length > 0 ? zFeats[0].properties : null;
+      const zPr = zFeat ? zFeat.properties : null;
       const zSuffix = zPr ? ` ｜ ${formatZoningTag(zPr)}` : '';
 
-      const ptFeats = map.queryRenderedFeatures(e.point, { layers: ['japan-points'] });
-      if (ptFeats.length > 0) {
+      if (ptFeat) {
         map.getCanvas().style.cursor = 'pointer';
-        const pr = ptFeats[0].properties;
+        const pr = ptFeat.properties;
         const p26 = Number(pr.p);
         if (currentMode === 'rate') {
           const rVal = computeFeatureRate(pr, currentRatePeriod);
@@ -1793,10 +1998,9 @@
         return;
       }
 
-      const tokyoFeats = map.queryRenderedFeatures(e.point, { layers: ['tokyo-line'] });
-      if (tokyoFeats.length > 0) {
+      if (tokyoFeat) {
         map.getCanvas().style.cursor = 'pointer';
-        const pr = tokyoFeats[0].properties;
+        const pr = tokyoFeat.properties;
         const p = Number(pr.p);
         const tsuboMan = Math.round((p * 3.305785) / 10);
         hudSwatch.style.background = valueToColor(p, activeStops());
@@ -1806,10 +2010,9 @@
         return;
       }
 
-      const jpFeats = map.queryRenderedFeatures(e.point, { layers: roadLayerIds });
-      if (jpFeats.length > 0) {
+      if (jpFeat) {
         map.getCanvas().style.cursor = 'pointer';
-        const pr = jpFeats[0].properties;
+        const pr = jpFeat.properties;
         const p26 = Number(pr.p);
         if (currentMode === 'rate') {
           const rVal = computeFeatureRate(pr, currentRatePeriod);
@@ -1852,16 +2055,52 @@
         }
       }
 
-      map.getCanvas().style.cursor = '';
-      hoverHud.classList.remove('visible');
-    });
+      hideHoverHud();
+    }
+
+    if (supportsHover) {
+      const flushHover = (now) => {
+        hoverRafId = 0;
+        if (isMapMoving || !pendingHoverPoint) return;
+        if (now - lastHoverTs < 32) {
+          hoverRafId = requestAnimationFrame(flushHover);
+          return;
+        }
+        lastHoverTs = now;
+        const pt = pendingHoverPoint;
+        pendingHoverPoint = null;
+        runHoverQuery(pt);
+      };
+      map.on('mousemove', (e) => {
+        if (isMapMoving) return;
+        pendingHoverPoint = e.point;
+        if (!hoverRafId) hoverRafId = requestAnimationFrame(flushHover);
+      });
+      map.getCanvas().addEventListener('mouseleave', () => {
+        pendingHoverPoint = null;
+        hideHoverHud();
+      });
+    }
 
     // ---- Click Popups with Interactive History Charts ----
     map.on('click', (e) => {
+      const queryLayers = getQueryableLayers();
+      if (queryLayers.length === 0) return;
+      const feats = map.queryRenderedFeatures(e.point, { layers: queryLayers });
+      if (feats.length === 0) return;
+
+      let ptFeat = null, tokyoFeat = null, jpFeat = null, zFeat = null;
+      for (const f of feats) {
+        const lid = f.layer.id;
+        if (lid === 'japan-points') { if (!ptFeat) ptFeat = f; }
+        else if (lid === 'tokyo-line') { if (!tokyoFeat) tokyoFeat = f; }
+        else if (lid === 'zoning-fill') { if (!zFeat) zFeat = f; }
+        else if (!jpFeat) { jpFeat = f; }
+      }
+
       const tl = activeTimeline();
-      const ptFeats = map.queryRenderedFeatures(e.point, { layers: ['japan-points'] });
-      if (ptFeats.length > 0) {
-        const pr = ptFeats[0].properties;
+      if (ptFeat) {
+        const pr = ptFeat.properties;
         const p26 = Number(pr.p);
         const py = pr[tl.prop] !== undefined ? Number(pr[tl.prop]) : null;
         const displayP = (currentMode !== 'rate' && py && py > 0) ? py : p26;
@@ -1900,18 +2139,69 @@
         return;
       }
 
-      const tokyoFeats = map.queryRenderedFeatures(e.point, { layers: ['tokyo-line'] });
-      const jpFeats = map.queryRenderedFeatures(e.point, { layers: roadLayerIds });
-      const zFeats = zoningEnabled ? map.queryRenderedFeatures(e.point, { layers: ['zoning-fill'] }) : [];
-      const zPr = zFeats.length > 0 ? zFeats[0].properties : null;
+      const zPr = zFeat ? zFeat.properties : null;
 
-      if (tokyoFeats.length > 0) {
-        const pr = tokyoFeats[0].properties;
+      if (tokyoFeat) {
+        const pr = tokyoFeat.properties;
         const p = Number(pr.p);
         const yen = (p * 1000).toLocaleString();
         const tsuboMan = Math.round((p * 3.305785) / 10).toLocaleString();
         const color = valueToColor(p, activeStops());
-        const underPr = jpFeats.length > 0 ? jpFeats[0].properties : null;
+        // Helper: exact point-to-segment distance in meters across LineString / MultiLineString
+        function pointToLineDistM(lng, lat, geom) {
+          if (!geom || !geom.coordinates) return Infinity;
+          const mPerLat = 110574;
+          const mPerLng = 111320 * Math.cos((lat * Math.PI) / 180);
+          const lines = geom.type === 'MultiLineString' ? geom.coordinates : [geom.coordinates];
+          let minD2 = Infinity;
+          for (const line of lines) {
+            for (let i = 0; i < line.length - 1; i++) {
+              const ax = (line[i][0] - lng) * mPerLng;
+              const ay = (line[i][1] - lat) * mPerLat;
+              const bx = (line[i + 1][0] - lng) * mPerLng;
+              const by = (line[i + 1][1] - lat) * mPerLat;
+              const dx = bx - ax, dy = by - ay;
+              const len2 = dx * dx + dy * dy;
+              const t = len2 > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
+              const px = ax + t * dx, py = ay + t * dy;
+              const d2 = px * px + py * py;
+              if (d2 < minD2) minD2 = d2;
+            }
+          }
+          return Math.sqrt(minD2);
+        }
+
+        let underPr = jpFeat ? jpFeat.properties : null;
+        // At wide zooms (z < 11) residential roads are thinned in nationwide tiles;
+        // search only within 400m using actual point-to-segment distance to preserve accurate local history.
+        if (!underPr && roadsEnabled && map.getZoom() < 11) {
+          const activeRoadLayers = roadLayerIds.filter((id) => map.getLayer(id));
+          if (activeRoadLayers.length > 0) {
+            const MAX_FALLBACK_M = 400;
+            const dLat = MAX_FALLBACK_M / 110574;
+            const dLng = MAX_FALLBACK_M / (111320 * Math.cos((e.lngLat.lat * Math.PI) / 180));
+            const corners = [
+              map.project([e.lngLat.lng - dLng, e.lngLat.lat - dLat]),
+              map.project([e.lngLat.lng + dLng, e.lngLat.lat - dLat]),
+              map.project([e.lngLat.lng - dLng, e.lngLat.lat + dLat]),
+              map.project([e.lngLat.lng + dLng, e.lngLat.lat + dLat])
+            ];
+            const bbox = [
+              [Math.min(...corners.map((c) => c.x)) - 2, Math.min(...corners.map((c) => c.y)) - 2],
+              [Math.max(...corners.map((c) => c.x)) + 2, Math.max(...corners.map((c) => c.y)) + 2]
+            ];
+            const nearFeats = map.queryRenderedFeatures(bbox, { layers: activeRoadLayers });
+            let best = null, bestDist = MAX_FALLBACK_M;
+            for (const nf of nearFeats) {
+              const distM = pointToLineDistM(e.lngLat.lng, e.lngLat.lat, nf.geometry);
+              if (distM <= bestDist) {
+                bestDist = distM;
+                best = nf;
+              }
+            }
+            if (best) underPr = best.properties;
+          }
+        }
 
         const wrap = document.createElement('div');
         wrap.innerHTML = `
@@ -1937,8 +2227,8 @@
         return;
       }
 
-      if (jpFeats.length > 0) {
-        const pr = jpFeats[0].properties;
+      if (jpFeat) {
+        const pr = jpFeat.properties;
         const p26 = Number(pr.p);
         const py = pr[tl.prop] !== undefined ? Number(pr[tl.prop]) : null;
         const displayP = (currentMode !== 'rate' && py && py > 0) ? py : p26;
@@ -1999,13 +2289,23 @@
     });
 
     // ---- Controls & Interactions ----
+    let yearSliderRaf = 0;
+    function cancelPendingYearSlider() {
+      if (yearSliderRaf) {
+        cancelAnimationFrame(yearSliderRaf);
+        yearSliderRaf = 0;
+      }
+    }
+
     document.getElementById('roadsToggleBtn').addEventListener('click', () => {
+      cancelPendingYearSlider();
       roadsEnabled = !roadsEnabled;
       if (!roadsEnabled) stopPlayback();
       syncRoadVisibility();
     });
 
     function setMode(mode) {
+      cancelPendingYearSlider();
       if (!roadsEnabled) {
         roadsEnabled = true;
         syncRoadVisibility();
@@ -2038,6 +2338,7 @@
     });
 
     function selectYearIndex(idx) {
+      cancelPendingYearSlider();
       if (!roadsEnabled && !document.getElementById('togglePoints').checked) {
         roadsEnabled = true;
         syncRoadVisibility();
@@ -2055,12 +2356,18 @@
 
     document.getElementById('yearSlider').addEventListener('input', (e) => {
       stopPlayback();
-      selectYearIndex(Number(e.target.value));
+      const idx = Number(e.target.value);
+      cancelPendingYearSlider();
+      yearSliderRaf = requestAnimationFrame(() => {
+        yearSliderRaf = 0;
+        selectYearIndex(idx);
+      });
     });
 
     document.querySelectorAll('#timelineTicks .timeline-tick').forEach((btn) => {
       btn.addEventListener('click', () => {
         stopPlayback();
+        cancelPendingYearSlider();
         selectYearIndex(Number(btn.dataset.idx));
       });
     });
@@ -2192,19 +2499,22 @@
 
     function syncHazardLayers() {
       for (const hd of HAZARD_DEFS) {
-        if (!map.getLayer(hd.id)) continue;
         const on = activeHazards.has(hd.group);
+        if (on) {
+          if (!ensureHazardLayer(hd)) continue;
+        }
+        if (!map.getLayer(hd.id)) continue;
         map.setLayoutProperty(hd.id, 'visibility', on ? 'visible' : 'none');
-        applyHazardPaintToLayer(hd.id);
+        if (on) applyHazardPaintToLayer(hd.id);
       }
       applyMapStyle();
       renderHazardLegend();
     }
 
     function applyHazardOrder() {
-      const beforeId = hazardOrder === 'below' ? 'japan-line-0' : 'japan-points';
+      const beforeId = getHazardBeforeId();
       for (const hd of HAZARD_DEFS) {
-        if (map.getLayer(hd.id) && map.getLayer(beforeId)) {
+        if (map.getLayer(hd.id)) {
           map.moveLayer(hd.id, beforeId);
         }
       }
@@ -2250,13 +2560,18 @@
 
     const hazardOpacitySlider = document.getElementById('hazardOpacitySlider');
     const hazardOpacityVal = document.getElementById('hazardOpacityVal');
+    let hazardOpacityRaf = 0;
     hazardOpacitySlider.addEventListener('input', () => {
       const v = Number(hazardOpacitySlider.value);
       hazardOpacity = v / 100;
       hazardOpacityVal.textContent = `${v}%`;
-      for (const hd of HAZARD_DEFS) {
-        applyHazardPaintToLayer(hd.id);
-      }
+      if (hazardOpacityRaf) return;
+      hazardOpacityRaf = requestAnimationFrame(() => {
+        hazardOpacityRaf = 0;
+        for (const hd of HAZARD_DEFS) {
+          if (activeHazards.has(hd.group)) applyHazardPaintToLayer(hd.id);
+        }
+      });
     });
 
     // ---- Urban Planning Zoning Controls ----
@@ -2289,6 +2604,7 @@
     }
 
     function syncZoningLayers() {
+      if (zoningEnabled) ensureZoningLayers();
       const vis = zoningEnabled ? 'visible' : 'none';
       const filt = zoningFilterExpr();
       if (map.getLayer('zoning-fill')) {
@@ -2329,42 +2645,78 @@
 
     const zoningOpacitySlider = document.getElementById('zoningOpacitySlider');
     const zoningOpacityVal = document.getElementById('zoningOpacityVal');
+    let zoningOpacityRaf = 0;
     zoningOpacitySlider.addEventListener('input', () => {
       const v = Number(zoningOpacitySlider.value);
       zoningOpacity = v / 100;
       zoningOpacityVal.textContent = `${v}%`;
-      if (map.getLayer('zoning-fill')) {
-        map.setPaintProperty('zoning-fill', 'fill-opacity', zoningOpacity);
-      }
+      if (zoningOpacityRaf) return;
+      zoningOpacityRaf = requestAnimationFrame(() => {
+        zoningOpacityRaf = 0;
+        if (map.getLayer('zoning-fill')) {
+          map.setPaintProperty('zoning-fill', 'fill-opacity', zoningOpacity);
+        }
+      });
     });
 
     const baseIds = ['pale', 'std', 'blank', 'photo'];
+    function applyBasemap(target) {
+      activeBasemap = target;
+      if (!ensureBasemapLayer(target)) return;
+      baseIds.forEach((id) => {
+        const layId = `base-${id}`;
+        if (map.getLayer(layId)) {
+          map.setLayoutProperty(layId, 'visibility', id === target ? 'visible' : 'none');
+        }
+      });
+    }
     document.querySelectorAll('#basemapChips .chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         const target = btn.dataset.base;
         document.querySelectorAll('#basemapChips .chip').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        baseIds.forEach((id) => map.setLayoutProperty(`base-${id}`, 'visibility', id === target ? 'visible' : 'none'));
+        applyBasemap(target);
       });
     });
 
     document.getElementById('toggleTokyoOfficial').addEventListener('change', syncTokyoVisibility);
     document.getElementById('togglePoints').addEventListener('change', (e) => {
-      map.setLayoutProperty('japan-points', 'visibility', e.target.checked ? 'visible' : 'none');
+      const on = e.target.checked;
+      if (on) ensurePointsLayer();
+      if (map.getLayer('japan-points')) {
+        map.setLayoutProperty('japan-points', 'visibility', on ? 'visible' : 'none');
+      }
       syncLegendCardVisibility();
       updateTimelineUI();
     });
 
     const opacitySlider = document.getElementById('opacitySlider');
     const opacityVal = document.getElementById('opacityVal');
+    let roadOpacityRaf = 0;
     opacitySlider.addEventListener('input', () => {
       const v = Number(opacitySlider.value);
       opacityVal.textContent = `${v}%`;
-      roadLayerIds.forEach((id) => map.setPaintProperty(id, 'line-opacity', v / 100));
-      map.setPaintProperty('tokyo-line', 'line-opacity', v / 100);
+      if (roadOpacityRaf) return;
+      roadOpacityRaf = requestAnimationFrame(() => {
+        roadOpacityRaf = 0;
+        const op = Number(opacitySlider.value) / 100;
+        roadLayerIds.forEach((id) => {
+          if (map.getLayer(id)) map.setPaintProperty(id, 'line-opacity', op);
+        });
+        if (map.getLayer('tokyo-line')) map.setPaintProperty('tokyo-line', 'line-opacity', op);
+      });
     });
 
-    document.getElementById('minPriceSlider').addEventListener('input', applyFilter);
+    let filterRaf = 0;
+    document.getElementById('minPriceSlider').addEventListener('input', () => {
+      const v = Number(document.getElementById('minPriceSlider').value);
+      document.getElementById('minPriceVal').textContent = v === 0 ? 'すべて' : `${v.toLocaleString()}千円〜`;
+      if (filterRaf) return;
+      filterRaf = requestAnimationFrame(() => {
+        filterRaf = 0;
+        applyFilter();
+      });
+    });
 
     const collapseBtn = document.getElementById('collapseBtn');
     const panelBody = document.getElementById('panelBody');
