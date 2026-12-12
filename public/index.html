@@ -12,6 +12,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
       overflow: hidden;
       background: #f5f5f5;
@@ -713,6 +714,18 @@
     }
     .delta-pill .d-lbl { color: #667085; }
 
+    /* Mobile-only elements (strictly hidden on PC > 768px) */
+    .mobile-topbar,
+    .mobile-search-msg,
+    .mobile-fab-stack,
+    .mobile-backdrop,
+    .mobile-sheet-handle,
+    .mobile-year-nav,
+    .mobile-mode-status,
+    .mobile-legend-header {
+      display: none;
+    }
+
     @media (max-width: 1020px) {
       .timeline-bar {
         left: 12px;
@@ -722,21 +735,451 @@
       }
       .hover-hud { max-width: calc(100vw - 24px); }
     }
-    @media (max-width: 720px) {
-      .legend { display: none; }
-      .timeline-bar {
-        left: 10px;
-        right: 10px;
-        width: auto;
-        transform: none;
-        bottom: 24px;
+
+    /* Mobile-optimized UI (applies ONLY at <= 768px; PC layout remains completely unchanged) */
+    @media (max-width: 768px) {
+      .hover-hud { display: none !important; }
+
+      .mobile-topbar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        position: fixed;
+        top: calc(10px + env(safe-area-inset-top, 0px));
+        left: calc(10px + env(safe-area-inset-left, 0px));
+        right: calc(10px + env(safe-area-inset-right, 0px));
+        z-index: 20;
+        background: rgba(255, 255, 255, 0.97);
+        border: 1px solid rgba(0, 0, 0, 0.08);
+        border-radius: 12px;
+        padding: 6px 8px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
       }
-      .timeline-ticks { font-size: 9px; }
+      .mobile-search-input {
+        flex: 1;
+        min-width: 0;
+        border: 1px solid #d0d5dd;
+        border-radius: 8px;
+        padding: 7px 10px;
+        font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+        line-height: 1.25;
+        outline: none;
+        background: #fff;
+        color: #111;
+      }
+      .mobile-search-input:focus {
+        border-color: #2f7db6;
+        box-shadow: 0 0 0 2px rgba(47, 125, 182, 0.15);
+      }
+      .mobile-search-btn {
+        border: none;
+        background: #2f7db6;
+        color: #fff;
+        border-radius: 8px;
+        padding: 0 12px;
+        height: 36px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .mobile-menu-btn {
+        border: 1px solid #d0d5dd;
+        background: #f8fafc;
+        color: #1e293b;
+        border-radius: 8px;
+        padding: 0 11px;
+        height: 36px;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+      .mobile-menu-btn.has-active {
+        border-color: #2f7db6;
+        background: #eef4f9;
+        color: #1f5c8a;
+      }
+      .mobile-menu-badge {
+        display: none;
+        min-width: 17px;
+        height: 17px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background: #2f7db6;
+        color: #fff;
+        font-size: 10px;
+        font-weight: 800;
+        align-items: center;
+        justify-content: center;
+      }
+      .mobile-menu-badge.visible { display: inline-flex; }
+
+      .mobile-search-msg {
+        position: fixed;
+        top: calc(66px + env(safe-area-inset-top, 0px));
+        left: calc(74px + env(safe-area-inset-left, 0px));
+        right: calc(52px + env(safe-area-inset-right, 0px));
+        z-index: 19;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        background: #fef2f2;
+        color: #b42318;
+        border: 1px solid #fecaca;
+        border-radius: 8px;
+        padding: 5px 8px 5px 10px;
+        font-size: 11.5px;
+        font-weight: 600;
+        line-height: 1.3;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+      }
+      .mobile-search-msg.visible { display: flex; }
+      .mobile-search-msg-close {
+        border: none;
+        background: transparent;
+        color: #b42318;
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .mobile-search-msg-close:hover { background: #fee2e2; }
+
+      /* Push MapLibre top-right zoom controls cleanly below topbar */
+      .maplibregl-ctrl-top-right {
+        top: calc(62px + env(safe-area-inset-top, 0px)) !important;
+        right: calc(6px + env(safe-area-inset-right, 0px)) !important;
+      }
+      .maplibregl-ctrl-bottom-left {
+        display: none !important;
+      }
+
+      /* Floating quick-toggle buttons (Legend / Timeline) on mobile */
+      .mobile-fab-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        position: fixed;
+        top: calc(66px + env(safe-area-inset-top, 0px));
+        left: calc(10px + env(safe-area-inset-left, 0px));
+        z-index: 18;
+      }
+      .mobile-fab {
+        border: 1px solid rgba(0, 0, 0, 0.12);
+        background: rgba(255, 255, 255, 0.96);
+        color: #1e293b;
+        border-radius: 999px;
+        padding: 0 12px;
+        height: 34px;
+        font-size: 12px;
+        font-weight: 700;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+      }
+      .mobile-fab.active {
+        background: #2f7db6;
+        border-color: #2f7db6;
+        color: #fff;
+      }
+      .mobile-fab.hidden { display: none; }
+
+      .mobile-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.36);
+        z-index: 25;
+      }
+      .mobile-backdrop.visible { display: block; }
+
+      /* Transform control-panel into a slide-up bottom sheet on mobile */
+      .control-panel {
+        position: fixed;
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-width: 100%;
+        max-height: 78vh;
+        max-height: 78dvh;
+        background: #ffffff;
+        border-radius: 18px 18px 0 0;
+        padding: 8px 16px calc(18px + env(safe-area-inset-bottom, 0px));
+        z-index: 30;
+        box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.22);
+        transform: translateY(105%);
+        visibility: hidden;
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.24s;
+        pointer-events: none;
+      }
+      .control-panel.mobile-open {
+        transform: translateY(0);
+        visibility: visible;
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+        pointer-events: auto;
+      }
+      .mobile-sheet-handle {
+        display: block;
+        width: 40px;
+        height: 4px;
+        border-radius: 999px;
+        background: #cbd5e1;
+        margin: 2px auto 10px;
+      }
+      .control-panel .search-row,
+      .control-panel .search-msg {
+        display: none;
+      }
+      .control-panel .panel-body,
+      .control-panel .panel-body.collapsed {
+        display: block;
+      }
+      .collapse-btn {
+        width: 34px;
+        height: 34px;
+        font-size: 16px;
+        border-radius: 999px;
+      }
+      #jumpChips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+      }
+      #jumpChips::-webkit-scrollbar { display: none; }
+      #jumpChips .chip { flex-shrink: 0; }
+      .chip,
+      .hazard-chip {
+        min-height: 34px;
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+      .layer-toggle-btn,
+      .zoning-toggle-btn {
+        min-height: 30px;
+        padding: 4px 12px;
+        font-size: 12px;
+      }
+      .hazard-subrow,
+      .zoning-subrow {
+        flex-wrap: wrap;
+        row-gap: 4px;
+      }
+      .mini-seg button,
+      .zoning-seg button {
+        min-height: 30px;
+        padding: 5px 9px;
+        font-size: 11px;
+      }
+      .toggle-list label,
+      .zoning-check {
+        min-height: 32px;
+        font-size: 12.5px;
+      }
+      .slider-row {
+        min-height: 34px;
+        font-size: 12.5px;
+      }
+
+      /* Mobile Legend Drawer Sheet (replaces old display:none) */
+      .legend {
+        position: fixed;
+        left: calc(10px + env(safe-area-inset-left, 0px));
+        right: calc(10px + env(safe-area-inset-right, 0px));
+        bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+        max-height: 62vh;
+        max-height: 62dvh;
+        overflow-y: auto;
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 12px 14px;
+        z-index: 30;
+        display: none;
+        box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.22);
+      }
+      .legend.mobile-legend-open { display: block; }
+      .legend.hidden { display: none !important; }
+      .mobile-legend-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid #e5e7eb;
+      }
+      .mobile-legend-header span {
+        font-size: 13px;
+        font-weight: 800;
+        color: #111;
+      }
+      .mobile-legend-close {
+        border: none;
+        background: #f0f2f5;
+        color: #333;
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .legend-note { max-width: none; }
+
+      /* Mobile Compact Timeline Bar */
+      .timeline-bar {
+        position: fixed;
+        left: calc(10px + env(safe-area-inset-left, 0px));
+        right: calc(10px + env(safe-area-inset-right, 0px));
+        width: auto;
+        min-width: 0;
+        transform: none;
+        bottom: calc(38px + env(safe-area-inset-bottom, 0px));
+        padding: 8px 12px 10px;
+        z-index: 18;
+      }
+      .timeline-bar.mobile-timeline-hidden { display: none; }
+      .timeline-hint,
+      .timeline-ticks {
+        display: none;
+      }
+      .timeline-bar.rate-inactive .timeline-year,
+      .timeline-bar.rate-inactive .timeline-era {
+        display: none;
+      }
+      .timeline-bar.rate-inactive .mobile-mode-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+        border: none;
+        background: transparent;
+        padding: 2px 0;
+        cursor: pointer;
+        font: inherit;
+        text-align: left;
+      }
+      .mobile-mode-title {
+        font-size: 13.5px;
+        font-weight: 800;
+        color: #1f5c8a;
+        white-space: nowrap;
+      }
+      .mobile-mode-sub {
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: #eef4f9;
+        color: #1f5c8a;
+        white-space: nowrap;
+      }
+      .timeline-year { font-size: 16px; }
+      .play-btn {
+        width: 34px;
+        height: 34px;
+        font-size: 13px;
+      }
+      .mobile-year-nav {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .mobile-year-step {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        border: 1px solid #d0d5dd;
+        background: #fff;
+        color: #1f2937;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .mobile-year-step:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+      .timeline-slider { height: 26px; }
+
+      .attribution-bar {
+        position: fixed;
+        left: calc(8px + env(safe-area-inset-left, 0px));
+        right: calc(8px + env(safe-area-inset-right, 0px));
+        bottom: calc(2px + env(safe-area-inset-bottom, 0px));
+        font-size: 8.5px;
+        line-height: 1.28;
+        padding: 3px 7px;
+        white-space: normal;
+        overflow: visible;
+        text-align: center;
+      }
+
+      .maplibregl-popup-content {
+        min-width: 0;
+        width: min(320px, calc(100vw - 28px));
+        max-width: calc(100vw - 28px);
+        overflow-y: auto;
+        padding: 10px 12px !important;
+      }
+      .popup-price { font-size: 18px; }
+      .chart-tab {
+        min-height: 26px;
+        padding: 3px 9px;
+        font-size: 11px;
+      }
+    }
+    @media (max-width: 380px) {
+      .mobile-mode-sub { display: none; }
+      .mini-seg button,
+      .zoning-seg button {
+        padding: 5px 6px;
+        font-size: 10.5px;
+      }
     }
   </style>
 </head>
 <body>
   <div id="map"></div>
+
+  <!-- Mobile-only top search bar & floating controls (hidden on PC > 768px) -->
+  <div class="mobile-topbar" id="mobileTopbar">
+    <input id="mobileSearchInput" class="mobile-search-input" type="search" enterkeyhint="search" placeholder="駅名・地名で移動（例: 博多, 横浜）" />
+    <button id="mobileSearchBtn" class="mobile-search-btn" type="button">検索</button>
+    <button id="mobileMenuBtn" class="mobile-menu-btn" type="button" aria-expanded="false">
+      <span>レイヤー</span>
+      <span class="mobile-menu-badge" id="mobileMenuBadge"></span>
+    </button>
+  </div>
+  <div class="mobile-search-msg" id="mobileSearchMsg" role="alert">
+    <span id="mobileSearchMsgText"></span>
+    <button id="mobileSearchMsgClose" class="mobile-search-msg-close" type="button" aria-label="検索エラーを閉じる">✕</button>
+  </div>
+
+  <div class="mobile-fab-stack" id="mobileFabStack">
+    <button class="mobile-fab" id="mobileLegendBtn" type="button">凡例</button>
+    <button class="mobile-fab active" id="mobileTimelineBtn" type="button">年代</button>
+  </div>
+
+  <div class="mobile-backdrop" id="mobileBackdrop"></div>
 
   <div class="hover-hud" id="hoverHud">
     <span class="hud-swatch" id="hudSwatch"></span>
@@ -744,10 +1187,11 @@
     <span class="hud-sub" id="hudSub">-</span>
   </div>
 
-  <div class="control-panel">
+  <div class="control-panel" id="controlPanel">
+    <div class="mobile-sheet-handle" aria-hidden="true"></div>
     <div class="panel-header">
       <div>
-        <h1 class="panel-title">日本全国 地価・路線価マップ</h1>
+        <h1 class="panel-title" id="panelTitle">日本全国 地価・路線価マップ</h1>
         <div class="panel-subtitle">1983〜2026年 地価公示＋地価調査（47,021地点）＋東京23区公式</div>
       </div>
       <button class="collapse-btn" id="collapseBtn" title="パネルを開閉">−</button>
@@ -896,6 +1340,14 @@
         <button class="play-btn" id="playBtn" title="1991年〜2026年を自動再生">▶</button>
         <span class="timeline-year" id="timelineYearText">2026年</span>
         <span class="timeline-era" id="timelineEraText">最新</span>
+        <button type="button" class="mobile-mode-status" id="mobileModeStatus" title="選択中の年代の地価表示へ戻す">
+          <span class="mobile-mode-title" id="mobileModeTitle"></span>
+          <span class="mobile-mode-sub" id="mobileModeSub"></span>
+        </button>
+      </div>
+      <div class="mobile-year-nav">
+        <button class="mobile-year-step" id="mobilePrevYearBtn" type="button" aria-label="前の年代">◀</button>
+        <button class="mobile-year-step" id="mobileNextYearBtn" type="button" aria-label="次の年代">▶</button>
       </div>
       <div class="timeline-hint" id="timelineHint">年代を動かして35年間の地価変遷を見る</div>
     </div>
@@ -906,6 +1358,10 @@
   </div>
 
   <div class="legend" id="legendCard">
+    <div class="mobile-legend-header">
+      <span id="mobileLegendTitle">凡例</span>
+      <button class="mobile-legend-close" id="mobileLegendCloseBtn" type="button" aria-label="凡例を閉じる">✕</button>
+    </div>
     <div class="price-legend-sec" id="priceLegendSec">
       <div class="legend-title" id="legendTitle">地価・路線価（全国標準・千円/㎡）</div>
       <div class="legend-grid" id="legendGrid"></div>
@@ -1259,20 +1715,33 @@
       document.querySelectorAll('#timelineTicks .timeline-tick').forEach((b, i) => {
         b.classList.toggle('active', i === currentYearIdx);
       });
+      const prevBtn = document.getElementById('mobilePrevYearBtn');
+      const nextBtn = document.getElementById('mobileNextYearBtn');
+      if (prevBtn) prevBtn.disabled = currentYearIdx <= 0;
+      if (nextBtn) nextBtn.disabled = currentYearIdx >= TIMELINE.length - 1;
       const bar = document.getElementById('timelineBar');
       const hint = document.getElementById('timelineHint');
+      const mobileModeTitle = document.getElementById('mobileModeTitle');
+      const mobileModeSub = document.getElementById('mobileModeSub');
       const pointsOn = document.getElementById('togglePoints').checked;
       if (!roadsEnabled && !pointsOn) {
         bar.classList.add('rate-inactive');
         hint.textContent = '路線価ラインOFF中 — 年代選択で路線価を再表示';
+        if (mobileModeTitle) mobileModeTitle.textContent = '路線価OFF';
+        if (mobileModeSub) mobileModeSub.textContent = '年代で再表示';
       } else if (currentMode === 'rate') {
         bar.classList.add('rate-inactive');
-        hint.textContent = `騰落率モード中（${RATE_CONFIGS[currentRatePeriod].label}）— 年代選択で地価へ切替`;
+        const rateLbl = RATE_CONFIGS[currentRatePeriod].label;
+        hint.textContent = `騰落率モード中（${rateLbl}）— 年代選択で地価へ切替`;
+        if (mobileModeTitle) mobileModeTitle.textContent = `騰落率（${rateLbl}）`;
+        if (mobileModeSub) mobileModeSub.textContent = '年代で地価へ';
       } else {
         bar.classList.remove('rate-inactive');
         hint.textContent = tl.year === 2026
           ? 'スライダー・再生で1991年からの35年変遷を表示'
           : `${tl.year}年時点を表示中（2026年との比較は「騰落率マップ」へ）`;
+        if (mobileModeTitle) mobileModeTitle.textContent = '';
+        if (mobileModeSub) mobileModeSub.textContent = '';
       }
     }
 
@@ -1290,7 +1759,32 @@
       priceSec.classList.toggle('hidden', !showPrice);
       hazardSec.classList.toggle('first-visible', !showPrice && showHazard);
       zoningSec.classList.toggle('first-visible', !showPrice && !showHazard && showZoning);
-      card.classList.toggle('hidden', !showPrice && !showHazard && !showZoning);
+      const allOff = !showPrice && !showHazard && !showZoning;
+      card.classList.toggle('hidden', allOff);
+      const mobileLegendBtn = document.getElementById('mobileLegendBtn');
+      if (mobileLegendBtn) {
+        mobileLegendBtn.classList.toggle('hidden', allOff);
+        if (allOff && card.classList.contains('mobile-legend-open')) {
+          card.classList.remove('mobile-legend-open');
+          mobileLegendBtn.classList.remove('active');
+          if (!document.getElementById('controlPanel').classList.contains('mobile-open')) {
+            document.getElementById('mobileBackdrop').classList.remove('visible');
+          }
+          if (typeof syncMobileSheetA11y === 'function') syncMobileSheetA11y();
+        }
+      }
+      updateMobileLayerBadge();
+    }
+
+    function updateMobileLayerBadge() {
+      const badge = document.getElementById('mobileMenuBadge');
+      const btn = document.getElementById('mobileMenuBtn');
+      if (!badge || !btn) return;
+      const pointsOn = document.getElementById('togglePoints').checked;
+      const count = activeHazards.size + (zoningEnabled ? 1 : 0) + (pointsOn ? 1 : 0) + (roadsEnabled ? 0 : 1);
+      badge.textContent = count > 0 ? String(count) : '';
+      badge.classList.toggle('visible', count > 0);
+      btn.classList.toggle('has-active', count > 0);
     }
 
     renderLegend();
@@ -1835,10 +2329,12 @@
         const hit = svg.querySelector('.hover-hit');
         const hLine = svg.querySelector('.hover-line');
         const hDot = svg.querySelector('.hover-dot');
+        hit.style.touchAction = 'pan-y';
 
-        hit.addEventListener('mousemove', (ev) => {
+        const updateChartScrub = (clientX) => {
           const rect = svg.getBoundingClientRect();
-          const mx = ((ev.clientX - rect.left) / rect.width) * W;
+          if (rect.width <= 0) return;
+          const mx = ((clientX - rect.left) / rect.width) * W;
           let nearest = coords[0], bestDist = Infinity;
           for (const c of coords) {
             const d = Math.abs(c.x - mx);
@@ -1854,12 +2350,38 @@
           const tsubo = Math.round((nearest.val * 3.305785) / 10);
           crLeft.innerHTML = `<strong>${nearest.year}年</strong>：${nearest.val.toLocaleString()} 千円/㎡`;
           crRight.textContent = `坪約${tsubo.toLocaleString()}万円`;
-        });
-        hit.addEventListener('mouseleave', () => {
+        };
+
+        const resetChartScrub = () => {
           hLine.setAttribute('visibility', 'hidden');
           hDot.setAttribute('visibility', 'hidden');
           crLeft.textContent = defaultLeft;
           crRight.textContent = defaultRight;
+        };
+
+        hit.addEventListener('mousemove', (ev) => updateChartScrub(ev.clientX));
+        hit.addEventListener('mouseleave', resetChartScrub);
+
+        let touchScrubbing = false;
+        hit.addEventListener('pointerdown', (ev) => {
+          if (ev.pointerType === 'mouse') return;
+          ev.stopPropagation();
+          touchScrubbing = true;
+          updateChartScrub(ev.clientX);
+        });
+        hit.addEventListener('pointermove', (ev) => {
+          if (!touchScrubbing || ev.pointerType === 'mouse') return;
+          ev.stopPropagation();
+          updateChartScrub(ev.clientX);
+        });
+        hit.addEventListener('pointerup', (ev) => {
+          if (ev.pointerType === 'mouse') return;
+          touchScrubbing = false;
+        });
+        hit.addEventListener('pointercancel', (ev) => {
+          if (ev.pointerType === 'mouse') return;
+          touchScrubbing = false;
+          resetChartScrub();
         });
       }
 
@@ -2083,6 +2605,158 @@
     }
 
     // ---- Click Popups with Interactive History Charts ----
+    let activeMapPopup = null;
+    let timelineHiddenByPopup = false;
+
+    function restoreTimelineHiddenByPopup() {
+      if (!timelineHiddenByPopup) return;
+      timelineHiddenByPopup = false;
+      const tlBar = document.getElementById('timelineBar');
+      const tlBtn = document.getElementById('mobileTimelineBtn');
+      if (tlBar) tlBar.classList.remove('mobile-timeline-hidden');
+      if (tlBtn) tlBtn.classList.add('active');
+    }
+
+    function closeActiveMapPopup() {
+      if (activeMapPopup) {
+        activeMapPopup.remove();
+        activeMapPopup = null;
+      }
+      restoreTimelineHiddenByPopup();
+    }
+
+    function fitActivePopupToMobileViewport({ allowPan = true, requireOnScreen = true, allowCollapseTimeline = false } = {}) {
+      if (!activeMapPopup) return;
+      const mobile = window.matchMedia('(max-width: 768px)').matches;
+      const el = activeMapPopup.getElement();
+      if (!el) return;
+      const contentEl = el.querySelector('.maplibregl-popup-content');
+      if (!mobile) {
+        if (contentEl) {
+          contentEl.style.maxHeight = '';
+          contentEl.style.maxWidth = '';
+          contentEl.style.width = '';
+        }
+        return;
+      }
+      if (requireOnScreen) {
+        const initRect = el.getBoundingClientRect();
+        const onScreen = initRect.right > 0 && initRect.left < window.innerWidth && initRect.bottom > 0 && initRect.top < window.innerHeight;
+        if (!onScreen) {
+          if (allowCollapseTimeline && timelineHiddenByPopup) restoreTimelineHiddenByPopup();
+          return;
+        }
+      }
+      const topbar = document.getElementById('mobileTopbar');
+      const fabStack = document.getElementById('mobileFabStack');
+      const zoomCtrl = document.querySelector('.maplibregl-ctrl-top-right');
+      const tlBar = document.getElementById('timelineBar');
+      const tlBtn = document.getElementById('mobileTimelineBtn');
+      const attrBar = document.querySelector('.attribution-bar');
+      const topbarBottom = topbar ? topbar.getBoundingClientRect().bottom : 60;
+      const fabRect = fabStack ? fabStack.getBoundingClientRect() : null;
+      const zoomRect = zoomCtrl ? zoomCtrl.getBoundingClientRect() : null;
+      const controlsBottom = Math.max(
+        topbarBottom,
+        fabRect ? fabRect.bottom : 0,
+        zoomRect ? zoomRect.bottom : 0
+      );
+
+      const measureBounds = () => {
+        const tlVisible = tlBar && getComputedStyle(tlBar).display !== 'none';
+        const sb = (tlVisible
+          ? tlBar.getBoundingClientRect().top
+          : (attrBar ? attrBar.getBoundingClientRect().top : window.innerHeight)) - 8;
+        let st = controlsBottom + 8;
+        let sl = 10;
+        let sr = window.innerWidth - 10;
+        const fabRight = fabRect ? fabRect.right : 64;
+        const zoomLeft = zoomRect ? zoomRect.left : (window.innerWidth - 44);
+        const centerLaneWidth = zoomLeft - fabRight - 16;
+        // On short landscape viewports, fit the popup inside the unobstructed center lane
+        // between the left FAB stack and right zoom controls so no control is ever obscured.
+        if (sb - st < 160 && centerLaneWidth >= 240) {
+          st = topbarBottom + 8;
+          sl = Math.max(10, Math.ceil(fabRight + 8));
+          sr = Math.min(window.innerWidth - 10, Math.floor(zoomLeft - 8));
+        }
+        return { safeTop: st, safeBottom: sb, safeLeft: sl, safeRight: sr, tlVisible };
+      };
+
+      if (allowCollapseTimeline && timelineHiddenByPopup) {
+        restoreTimelineHiddenByPopup();
+      }
+      let bounds = measureBounds();
+      // If a very short viewport leaves too little room for readable popup content while the timeline is open,
+      // temporarily collapse the timeline until the popup closes or the viewport grows taller.
+      if (allowCollapseTimeline && bounds.tlVisible && (bounds.safeBottom - bounds.safeTop - 16) < 120) {
+        stopPlayback();
+        tlBar.classList.add('mobile-timeline-hidden');
+        if (tlBtn) tlBtn.classList.remove('active');
+        timelineHiddenByPopup = true;
+        bounds = measureBounds();
+      }
+      const { safeTop, safeBottom, safeLeft, safeRight } = bounds;
+
+      if (contentEl) {
+        const cappedW = Math.min(320, Math.max(180, Math.floor(safeRight - safeLeft - 8)));
+        el.style.maxWidth = `${cappedW}px`;
+        contentEl.style.width = `${cappedW}px`;
+        contentEl.style.maxWidth = `${cappedW}px`;
+        const availHeight = Math.max(72, Math.floor(safeBottom - safeTop - 16));
+        contentEl.style.maxHeight = `${availHeight}px`;
+      }
+
+      if (!allowPan) return;
+      const rect = el.getBoundingClientRect();
+      let dx = 0;
+      let dy = 0;
+      if (rect.left < safeLeft) dx = rect.left - safeLeft;
+      else if (rect.right > safeRight) dx = rect.right - safeRight;
+
+      if (rect.top < safeTop) {
+        dy = rect.top - safeTop;
+      } else if (rect.bottom > safeBottom) {
+        const neededUp = rect.bottom - safeBottom;
+        const maxUpBeforeTop = Math.max(0, rect.top - safeTop);
+        dy = Math.min(neededUp, maxUpBeforeTop);
+      }
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+        map.panBy([dx, dy], { duration: 220 });
+      }
+    }
+
+    function openMapPopup(lngLat, content, isHtml = false, opts = {}) {
+      const mobile = window.matchMedia('(max-width: 768px)').matches;
+      const popupOpts = {
+        offset: opts.offset ?? 10,
+        maxWidth: opts.maxWidth ?? '350px'
+      };
+      if (mobile) {
+        // Force centered bottom anchoring on mobile so wide chart popups never clip off left/right edges
+        popupOpts.anchor = 'bottom';
+      }
+      closeActiveMapPopup();
+      const popup = new maplibregl.Popup(popupOpts).setLngLat(lngLat);
+      popup._isPricePopup = opts.isPricePopup !== false;
+      if (isHtml) popup.setHTML(content);
+      else popup.setDOMContent(content);
+      popup.on('close', () => {
+        if (activeMapPopup === popup) {
+          activeMapPopup = null;
+          restoreTimelineHiddenByPopup();
+        }
+      });
+      popup.addTo(map);
+      activeMapPopup = popup;
+
+      if (mobile) {
+        if (popup._isPricePopup) stopPlayback();
+        fitActivePopupToMobileViewport({ allowPan: true, requireOnScreen: false, allowCollapseTimeline: true });
+      }
+      return popup;
+    }
+
     map.on('click', (e) => {
       const queryLayers = getQueryableLayers();
       if (queryLayers.length === 0) return;
@@ -2132,10 +2806,7 @@
           title: `公式地価の推移（${series.length ? `${series[0].year}〜${series[series.length - 1].year}年` : ''}・千円/㎡）`,
           highlightYear: tl.year
         });
-        new maplibregl.Popup({ offset: 10, maxWidth: '350px' })
-          .setLngLat(e.lngLat)
-          .setDOMContent(wrap)
-          .addTo(map);
+        openMapPopup(e.lngLat, wrap, false, { offset: 10, maxWidth: '350px' });
         return;
       }
 
@@ -2220,10 +2891,7 @@
             highlightYear: tl.year
           });
         }
-        new maplibregl.Popup({ offset: 10, maxWidth: '350px' })
-          .setLngLat(e.lngLat)
-          .setDOMContent(wrap)
-          .addTo(map);
+        openMapPopup(e.lngLat, wrap, false, { offset: 10, maxWidth: '350px' });
         return;
       }
 
@@ -2258,10 +2926,7 @@
           title: '周辺推定地価の推移（1991〜2026年・千円/㎡）',
           highlightYear: tl.year
         });
-        new maplibregl.Popup({ offset: 10, maxWidth: '350px' })
-          .setLngLat(e.lngLat)
-          .setDOMContent(wrap)
-          .addTo(map);
+        openMapPopup(e.lngLat, wrap, false, { offset: 10, maxWidth: '350px' });
         return;
       }
 
@@ -2272,9 +2937,7 @@
           const specs = [];
           if (zPr.b) specs.push(`建ぺい率：<strong>${zPr.b}%</strong>`);
           if (zPr.f) specs.push(`容積率：<strong>${zPr.f}%</strong>`);
-          new maplibregl.Popup({ offset: 8, maxWidth: '320px' })
-            .setLngLat(e.lngLat)
-            .setHTML(`
+          openMapPopup(e.lngLat, `
               <div><span class="popup-badge">都市計画 用途地域</span><span class="popup-badge">${catLbl}</span></div>
               <div style="font-size:15px;font-weight:800;color:#111;margin-top:6px;display:flex;align-items:center;gap:7px;">
                 <span style="display:inline-block;width:13px;height:13px;border-radius:3px;background:${info.color};border:1px solid rgba(0,0,0,0.2);flex-shrink:0;"></span>
@@ -2282,8 +2945,7 @@
               </div>
               ${specs.length ? `<div style="margin-top:6px;font-size:12.5px;color:#1f2937;">${specs.join('　／　')}</div>` : ''}
               <div class="popup-meta">${info.desc}<br>※出典：国土交通省「都市計画決定情報データ 2024年度（A55-24）」</div>
-            `)
-            .addTo(map);
+            `, true, { offset: 8, maxWidth: '320px', isPricePopup: false });
         }
       }
     });
@@ -2339,6 +3001,9 @@
 
     function selectYearIndex(idx) {
       cancelPendingYearSlider();
+      if (isMobileView() && activeMapPopup && activeMapPopup._isPricePopup) {
+        closeActiveMapPopup();
+      }
       if (!roadsEnabled && !document.getElementById('togglePoints').checked) {
         roadsEnabled = true;
         syncRoadVisibility();
@@ -2720,34 +3385,333 @@
 
     const collapseBtn = document.getElementById('collapseBtn');
     const panelBody = document.getElementById('panelBody');
+    const controlPanel = document.getElementById('controlPanel');
+    const mobileMedia = window.matchMedia('(max-width: 768px)');
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const mobileLegendBtn = document.getElementById('mobileLegendBtn');
+    const mobileLegendCloseBtn = document.getElementById('mobileLegendCloseBtn');
+    const mobileTimelineBtn = document.getElementById('mobileTimelineBtn');
+    const mobileBackdrop = document.getElementById('mobileBackdrop');
+    const legendCard = document.getElementById('legendCard');
+    const timelineBarEl = document.getElementById('timelineBar');
+
+    function isMobileView() {
+      return mobileMedia.matches;
+    }
+
+    function syncCollapseBtnLabel() {
+      if (isMobileView()) {
+        collapseBtn.textContent = '✕';
+        collapseBtn.title = '閉じる';
+      } else {
+        collapseBtn.textContent = panelBody.classList.contains('collapsed') ? '+' : '−';
+        collapseBtn.title = 'パネルを開閉';
+      }
+    }
+
+    function syncMobileSheetA11y() {
+      const mobile = window.matchMedia('(max-width: 768px)').matches;
+      const cp = document.getElementById('controlPanel');
+      const lc = document.getElementById('legendCard');
+      const cpOpen = Boolean(mobile && cp && cp.classList.contains('mobile-open'));
+      const lcOpen = Boolean(mobile && lc && lc.classList.contains('mobile-legend-open'));
+      const overlayOpen = cpOpen || lcOpen;
+
+      if (cp) {
+        const closed = mobile && !cpOpen;
+        cp.inert = closed;
+        if (closed) {
+          cp.setAttribute('aria-hidden', 'true');
+          cp.removeAttribute('role');
+          cp.removeAttribute('aria-modal');
+          cp.removeAttribute('aria-labelledby');
+        } else {
+          cp.removeAttribute('aria-hidden');
+          if (cpOpen) {
+            cp.setAttribute('role', 'dialog');
+            cp.setAttribute('aria-modal', 'true');
+            cp.setAttribute('aria-labelledby', 'panelTitle');
+          } else {
+            cp.removeAttribute('role');
+            cp.removeAttribute('aria-modal');
+            cp.removeAttribute('aria-labelledby');
+          }
+        }
+      }
+      if (lc) {
+        const closed = mobile && !lcOpen;
+        lc.inert = closed;
+        if (closed) {
+          lc.setAttribute('aria-hidden', 'true');
+          lc.removeAttribute('role');
+          lc.removeAttribute('aria-modal');
+          lc.removeAttribute('aria-labelledby');
+        } else {
+          lc.removeAttribute('aria-hidden');
+          if (lcOpen) {
+            lc.setAttribute('role', 'dialog');
+            lc.setAttribute('aria-modal', 'true');
+            lc.setAttribute('aria-labelledby', 'mobileLegendTitle');
+          } else {
+            lc.removeAttribute('role');
+            lc.removeAttribute('aria-modal');
+            lc.removeAttribute('aria-labelledby');
+          }
+        }
+      }
+
+      ['map', 'mobileTopbar', 'mobileSearchMsg', 'mobileFabStack', 'timelineBar'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.inert = overlayOpen;
+        if (overlayOpen) el.setAttribute('aria-hidden', 'true');
+        else el.removeAttribute('aria-hidden');
+      });
+      const attrBar = document.querySelector('.attribution-bar');
+      if (attrBar) {
+        attrBar.inert = overlayOpen;
+        if (overlayOpen) attrBar.setAttribute('aria-hidden', 'true');
+        else attrBar.removeAttribute('aria-hidden');
+      }
+    }
+
+    function closeMobileOverlays(restoreFocus = true) {
+      const wasSheetOpen = controlPanel.classList.contains('mobile-open');
+      const wasLegendOpen = legendCard.classList.contains('mobile-legend-open');
+      const mobile = isMobileView();
+      controlPanel.classList.remove('mobile-open');
+      legendCard.classList.remove('mobile-legend-open');
+      mobileBackdrop.classList.remove('visible');
+      mobileMenuBtn.setAttribute('aria-expanded', 'false');
+      mobileLegendBtn.classList.remove('active');
+      syncMobileSheetA11y();
+      if (restoreFocus && mobile) {
+        if (wasSheetOpen) {
+          mobileMenuBtn.focus();
+        } else if (wasLegendOpen) {
+          if (!mobileLegendBtn.classList.contains('hidden')) mobileLegendBtn.focus();
+          else mobileMenuBtn.focus();
+        }
+      }
+    }
+
+    function openMobileSheet() {
+      setSearchError('');
+      legendCard.classList.remove('mobile-legend-open');
+      mobileLegendBtn.classList.remove('active');
+      controlPanel.classList.add('mobile-open');
+      mobileBackdrop.classList.add('visible');
+      mobileMenuBtn.setAttribute('aria-expanded', 'true');
+      syncMobileSheetA11y();
+      collapseBtn.focus();
+    }
+
+    function toggleMobileLegend() {
+      if (legendCard.classList.contains('hidden')) return;
+      setSearchError('');
+      const willOpen = !legendCard.classList.contains('mobile-legend-open');
+      closeMobileOverlays(!willOpen);
+      if (willOpen) {
+        legendCard.classList.add('mobile-legend-open');
+        mobileLegendBtn.classList.add('active');
+        mobileBackdrop.classList.add('visible');
+        syncMobileSheetA11y();
+        mobileLegendCloseBtn.focus();
+      }
+    }
+
     collapseBtn.addEventListener('click', () => {
+      if (isMobileView()) {
+        closeMobileOverlays();
+        return;
+      }
       const collapsed = panelBody.classList.toggle('collapsed');
       collapseBtn.textContent = collapsed ? '+' : '−';
+    });
+
+    mobileMenuBtn.addEventListener('click', () => {
+      if (controlPanel.classList.contains('mobile-open')) {
+        closeMobileOverlays();
+      } else {
+        openMobileSheet();
+      }
+    });
+    mobileLegendBtn.addEventListener('click', toggleMobileLegend);
+    mobileLegendCloseBtn.addEventListener('click', () => closeMobileOverlays());
+    mobileBackdrop.addEventListener('click', () => closeMobileOverlays());
+
+    mobileTimelineBtn.addEventListener('click', () => {
+      timelineHiddenByPopup = false;
+      const hidden = timelineBarEl.classList.toggle('mobile-timeline-hidden');
+      mobileTimelineBtn.classList.toggle('active', !hidden);
+      if (hidden) stopPlayback();
+      if (isMobileView()) fitActivePopupToMobileViewport();
+    });
+
+    document.getElementById('mobilePrevYearBtn').addEventListener('click', () => {
+      stopPlayback();
+      if (currentYearIdx > 0) selectYearIndex(currentYearIdx - 1);
+    });
+    document.getElementById('mobileNextYearBtn').addEventListener('click', () => {
+      stopPlayback();
+      if (currentYearIdx < TIMELINE.length - 1) selectYearIndex(currentYearIdx + 1);
+    });
+    document.getElementById('mobileModeStatus').addEventListener('click', () => {
+      stopPlayback();
+      selectYearIndex(currentYearIdx);
+    });
+
+    // Cancel pending search & auto-close mobile sheet/stale popup when selecting a city jump chip
+    document.querySelectorAll('#jumpChips .chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        cancelPendingSearch();
+        setSearchError('');
+        if (isMobileView()) {
+          closeActiveMapPopup();
+          closeMobileOverlays();
+        }
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isMobileView()) {
+        if (controlPanel.classList.contains('mobile-open') || legendCard.classList.contains('mobile-legend-open')) {
+          closeMobileOverlays();
+        }
+      }
     });
 
     const searchInput = document.getElementById('searchInput');
     const searchBtn = document.getElementById('searchBtn');
     const searchMsg = document.getElementById('searchMsg');
+    const mobileSearchInput = document.getElementById('mobileSearchInput');
+    const mobileSearchBtn = document.getElementById('mobileSearchBtn');
+    const mobileSearchMsg = document.getElementById('mobileSearchMsg');
+    const mobileSearchMsgText = document.getElementById('mobileSearchMsgText');
+    const mobileSearchMsgClose = document.getElementById('mobileSearchMsgClose');
 
-    async function doSearch() {
-      const q = searchInput.value.trim();
+    let activeSearchError = '';
+    function syncSearchErrorUI() {
+      if (isMobileView()) {
+        mobileSearchMsgText.textContent = activeSearchError;
+        mobileSearchMsg.classList.toggle('visible', Boolean(activeSearchError));
+        searchMsg.textContent = '';
+      } else {
+        searchMsg.textContent = activeSearchError;
+        mobileSearchMsgText.textContent = '';
+        mobileSearchMsg.classList.remove('visible');
+      }
+    }
+    function setSearchError(msg) {
+      activeSearchError = msg || '';
+      syncSearchErrorUI();
+    }
+
+    const handleViewportChange = () => {
+      closeActiveMapPopup();
+      if (!isMobileView()) {
+        closeMobileOverlays(false);
+        timelineBarEl.classList.remove('mobile-timeline-hidden');
+        mobileTimelineBtn.classList.add('active');
+      }
+      syncCollapseBtnLabel();
+      syncMobileSheetA11y();
+      syncSearchErrorUI();
+    };
+    if (mobileMedia.addEventListener) {
+      mobileMedia.addEventListener('change', handleViewportChange);
+    } else if (mobileMedia.addListener) {
+      mobileMedia.addListener(handleViewportChange);
+    }
+    let mobilePopupResizeRaf = 0;
+    window.addEventListener('resize', () => {
+      if (!activeMapPopup || !isMobileView() || mobilePopupResizeRaf) return;
+      mobilePopupResizeRaf = requestAnimationFrame(() => {
+        mobilePopupResizeRaf = 0;
+        fitActivePopupToMobileViewport({ allowPan: true, requireOnScreen: true, allowCollapseTimeline: true });
+      });
+    });
+    syncCollapseBtnLabel();
+    syncMobileSheetA11y();
+
+    let searchSeq = 0;
+    let searchAbortCtrl = null;
+    function cancelPendingSearch() {
+      searchSeq++;
+      if (searchAbortCtrl) {
+        searchAbortCtrl.abort();
+        searchAbortCtrl = null;
+      }
+    }
+
+    mobileSearchMsgClose.addEventListener('click', () => setSearchError(''));
+    mobileSearchInput.addEventListener('input', () => {
+      cancelPendingSearch();
+      searchInput.value = mobileSearchInput.value;
+      setSearchError('');
+    });
+    searchInput.addEventListener('input', () => {
+      cancelPendingSearch();
+      mobileSearchInput.value = searchInput.value;
+      setSearchError('');
+    });
+    map.on('dragstart', () => { if (isMobileView()) setSearchError(''); });
+    map.on('click', () => { if (isMobileView()) setSearchError(''); });
+
+    async function doSearch(isMobile = false) {
+      const inputEl = isMobile ? mobileSearchInput : searchInput;
+      const q = inputEl.value.trim();
       if (!q) return;
-      searchMsg.textContent = '';
+      cancelPendingSearch();
+      const seq = searchSeq;
+      const ctrl = new AbortController();
+      searchAbortCtrl = ctrl;
+      setSearchError('');
+      // Keep desktop and mobile search inputs synced
+      searchInput.value = q;
+      mobileSearchInput.value = q;
       try {
-        const res = await fetch(`https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(q)}`);
+        const res = await fetch(`https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(q)}`, { signal: ctrl.signal });
         const items = await res.json();
+        if (seq !== searchSeq) return;
         if (!items || items.length === 0) {
-          searchMsg.textContent = '該当する場所が見つかりませんでした';
+          setSearchError('該当する場所が見つかりませんでした');
           return;
         }
         const [lon, lat] = items[0].geometry.coordinates;
+        if (isMobileView()) {
+          closeActiveMapPopup();
+          if (document.activeElement === mobileSearchInput) {
+            mobileSearchInput.blur();
+          }
+        }
         map.flyTo({ center: [lon, lat], zoom: 13.8, duration: 1000 });
       } catch (err) {
-        searchMsg.textContent = '検索に失敗しました（ネットワークを確認してください）';
+        if (seq !== searchSeq || (err && err.name === 'AbortError')) return;
+        setSearchError('検索に失敗しました（ネットワークを確認してください）');
+      } finally {
+        if (searchAbortCtrl === ctrl) searchAbortCtrl = null;
       }
     }
-    searchBtn.addEventListener('click', doSearch);
-    searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+    let searchComposing = false;
+    let mobileSearchComposing = false;
+    searchInput.addEventListener('compositionstart', () => { searchComposing = true; });
+    searchInput.addEventListener('compositionend', () => { searchComposing = false; });
+    mobileSearchInput.addEventListener('compositionstart', () => { mobileSearchComposing = true; });
+    mobileSearchInput.addEventListener('compositionend', () => { mobileSearchComposing = false; });
+
+    function isImeEnterEvent(e, composingFlag) {
+      return e.isComposing || composingFlag || e.key === 'Process' || e.keyCode === 229;
+    }
+
+    searchBtn.addEventListener('click', () => doSearch(false));
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !isImeEnterEvent(e, searchComposing)) doSearch(false);
+    });
+    mobileSearchBtn.addEventListener('click', () => doSearch(true));
+    mobileSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !isImeEnterEvent(e, mobileSearchComposing)) doSearch(true);
+    });
   </script>
 </body>
 </html>
