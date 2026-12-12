@@ -1845,7 +1845,9 @@
     ];
 
     const initialExpr = buildPriceExpr('p', NATIONAL_STOPS);
-    const roadLineWidth = ['interpolate', ['exponential', 1.4], ['zoom'], 8, 0.9, 10, 1.35, 11, 1.1, 13, 1.9, 15, 3.6, 17, 6.5];
+    // Keep z8-z10 thinned arterials bold enough to read clearly over the pale basemap,
+    // then narrow smoothly at z11 where dense residential streets appear.
+    const roadLineWidth = ['interpolate', ['exponential', 1.4], ['zoom'], 8, 2.4, 9.5, 2.2, 10.7, 1.9, 11, 1.2, 13, 1.9, 15, 3.6, 17, 6.5];
 
     for (let i = 0; i < ROAD_PART_BOUNDS.length; i++) {
       const srcId = `japan_roads_${i}`;
@@ -1882,7 +1884,7 @@
       layout: { 'line-cap': 'butt', 'line-join': 'miter', visibility: 'visible' },
       paint: {
         'line-color': initialExpr,
-        'line-width': ['interpolate', ['exponential', 1.4], ['zoom'], 9, 0.85, 11, 1.2, 13, 2.0, 15, 3.7, 17, 6.6],
+        'line-width': ['interpolate', ['exponential', 1.4], ['zoom'], 9, 1.0, 11, 1.25, 13, 2.0, 15, 3.7, 17, 6.6],
         'line-opacity': 0.96
       }
     });
@@ -1913,7 +1915,7 @@
 
     function getHazardBeforeId(hd) {
       const fallback = hazardOrder === 'below'
-        ? getEarliestExistingLayer([...roadLayerIds, 'tokyo-line', 'japan-points'])
+        ? getEarliestExistingLayer(['japan-overview', ...roadLayerIds, 'tokyo-line', 'japan-points'])
         : (map.getLayer('japan-points') ? 'japan-points' : undefined);
       if (!hd) return fallback;
       // Keep canonical HAZARD_DEFS stacking order regardless of toggle sequence
@@ -1928,12 +1930,27 @@
 
     function getZoningBeforeId() {
       const belowHazards = hazardOrder === 'below' ? HAZARD_DEFS.map((h) => h.id) : [];
-      return getEarliestExistingLayer([...belowHazards, ...roadLayerIds, 'tokyo-line', 'japan-points']);
+      return getEarliestExistingLayer([...belowHazards, 'japan-overview', ...roadLayerIds, 'tokyo-line', 'japan-points']);
     }
 
     function getBasemapBeforeId() {
       const belowHazards = hazardOrder === 'below' ? HAZARD_DEFS.map((h) => h.id) : [];
-      return getEarliestExistingLayer(['zoning-fill', 'zoning-outline', ...belowHazards, ...roadLayerIds, 'tokyo-line', 'japan-points']);
+      return getEarliestExistingLayer(['zoning-fill', 'zoning-outline', ...belowHazards, 'japan-overview', ...roadLayerIds, 'tokyo-line', 'japan-points']);
+    }
+
+    function isOverviewZoom(z = map.getZoom()) {
+      return z >= 6 && z < 8.8;
+    }
+
+    function buildOverviewOpacityExpr(baseOpacity) {
+      const op = Math.max(0, Math.min(1, baseOpacity));
+      return [
+        'interpolate', ['linear'], ['zoom'],
+        6,   Number((0.76 * op).toFixed(3)),
+        7.6, Number((0.82 * op).toFixed(3)),
+        8.2, Number((0.46 * op).toFixed(3)),
+        8.8, 0
+      ];
     }
 
     function currentColorExpr() {
@@ -1972,8 +1989,7 @@
       return true;
     }
 
-    function ensurePointsLayer() {
-      if (map.getLayer('japan-points')) return true;
+    function ensurePointsSource() {
       if (!styleReady) return false;
       if (!map.getSource('japan_points')) {
         map.addSource('japan_points', {
@@ -1984,6 +2000,38 @@
           bounds: NATIONWIDE_BOUNDS
         });
       }
+      return true;
+    }
+
+    function ensureOverviewLayer() {
+      if (map.getLayer('japan-overview')) return true;
+      if (!ensurePointsSource()) return false;
+      const op = Number(document.getElementById('opacitySlider').value) / 100;
+      const filt = currentPriceFilter();
+      const layerDef = {
+        id: 'japan-overview',
+        type: 'circle',
+        source: 'japan_points',
+        'source-layer': 'points',
+        minzoom: 6,
+        maxzoom: 8.8,
+        layout: { visibility: roadsEnabled ? 'visible' : 'none' },
+        paint: {
+          'circle-color': currentColorExpr(),
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 3.2, 7, 4.4, 8, 5.0, 8.8, 3.4],
+          'circle-blur': 0.45,
+          'circle-opacity': buildOverviewOpacityExpr(op)
+        }
+      };
+      if (filt) layerDef.filter = filt;
+      const beforeId = getEarliestExistingLayer([...roadLayerIds, 'tokyo-line', 'japan-points']);
+      map.addLayer(layerDef, beforeId);
+      return true;
+    }
+
+    function ensurePointsLayer() {
+      if (map.getLayer('japan-points')) return true;
+      if (!ensurePointsSource()) return false;
       const filt = currentPriceFilter();
       const layerDef = {
         id: 'japan-points',
@@ -2079,14 +2127,26 @@
     map.on('style.load', () => {
       styleReady = true;
       if (activeBasemap !== 'pale') applyBasemap(activeBasemap);
+      if (roadsEnabled && isOverviewZoom()) ensureOverviewLayer();
       if (document.getElementById('togglePoints').checked) ensurePointsLayer();
       if (zoningEnabled) syncZoningLayers();
       if (activeHazards.size > 0) syncHazardLayers();
     });
 
+    // Lazy-load nationwide z6-z8.8 overview circles only when entering visible overview zoom band
+    map.on('zoom', () => {
+      if (roadsEnabled && styleReady && !map.getLayer('japan-overview') && isOverviewZoom()) {
+        ensureOverviewLayer();
+      }
+    });
+
     // Sync map paint + filters + visibility
     function syncRoadVisibility() {
       const vis = roadsEnabled ? 'visible' : 'none';
+      if (roadsEnabled && isOverviewZoom()) ensureOverviewLayer();
+      if (map.getLayer('japan-overview')) {
+        map.setLayoutProperty('japan-overview', 'visibility', vis);
+      }
       roadLayerIds.forEach((id) => {
         if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis);
       });
@@ -2134,6 +2194,7 @@
       roadLayerIds.forEach((id) => {
         if (map.getLayer(id)) map.setFilter(id, filt);
       });
+      if (map.getLayer('japan-overview')) map.setFilter('japan-overview', filt);
       if (map.getLayer('japan-points')) map.setFilter('japan-points', filt);
       if (map.getLayer('tokyo-line')) map.setFilter('tokyo-line', tokyoFilt);
     }
@@ -2149,6 +2210,9 @@
       roadLayerIds.forEach((id) => {
         if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', expr);
       });
+      if (map.getLayer('japan-overview')) {
+        map.setPaintProperty('japan-overview', 'circle-color', expr);
+      }
       if (map.getLayer('japan-points')) {
         map.setPaintProperty('japan-points', 'circle-color', expr);
       }
@@ -2437,6 +2501,9 @@
         for (const id of roadLayerIds) {
           if (map.getLayer(id)) out.push(id);
         }
+        if (isOverviewZoom() && map.getLayer('japan-overview') && map.getLayoutProperty('japan-overview', 'visibility') !== 'none') {
+          out.push('japan-overview');
+        }
       }
       if (zoningEnabled && map.getLayer('zoning-fill') && map.getLayoutProperty('zoning-fill', 'visibility') !== 'none') {
         out.push('zoning-fill');
@@ -2477,22 +2544,25 @@
         return;
       }
 
-      let ptFeat = null, tokyoFeat = null, jpFeat = null, zFeat = null;
+      let ptFeat = null, ovFeat = null, tokyoFeat = null, jpFeat = null, zFeat = null;
       for (const f of feats) {
         const lid = f.layer.id;
         if (lid === 'japan-points') { if (!ptFeat) ptFeat = f; }
+        else if (lid === 'japan-overview') { if (!ovFeat) ovFeat = f; }
         else if (lid === 'tokyo-line') { if (!tokyoFeat) tokyoFeat = f; }
         else if (lid === 'zoning-fill') { if (!zFeat) zFeat = f; }
         else if (!jpFeat) { jpFeat = f; }
       }
 
+      // Priority: explicit official pin -> Tokyo official -> nationwide road -> overview dot -> zoning
+      const pointHit = ptFeat || (!tokyoFeat && !jpFeat ? ovFeat : null);
       const tl = activeTimeline();
       const zPr = zFeat ? zFeat.properties : null;
       const zSuffix = zPr ? ` ｜ ${formatZoningTag(zPr)}` : '';
 
-      if (ptFeat) {
+      if (pointHit) {
         map.getCanvas().style.cursor = 'pointer';
-        const pr = ptFeat.properties;
+        const pr = pointHit.properties;
         const p26 = Number(pr.p);
         if (currentMode === 'rate') {
           const rVal = computeFeatureRate(pr, currentRatePeriod);
@@ -2763,18 +2833,21 @@
       const feats = map.queryRenderedFeatures(e.point, { layers: queryLayers });
       if (feats.length === 0) return;
 
-      let ptFeat = null, tokyoFeat = null, jpFeat = null, zFeat = null;
+      let ptFeat = null, ovFeat = null, tokyoFeat = null, jpFeat = null, zFeat = null;
       for (const f of feats) {
         const lid = f.layer.id;
         if (lid === 'japan-points') { if (!ptFeat) ptFeat = f; }
+        else if (lid === 'japan-overview') { if (!ovFeat) ovFeat = f; }
         else if (lid === 'tokyo-line') { if (!tokyoFeat) tokyoFeat = f; }
         else if (lid === 'zoning-fill') { if (!zFeat) zFeat = f; }
         else if (!jpFeat) { jpFeat = f; }
       }
 
+      // Priority: explicit official pin -> Tokyo official -> nationwide road -> overview dot -> zoning
+      const pointHit = ptFeat || (!tokyoFeat && !jpFeat ? ovFeat : null);
       const tl = activeTimeline();
-      if (ptFeat) {
-        const pr = ptFeat.properties;
+      if (pointHit) {
+        const pr = pointHit.properties;
         const p26 = Number(pr.p);
         const py = pr[tl.prop] !== undefined ? Number(pr[tl.prop]) : null;
         const displayP = (currentMode !== 'rate' && py && py > 0) ? py : p26;
@@ -3368,6 +3441,9 @@
         roadLayerIds.forEach((id) => {
           if (map.getLayer(id)) map.setPaintProperty(id, 'line-opacity', op);
         });
+        if (map.getLayer('japan-overview')) {
+          map.setPaintProperty('japan-overview', 'circle-opacity', buildOverviewOpacityExpr(op));
+        }
         if (map.getLayer('tokyo-line')) map.setPaintProperty('tokyo-line', 'line-opacity', op);
       });
     });
