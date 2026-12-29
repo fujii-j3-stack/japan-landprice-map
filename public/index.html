@@ -392,6 +392,148 @@
     .zoning-legend-grid .legend-color {
       border: 1px solid rgba(0, 0, 0, 0.16);
     }
+
+    /* Railway Overlay Panel */
+    .railway-card {
+      margin-top: 8px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: #f0f6ff;
+      border: 1px solid #bfdbfe;
+    }
+    .railway-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .railway-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #1e3a8a;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .railway-badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+    .railway-toggle-btn {
+      border: 1px solid #93c5fd;
+      background: #fff;
+      color: #1d4ed8;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .railway-toggle-btn:hover { background: #dbeafe; }
+    .railway-toggle-btn.active {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #fff;
+    }
+    .railway-controls {
+      display: none;
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px dashed #bfdbfe;
+    }
+    .railway-controls.visible { display: block; }
+    .railway-subrow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10.5px;
+      color: #1e3a8a;
+      white-space: nowrap;
+    }
+    .railway-seg {
+      display: inline-flex;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .railway-seg button {
+      border: none;
+      background: transparent;
+      color: #1e3a8a;
+      padding: 3px 6px;
+      font-size: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1.25;
+    }
+    .railway-seg button.active {
+      background: #1d4ed8;
+      color: #fff;
+      font-weight: 700;
+    }
+    .railway-check {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+      font-size: 11px;
+      color: #1e3a8a;
+      cursor: pointer;
+    }
+    .railway-legend-sec {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid #e5e7eb;
+      display: none;
+    }
+    .railway-legend-sec.visible { display: block; }
+    .railway-legend-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1e3a8a;
+      margin-bottom: 4px;
+    }
+    .railway-legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 3px 12px;
+      font-size: 10px;
+      color: #222;
+    }
+    .railway-swatch-line {
+      display: inline-block;
+      width: 16px;
+      height: 5px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.22);
+      flex-shrink: 0;
+    }
+    .railway-swatch-station {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2.5px solid #1e3a8a;
+      flex-shrink: 0;
+      margin: 0 3px;
+    }
+    .hazard-legend-sec.first-visible,
+    .zoning-legend-sec.first-visible,
+    .railway-legend-sec.first-visible {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
     .popup-zoning-row {
       display: inline-flex;
       align-items: center;
@@ -972,24 +1114,28 @@
         font-size: 12px;
       }
       .layer-toggle-btn,
-      .zoning-toggle-btn {
+      .zoning-toggle-btn,
+      .railway-toggle-btn {
         min-height: 30px;
         padding: 4px 12px;
         font-size: 12px;
       }
       .hazard-subrow,
-      .zoning-subrow {
+      .zoning-subrow,
+      .railway-subrow {
         flex-wrap: wrap;
         row-gap: 4px;
       }
       .mini-seg button,
-      .zoning-seg button {
+      .zoning-seg button,
+      .railway-seg button {
         min-height: 30px;
-        padding: 5px 9px;
+        padding: 5px 8px;
         font-size: 11px;
       }
       .toggle-list label,
-      .zoning-check {
+      .zoning-check,
+      .railway-check {
         min-height: 32px;
         font-size: 12.5px;
       }
@@ -1150,7 +1296,8 @@
     @media (max-width: 380px) {
       .mobile-mode-sub { display: none; }
       .mini-seg button,
-      .zoning-seg button {
+      .zoning-seg button,
+      .railway-seg button {
         padding: 5px 6px;
         font-size: 10.5px;
       }
@@ -1314,6 +1461,33 @@
         </div>
       </div>
 
+      <div class="railway-card">
+        <div class="railway-head">
+          <div class="railway-title">鉄道路線・駅 <span class="railway-badge">全国・種別色分け</span></div>
+          <button class="railway-toggle-btn" id="railwayToggleBtn">OFF</button>
+        </div>
+        <div class="railway-controls" id="railwayControls">
+          <div class="railway-subrow">
+            <span>種別</span>
+            <div class="railway-seg" id="railwayCatSeg">
+              <button class="active" data-rcat="all">すべて</button>
+              <button data-rcat="1">新幹線</button>
+              <button data-rcat="2">JR</button>
+              <button data-rcat="3">地下鉄</button>
+              <button data-rcat="4">私鉄</button>
+            </div>
+          </div>
+          <label class="railway-check">
+            <input type="checkbox" id="railwayStationsCheck" checked style="accent-color:#1d4ed8;" />
+            駅マーカーを表示（クリックで駅・路線詳細）
+          </label>
+          <label class="railway-check">
+            <input type="checkbox" id="railwayMonoCheck" style="accent-color:#1d4ed8;" />
+            路線価をモノクロ化（色被り防止）
+          </label>
+        </div>
+      </div>
+
       <div class="section-label">レイヤー・表示調整</div>
       <div class="toggle-list">
         <label><input type="checkbox" id="toggleTokyoOfficial" checked /> 東京23区は公式「固定資産税路線価」を優先</label>
@@ -1374,6 +1548,10 @@
     <div class="zoning-legend-sec" id="zoningLegendSec">
       <div class="zoning-legend-title" id="zoningLegendTitle">用途地域凡例（2024年・国交省）</div>
       <div class="zoning-legend-grid" id="zoningLegendGrid"></div>
+    </div>
+    <div class="railway-legend-sec" id="railwayLegendSec">
+      <div class="railway-legend-title" id="railwayLegendTitle">鉄道路線凡例（2025年・国交省）</div>
+      <div class="railway-legend-grid" id="railwayLegendGrid"></div>
     </div>
   </div>
 
@@ -1582,6 +1760,37 @@
     let zoningMonoPrice = true;
     let zoningOpacity = 0.48;
 
+    let railwaysEnabled = false;
+    let railwayCategory = 'all'; // 'all' | '1' | '2' | '3' | '4'
+    let railwayStationsEnabled = true;
+    let railwayMonoPrice = false;
+
+    const RAILWAY_META = {
+      1: { name: '新幹線',             short: '新幹線',       color: '#0284c7' },
+      2: { name: 'JR在来線',           short: 'JR在来線',     color: '#15803d' },
+      3: { name: '地下鉄・公営',        short: '地下鉄・公営', color: '#7c3aed' },
+      4: { name: '私鉄・第三セクター等', short: '私鉄・三セク', color: '#c2410c' }
+    };
+
+    const railwayColorExpr = [
+      'match',
+      ['to-number', ['get', 'c'], 4],
+      1, '#0284c7',
+      2, '#15803d',
+      3, '#7c3aed',
+      4, '#c2410c',
+      '#c2410c'
+    ];
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     // 13 Statutory Japanese Urban Planning Use Districts (MLIT A55-24 urf:function 1..13)
     const ZONING_META = {
       1:  { name: '第1種低層住居専用地域', short: '1種低層住居', cat: 'res', color: '#1b9e56', desc: '低層住宅の良好な住環境を守る地域（高さ10m/12m制限など最も厳しい住居規制）' },
@@ -1612,7 +1821,8 @@
       if (currentMode === 'rate') return false;
       const hazardMono = activeHazards.size > 0 && hazardStyle === 'mono_price';
       const zoningMono = zoningEnabled && zoningMonoPrice;
-      return hazardMono || zoningMono;
+      const railwayMono = railwaysEnabled && railwayMonoPrice;
+      return hazardMono || zoningMono || railwayMono;
     }
 
     function activeTimeline() {
@@ -1750,16 +1960,19 @@
       const showPrice = roadsEnabled || pointsOn;
       const showHazard = activeHazards.size > 0;
       const showZoning = zoningEnabled;
+      const showRailway = railwaysEnabled;
 
       const card = document.getElementById('legendCard');
       const priceSec = document.getElementById('priceLegendSec');
       const hazardSec = document.getElementById('hazardLegendSec');
       const zoningSec = document.getElementById('zoningLegendSec');
+      const railwaySec = document.getElementById('railwayLegendSec');
 
       priceSec.classList.toggle('hidden', !showPrice);
       hazardSec.classList.toggle('first-visible', !showPrice && showHazard);
       zoningSec.classList.toggle('first-visible', !showPrice && !showHazard && showZoning);
-      const allOff = !showPrice && !showHazard && !showZoning;
+      railwaySec.classList.toggle('first-visible', !showPrice && !showHazard && !showZoning && showRailway);
+      const allOff = !showPrice && !showHazard && !showZoning && !showRailway;
       card.classList.toggle('hidden', allOff);
       const mobileLegendBtn = document.getElementById('mobileLegendBtn');
       if (mobileLegendBtn) {
@@ -1781,7 +1994,7 @@
       const btn = document.getElementById('mobileMenuBtn');
       if (!badge || !btn) return;
       const pointsOn = document.getElementById('togglePoints').checked;
-      const count = activeHazards.size + (zoningEnabled ? 1 : 0) + (pointsOn ? 1 : 0) + (roadsEnabled ? 0 : 1);
+      const count = activeHazards.size + (zoningEnabled ? 1 : 0) + (railwaysEnabled ? 1 : 0) + (pointsOn ? 1 : 0) + (roadsEnabled ? 0 : 1);
       badge.textContent = count > 0 ? String(count) : '';
       badge.classList.toggle('visible', count > 0);
       btn.classList.toggle('has-active', count > 0);
@@ -1915,8 +2128,8 @@
 
     function getHazardBeforeId(hd) {
       const fallback = hazardOrder === 'below'
-        ? getEarliestExistingLayer(['japan-overview', ...roadLayerIds, 'tokyo-line', 'japan-points'])
-        : (map.getLayer('japan-points') ? 'japan-points' : undefined);
+        ? getEarliestExistingLayer(['japan-overview', ...roadLayerIds, 'tokyo-line', 'railways-casing', 'japan-points'])
+        : getEarliestExistingLayer(['railways-casing', 'japan-points']);
       if (!hd) return fallback;
       // Keep canonical HAZARD_DEFS stacking order regardless of toggle sequence
       const idx = HAZARD_DEFS.findIndex((h) => h.id === hd.id);
@@ -1928,14 +2141,18 @@
       return fallback;
     }
 
+    function getRailwayBeforeId() {
+      return getEarliestExistingLayer(['japan-points']);
+    }
+
     function getZoningBeforeId() {
       const belowHazards = hazardOrder === 'below' ? HAZARD_DEFS.map((h) => h.id) : [];
-      return getEarliestExistingLayer([...belowHazards, 'japan-overview', ...roadLayerIds, 'tokyo-line', 'japan-points']);
+      return getEarliestExistingLayer([...belowHazards, 'japan-overview', ...roadLayerIds, 'tokyo-line', 'railways-casing', 'japan-points']);
     }
 
     function getBasemapBeforeId() {
       const belowHazards = hazardOrder === 'below' ? HAZARD_DEFS.map((h) => h.id) : [];
-      return getEarliestExistingLayer(['zoning-fill', 'zoning-outline', ...belowHazards, 'japan-overview', ...roadLayerIds, 'tokyo-line', 'japan-points']);
+      return getEarliestExistingLayer(['zoning-fill', 'zoning-outline', ...belowHazards, 'japan-overview', ...roadLayerIds, 'tokyo-line', 'railways-casing', 'japan-points']);
     }
 
     function isOverviewZoom(z = map.getZoom()) {
@@ -2124,6 +2341,99 @@
       return true;
     }
 
+    function ensureRailwayLayers() {
+      if (map.getLayer('railways-casing') && map.getLayer('railways-line') && map.getLayer('railways-stations')) {
+        return true;
+      }
+      if (!styleReady) return false;
+      if (!map.getSource('japan_railways')) {
+        map.addSource('japan_railways', {
+          type: 'vector',
+          tiles: [resolveTileTemplate('./tiles/japan_railways.pmtiles')],
+          minzoom: 5,
+          maxzoom: 13,
+          bounds: NATIONWIDE_BOUNDS
+        });
+      }
+      const beforeId = getRailwayBeforeId();
+      const lineFilt = railwayLineFilterExpr();
+      const stFilt = railwayStationFilterExpr();
+      const stStroke = railwayStationStrokeExpr();
+
+      if (!map.getLayer('railways-casing')) {
+        const casingDef = {
+          id: 'railways-casing',
+          type: 'line',
+          source: 'japan_railways',
+          'source-layer': 'railways',
+          minzoom: 5,
+          layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
+          paint: {
+            'line-color': '#ffffff',
+            'line-opacity': 0.92,
+            'line-width': [
+              'interpolate', ['linear'], ['zoom'],
+              5,  ['case', ['==', ['to-number', ['get', 'c'], 4], 1], 3.4, 2.2],
+              9,  ['case', ['==', ['to-number', ['get', 'c'], 4], 1], 4.8, 3.4],
+              13, ['case', ['==', ['to-number', ['get', 'c'], 4], 1], 6.4, 4.8],
+              16, ['case', ['==', ['to-number', ['get', 'c'], 4], 1], 8.2, 6.4]
+            ]
+          }
+        };
+        if (lineFilt) casingDef.filter = lineFilt;
+        map.addLayer(casingDef, beforeId);
+      }
+      if (!map.getLayer('railways-line')) {
+        const lineDef = {
+          id: 'railways-line',
+          type: 'line',
+          source: 'japan_railways',
+          'source-layer': 'railways',
+          minzoom: 5,
+          layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
+          paint: {
+            'line-color': railwayColorExpr,
+            'line-opacity': 0.96,
+            'line-width': [
+              'interpolate', ['linear'], ['zoom'],
+              5,  ['case', ['==', ['to-number', ['get', 'c'], 4], 1], 2.0, 1.1],
+              9,  ['case', ['==', ['to-number', ['get', 'c'], 4], 1], 3.0, 2.0],
+              13, ['case', ['==', ['to-number', ['get', 'c'], 4], 1], 4.2, 3.0],
+              16, ['case', ['==', ['to-number', ['get', 'c'], 4], 1], 5.6, 4.2]
+            ]
+          }
+        };
+        if (lineFilt) lineDef.filter = lineFilt;
+        map.addLayer(lineDef, beforeId);
+      }
+      if (!map.getLayer('railways-stations')) {
+        const stDef = {
+          id: 'railways-stations',
+          type: 'circle',
+          source: 'japan_railways',
+          'source-layer': 'stations',
+          minzoom: 8,
+          layout: { visibility: railwayStationsEnabled ? 'visible' : 'none' },
+          paint: {
+            'circle-color': '#ffffff',
+            'circle-stroke-color': stStroke,
+            'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 8, 1.5, 12, 2.2, 16, 2.8],
+            'circle-radius': [
+              'interpolate', ['linear'], ['zoom'],
+              8,  ['case', ['>=', ['to-number', ['get', 'n'], 1], 3], 3.0, 1.8],
+              11, ['case', ['>=', ['to-number', ['get', 'n'], 1], 3], 4.6, 3.2],
+              14, ['case', ['>=', ['to-number', ['get', 'n'], 1], 3], 6.4, 4.8],
+              17, ['case', ['>=', ['to-number', ['get', 'n'], 1], 3], 8.2, 6.2]
+            ],
+            'circle-opacity': 0.98
+          }
+        };
+        if (stFilt) stDef.filter = stFilt;
+        map.addLayer(stDef, beforeId);
+      }
+      return true;
+    }
+
     map.on('style.load', () => {
       styleReady = true;
       if (activeBasemap !== 'pale') applyBasemap(activeBasemap);
@@ -2131,6 +2441,7 @@
       if (document.getElementById('togglePoints').checked) ensurePointsLayer();
       if (zoningEnabled) syncZoningLayers();
       if (activeHazards.size > 0) syncHazardLayers();
+      if (railwaysEnabled) syncRailwayLayers();
     });
 
     // Lazy-load nationwide z6-z8.8 overview circles only when entering visible overview zoom band
@@ -2494,6 +2805,14 @@
       if (map.getLayer('japan-points') && map.getLayoutProperty('japan-points', 'visibility') !== 'none') {
         out.push('japan-points');
       }
+      if (railwaysEnabled) {
+        if (railwayStationsEnabled && map.getLayer('railways-stations') && map.getLayoutProperty('railways-stations', 'visibility') !== 'none') {
+          out.push('railways-stations');
+        }
+        if (map.getLayer('railways-line') && map.getLayoutProperty('railways-line', 'visibility') !== 'none') {
+          out.push('railways-line');
+        }
+      }
       if (roadsEnabled) {
         if (map.getLayer('tokyo-line') && map.getLayoutProperty('tokyo-line', 'visibility') !== 'none') {
           out.push('tokyo-line');
@@ -2544,18 +2863,20 @@
         return;
       }
 
-      let ptFeat = null, ovFeat = null, tokyoFeat = null, jpFeat = null, zFeat = null;
+      let ptFeat = null, stFeat = null, railFeat = null, ovFeat = null, tokyoFeat = null, jpFeat = null, zFeat = null;
       for (const f of feats) {
         const lid = f.layer.id;
         if (lid === 'japan-points') { if (!ptFeat) ptFeat = f; }
+        else if (lid === 'railways-stations') { if (!stFeat) stFeat = f; }
+        else if (lid === 'railways-line') { if (!railFeat) railFeat = f; }
         else if (lid === 'japan-overview') { if (!ovFeat) ovFeat = f; }
         else if (lid === 'tokyo-line') { if (!tokyoFeat) tokyoFeat = f; }
         else if (lid === 'zoning-fill') { if (!zFeat) zFeat = f; }
         else if (!jpFeat) { jpFeat = f; }
       }
 
-      // Priority: explicit official pin -> Tokyo official -> nationwide road -> overview dot -> zoning
-      const pointHit = ptFeat || (!tokyoFeat && !jpFeat ? ovFeat : null);
+      // Priority: explicit official pin -> railway station -> railway line -> Tokyo official -> nationwide road -> overview dot -> zoning
+      const pointHit = ptFeat || (!stFeat && !railFeat && !tokyoFeat && !jpFeat ? ovFeat : null);
       const tl = activeTimeline();
       const zPr = zFeat ? zFeat.properties : null;
       const zSuffix = zPr ? ` ｜ ${formatZoningTag(zPr)}` : '';
@@ -2586,6 +2907,30 @@
             hudSub.textContent = `2026年 ${p26.toLocaleString()}千円/㎡ ｜ ${pr.a || ''}`;
           }
         }
+        hoverHud.classList.add('visible');
+        return;
+      }
+
+      if (stFeat) {
+        map.getCanvas().style.cursor = 'pointer';
+        const pr = stFeat.properties;
+        const catNum = railwayCategory !== 'all' ? Number(railwayCategory) : Number(pr.c || 4);
+        const info = RAILWAY_META[catNum] || RAILWAY_META[4];
+        hudSwatch.style.background = info.color;
+        const nLines = Number(pr.n || 1);
+        hudPrice.textContent = `${pr.s || '駅'}駅${nLines > 1 ? `（${nLines}路線）` : ''}`;
+        hudSub.textContent = `${pr.l || ''} ｜ ${pr.o || ''}`;
+        hoverHud.classList.add('visible');
+        return;
+      }
+
+      if (railFeat) {
+        map.getCanvas().style.cursor = 'pointer';
+        const pr = railFeat.properties;
+        const info = RAILWAY_META[Number(pr.c)] || RAILWAY_META[4];
+        hudSwatch.style.background = info.color;
+        hudPrice.textContent = pr.l || '鉄道路線';
+        hudSub.textContent = `${pr.o || ''}（${info.short}）`;
         hoverHud.classList.add('visible');
         return;
       }
@@ -2833,18 +3178,20 @@
       const feats = map.queryRenderedFeatures(e.point, { layers: queryLayers });
       if (feats.length === 0) return;
 
-      let ptFeat = null, ovFeat = null, tokyoFeat = null, jpFeat = null, zFeat = null;
+      let ptFeat = null, stFeat = null, railFeat = null, ovFeat = null, tokyoFeat = null, jpFeat = null, zFeat = null;
       for (const f of feats) {
         const lid = f.layer.id;
         if (lid === 'japan-points') { if (!ptFeat) ptFeat = f; }
+        else if (lid === 'railways-stations') { if (!stFeat) stFeat = f; }
+        else if (lid === 'railways-line') { if (!railFeat) railFeat = f; }
         else if (lid === 'japan-overview') { if (!ovFeat) ovFeat = f; }
         else if (lid === 'tokyo-line') { if (!tokyoFeat) tokyoFeat = f; }
         else if (lid === 'zoning-fill') { if (!zFeat) zFeat = f; }
         else if (!jpFeat) { jpFeat = f; }
       }
 
-      // Priority: explicit official pin -> Tokyo official -> nationwide road -> overview dot -> zoning
-      const pointHit = ptFeat || (!tokyoFeat && !jpFeat ? ovFeat : null);
+      // Priority: explicit official pin -> railway station -> railway line -> Tokyo official -> nationwide road -> overview dot -> zoning
+      const pointHit = ptFeat || (!stFeat && !railFeat && !tokyoFeat && !jpFeat ? ovFeat : null);
       const tl = activeTimeline();
       if (pointHit) {
         const pr = pointHit.properties;
@@ -2880,6 +3227,47 @@
           highlightYear: tl.year
         });
         openMapPopup(e.lngLat, wrap, false, { offset: 10, maxWidth: '350px' });
+        return;
+      }
+
+      if (stFeat) {
+        const pr = stFeat.properties;
+        const catNum = railwayCategory !== 'all' ? Number(railwayCategory) : Number(pr.c || 4);
+        const info = RAILWAY_META[catNum] || RAILWAY_META[4];
+        const nLines = Number(pr.n || 1);
+        const stationName = escapeHtml(pr.s || '駅');
+        const linesTxt = escapeHtml(pr.l || '-');
+        const opsTxt = escapeHtml(pr.o || '-');
+        openMapPopup(e.lngLat, `
+          <div><span class="popup-badge">鉄道駅</span><span class="popup-badge">${escapeHtml(info.short)}</span><span class="popup-badge era">${nLines}路線</span></div>
+          <div style="font-size:16px;font-weight:800;color:#111;margin-top:6px;display:flex;align-items:center;gap:7px;">
+            <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid ${info.color};flex-shrink:0;"></span>
+            <span>${stationName}駅</span>
+          </div>
+          <div style="margin-top:6px;font-size:12px;color:#1f2937;line-height:1.45;">
+            <div><strong>乗り入れ路線：</strong>${linesTxt}</div>
+            <div style="margin-top:3px;"><strong>運営事業者：</strong>${opsTxt}</div>
+          </div>
+          <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道データ 2025年度（N02-25）」</div>
+        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false });
+        return;
+      }
+
+      if (railFeat) {
+        const pr = railFeat.properties;
+        const info = RAILWAY_META[Number(pr.c)] || RAILWAY_META[4];
+        const lineName = escapeHtml(pr.l || '鉄道路線');
+        const opName = escapeHtml(pr.o || '-');
+        const kindTxt = escapeHtml(pr.k || '鉄道');
+        openMapPopup(e.lngLat, `
+          <div><span class="popup-badge">鉄道路線</span><span class="popup-badge">${escapeHtml(info.short)}</span><span class="popup-badge era">${kindTxt}</span></div>
+          <div style="font-size:15px;font-weight:800;color:#111;margin-top:6px;display:flex;align-items:center;gap:8px;">
+            <span style="display:inline-block;width:18px;height:6px;border-radius:999px;background:${info.color};box-shadow:0 0 0 1px rgba(15,23,42,0.2);flex-shrink:0;"></span>
+            <span>${lineName}</span>
+          </div>
+          <div style="margin-top:6px;font-size:12.5px;color:#1f2937;">運営事業者：<strong>${opName}</strong></div>
+          <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道データ 2025年度（N02-25）」</div>
+        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false });
         return;
       }
 
@@ -3395,6 +3783,104 @@
           map.setPaintProperty('zoning-fill', 'fill-opacity', zoningOpacity);
         }
       });
+    });
+
+    // ---- Nationwide Railway Overlay Controls ----
+    function renderRailwayLegend() {
+      const sec = document.getElementById('railwayLegendSec');
+      const grid = document.getElementById('railwayLegendGrid');
+      if (!railwaysEnabled) {
+        sec.classList.remove('visible');
+        syncLegendCardVisibility();
+        return;
+      }
+      sec.classList.add('visible');
+      syncLegendCardVisibility();
+      grid.innerHTML = '';
+      for (let code = 1; code <= 4; code++) {
+        if (railwayCategory !== 'all' && Number(railwayCategory) !== code) continue;
+        const info = RAILWAY_META[code];
+        const div = document.createElement('div');
+        div.className = 'legend-item';
+        div.innerHTML = `<span class="railway-swatch-line" style="background:${info.color}"></span><span>${info.short}</span>`;
+        grid.appendChild(div);
+      }
+      if (railwayStationsEnabled) {
+        const isAll = railwayCategory === 'all';
+        const stColor = isAll ? '#475569' : (RAILWAY_META[Number(railwayCategory)]?.color || '#475569');
+        const stLabel = isAll ? '駅（外枠は種別色・z8〜）' : '駅（z8〜・クリック詳細）';
+        const div = document.createElement('div');
+        div.className = 'legend-item';
+        div.innerHTML = `<span class="railway-swatch-station" style="border-color:${stColor}"></span><span>${stLabel}</span>`;
+        grid.appendChild(div);
+      }
+    }
+
+    function railwayLineFilterExpr() {
+      if (railwayCategory === 'all') return null;
+      return ['==', ['to-number', ['get', 'c'], 0], Number(railwayCategory)];
+    }
+
+    function railwayStationFilterExpr() {
+      if (railwayCategory === 'all') return null;
+      return ['==', ['to-number', ['get', `c${railwayCategory}`], 0], 1];
+    }
+
+    function railwayStationStrokeExpr() {
+      if (railwayCategory === 'all') return railwayColorExpr;
+      return RAILWAY_META[Number(railwayCategory)]?.color || '#1e3a8a';
+    }
+
+    function syncRailwayLayers() {
+      if (railwaysEnabled) ensureRailwayLayers();
+      const vis = railwaysEnabled ? 'visible' : 'none';
+      const stVis = (railwaysEnabled && railwayStationsEnabled) ? 'visible' : 'none';
+      const lineFilt = railwayLineFilterExpr();
+      const stFilt = railwayStationFilterExpr();
+      const stStroke = railwayStationStrokeExpr();
+
+      ['railways-casing', 'railways-line'].forEach((id) => {
+        if (map.getLayer(id)) {
+          map.setLayoutProperty(id, 'visibility', vis);
+          map.setFilter(id, lineFilt);
+        }
+      });
+      if (map.getLayer('railways-stations')) {
+        map.setLayoutProperty('railways-stations', 'visibility', stVis);
+        map.setFilter('railways-stations', stFilt);
+        map.setPaintProperty('railways-stations', 'circle-stroke-color', stStroke);
+      }
+
+      const btn = document.getElementById('railwayToggleBtn');
+      btn.textContent = railwaysEnabled ? 'ON' : 'OFF';
+      btn.classList.toggle('active', railwaysEnabled);
+      document.getElementById('railwayControls').classList.toggle('visible', railwaysEnabled);
+      applyMapStyle();
+      renderRailwayLegend();
+    }
+
+    document.getElementById('railwayToggleBtn').addEventListener('click', () => {
+      railwaysEnabled = !railwaysEnabled;
+      syncRailwayLayers();
+    });
+
+    document.querySelectorAll('#railwayCatSeg button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        railwayCategory = btn.dataset.rcat;
+        document.querySelectorAll('#railwayCatSeg button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        syncRailwayLayers();
+      });
+    });
+
+    document.getElementById('railwayStationsCheck').addEventListener('change', (e) => {
+      railwayStationsEnabled = e.target.checked;
+      syncRailwayLayers();
+    });
+
+    document.getElementById('railwayMonoCheck').addEventListener('change', (e) => {
+      railwayMonoPrice = e.target.checked;
+      applyMapStyle();
     });
 
     const baseIds = ['pale', 'std', 'blank', 'photo'];
