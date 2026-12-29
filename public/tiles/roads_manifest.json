@@ -5,39 +5,57 @@
       "bounds": [
         122.50001,
         24.00001,
-        134.99999,
+        133.59374,
         36.59787
       ]
     },
     {
       "file": "japan_roads_1.pmtiles",
       "bounds": [
-        133.59376,
+        132.18751,
+        31.95218,
+        136.40624,
+        36.59787
+      ]
+    },
+    {
+      "file": "japan_roads_2.pmtiles",
+      "bounds": [
+        135.00001,
         33.13757,
         137.81249,
         37.71858
       ]
     },
     {
-      "file": "japan_roads_2.pmtiles",
+      "file": "japan_roads_3.pmtiles",
       "bounds": [
         136.40626,
+        33.13757,
+        139.21874,
+        38.82258
+      ]
+    },
+    {
+      "file": "japan_roads_4.pmtiles",
+      "bounds": [
+        137.81251,
         33.13757,
         140.62499,
         44.08757
       ]
     },
     {
-      "file": "japan_roads_3.pmtiles",
+      "file": "japan_roads_5.pmtiles",
       "bounds": [
         139.21876,
         35.46068,
         140.62499,
-        38.82258
+        36.59787
       ]
     },
     {
-      "file": "japan_roads_4.pmtiles",
+      "file": "japan_roads_6.pmtiles",
       "bounds": [
         139.21876,
         25.79991,
