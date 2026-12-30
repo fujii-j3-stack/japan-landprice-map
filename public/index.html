@@ -1630,7 +1630,7 @@
 
       <div class="railway-card">
         <div class="railway-head">
-          <div class="railway-title">鉄道路線・駅 <span class="railway-badge">全国・種別色分け</span></div>
+          <div class="railway-title">鉄道路線・駅 <span class="railway-badge" id="railwayBadge">全国・種別色分け</span></div>
           <button class="railway-toggle-btn" id="railwayToggleBtn">OFF</button>
         </div>
         <div class="railway-controls" id="railwayControls">
@@ -1642,6 +1642,13 @@
               <button data-rcat="2">JR</button>
               <button data-rcat="3">地下鉄</button>
               <button data-rcat="4">私鉄</button>
+            </div>
+          </div>
+          <div class="railway-subrow">
+            <span>配色</span>
+            <div class="railway-seg" id="railwayStyleSeg">
+              <button class="active" data-rstyle="color" aria-pressed="true">種別カラー</button>
+              <button data-rstyle="mono" aria-pressed="false">モノクロ</button>
             </div>
           </div>
           <label class="railway-check">
@@ -1993,6 +2000,7 @@
 
     let railwaysEnabled = false;
     let railwayCategory = 'all'; // 'all' | '1' | '2' | '3' | '4'
+    let railwayMonoLine = false; // false: 種別カラー | true: モノクロ
     let railwayStationsEnabled = true;
     let railwayMonoPrice = false;
 
@@ -2086,10 +2094,10 @@
     }
 
     const RAILWAY_META = {
-      1: { name: '新幹線',             short: '新幹線',       color: '#0284c7' },
-      2: { name: 'JR在来線',           short: 'JR在来線',     color: '#15803d' },
-      3: { name: '地下鉄・公営',        short: '地下鉄・公営', color: '#7c3aed' },
-      4: { name: '私鉄・第三セクター等', short: '私鉄・三セク', color: '#c2410c' }
+      1: { name: '新幹線',             short: '新幹線',       color: '#0284c7', monoColor: '#0f172a' },
+      2: { name: 'JR在来線',           short: 'JR在来線',     color: '#15803d', monoColor: '#273244' },
+      3: { name: '地下鉄・公営',        short: '地下鉄・公営', color: '#7c3aed', monoColor: '#526075' },
+      4: { name: '私鉄・第三セクター等', short: '私鉄・三セク', color: '#c2410c', monoColor: '#738297' }
     };
 
     const railwayColorExpr = [
@@ -2101,6 +2109,25 @@
       4, '#c2410c',
       '#c2410c'
     ];
+
+    const railwayMonoColorExpr = [
+      'match',
+      ['to-number', ['get', 'c'], 4],
+      1, '#0f172a',
+      2, '#273244',
+      3, '#526075',
+      4, '#738297',
+      '#738297'
+    ];
+
+    function railwayActiveColorExpr() {
+      return railwayMonoLine ? railwayMonoColorExpr : railwayColorExpr;
+    }
+
+    function railwayCategoryColor(catNum) {
+      const meta = RAILWAY_META[catNum] || RAILWAY_META[4];
+      return railwayMonoLine ? meta.monoColor : meta.color;
+    }
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -2732,7 +2759,7 @@
           minzoom: 5,
           layout: { 'line-cap': 'round', 'line-join': 'round', visibility: 'visible' },
           paint: {
-            'line-color': railwayColorExpr,
+            'line-color': railwayActiveColorExpr(),
             'line-opacity': 0.96,
             'line-width': [
               'interpolate', ['linear'], ['zoom'],
@@ -3483,6 +3510,7 @@
       const popup = new maplibregl.Popup(popupOpts).setLngLat(lngLat);
       popup._isPricePopup = opts.isPricePopup !== false;
       popup._isHotspotPopup = Boolean(opts.isHotspotPopup);
+      popup._railwayPopupKind = opts.railwayPopupKind || null;
       if (isHtml) popup.setHTML(content);
       else popup.setDOMContent(content);
       popup.on('close', () => {
@@ -3634,6 +3662,7 @@
         const pr = stFeat.properties;
         const catNum = railwayCategory !== 'all' ? Number(railwayCategory) : Number(pr.c || 4);
         const info = RAILWAY_META[catNum] || RAILWAY_META[4];
+        const stColor = railwayCategoryColor(catNum);
         const nLines = Number(pr.n || 1);
         const stationName = escapeHtml(pr.s || '駅');
         const linesTxt = escapeHtml(pr.l || '-');
@@ -3641,7 +3670,7 @@
         openMapPopup(e.lngLat, `
           <div><span class="popup-badge">鉄道駅</span><span class="popup-badge">${escapeHtml(info.short)}</span><span class="popup-badge era">${nLines}路線</span></div>
           <div style="font-size:16px;font-weight:800;color:#111;margin-top:6px;display:flex;align-items:center;gap:7px;">
-            <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid ${info.color};flex-shrink:0;"></span>
+            <span data-rail-swatch="station" data-rail-cat="${catNum}" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid ${stColor};flex-shrink:0;"></span>
             <span>${stationName}駅</span>
           </div>
           <div style="margin-top:6px;font-size:12px;color:#1f2937;line-height:1.45;">
@@ -3649,25 +3678,27 @@
             <div style="margin-top:3px;"><strong>運営事業者：</strong>${opsTxt}</div>
           </div>
           <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道データ 2025年度（N02-25）」</div>
-        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false });
+        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, railwayPopupKind: 'station' });
         return;
       }
 
       if (railFeat) {
         const pr = railFeat.properties;
-        const info = RAILWAY_META[Number(pr.c)] || RAILWAY_META[4];
+        const catNum = Number(pr.c) || 4;
+        const info = RAILWAY_META[catNum] || RAILWAY_META[4];
+        const lineColor = railwayCategoryColor(catNum);
         const lineName = escapeHtml(pr.l || '鉄道路線');
         const opName = escapeHtml(pr.o || '-');
         const kindTxt = escapeHtml(pr.k || '鉄道');
         openMapPopup(e.lngLat, `
           <div><span class="popup-badge">鉄道路線</span><span class="popup-badge">${escapeHtml(info.short)}</span><span class="popup-badge era">${kindTxt}</span></div>
           <div style="font-size:15px;font-weight:800;color:#111;margin-top:6px;display:flex;align-items:center;gap:8px;">
-            <span style="display:inline-block;width:18px;height:6px;border-radius:999px;background:${info.color};box-shadow:0 0 0 1px rgba(15,23,42,0.2);flex-shrink:0;"></span>
+            <span data-rail-swatch="line" data-rail-cat="${catNum}" style="display:inline-block;width:18px;height:6px;border-radius:999px;background:${lineColor};box-shadow:0 0 0 1px rgba(15,23,42,0.2);flex-shrink:0;"></span>
             <span>${lineName}</span>
           </div>
           <div style="margin-top:6px;font-size:12.5px;color:#1f2937;">運営事業者：<strong>${opName}</strong></div>
           <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道データ 2025年度（N02-25）」</div>
-        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false });
+        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, railwayPopupKind: 'line' });
         return;
       }
 
@@ -4253,6 +4284,7 @@
     // ---- Nationwide Railway Overlay Controls ----
     function renderRailwayLegend() {
       const sec = document.getElementById('railwayLegendSec');
+      const title = document.getElementById('railwayLegendTitle');
       const grid = document.getElementById('railwayLegendGrid');
       if (!railwaysEnabled) {
         sec.classList.remove('visible');
@@ -4261,19 +4293,25 @@
       }
       sec.classList.add('visible');
       syncLegendCardVisibility();
+      if (title) {
+        title.textContent = `鉄道路線凡例（2025年・国交省${railwayMonoLine ? '・モノクロ' : ''}）`;
+      }
       grid.innerHTML = '';
       for (let code = 1; code <= 4; code++) {
         if (railwayCategory !== 'all' && Number(railwayCategory) !== code) continue;
         const info = RAILWAY_META[code];
+        const col = railwayCategoryColor(code);
         const div = document.createElement('div');
         div.className = 'legend-item';
-        div.innerHTML = `<span class="railway-swatch-line" style="background:${info.color}"></span><span>${info.short}</span>`;
+        div.innerHTML = `<span class="railway-swatch-line" style="background:${col}"></span><span>${info.short}</span>`;
         grid.appendChild(div);
       }
       if (railwayStationsEnabled) {
         const isAll = railwayCategory === 'all';
-        const stColor = isAll ? '#475569' : (RAILWAY_META[Number(railwayCategory)]?.color || '#475569');
-        const stLabel = isAll ? '駅（外枠は種別色・z8〜）' : '駅（z8〜・クリック詳細）';
+        const stColor = isAll ? '#475569' : railwayCategoryColor(Number(railwayCategory));
+        const stLabel = isAll
+          ? (railwayMonoLine ? '駅（外枠は種別濃淡・z8〜）' : '駅（外枠は種別色・z8〜）')
+          : '駅（z8〜・クリック詳細）';
         const div = document.createElement('div');
         div.className = 'legend-item';
         div.innerHTML = `<span class="railway-swatch-station" style="border-color:${stColor}"></span><span>${stLabel}</span>`;
@@ -4292,8 +4330,8 @@
     }
 
     function railwayStationStrokeExpr() {
-      if (railwayCategory === 'all') return railwayColorExpr;
-      return RAILWAY_META[Number(railwayCategory)]?.color || '#1e3a8a';
+      if (railwayCategory === 'all') return railwayActiveColorExpr();
+      return railwayCategoryColor(Number(railwayCategory));
     }
 
     function syncRailwayLayers() {
@@ -4302,6 +4340,7 @@
       const stVis = (railwaysEnabled && railwayStationsEnabled) ? 'visible' : 'none';
       const lineFilt = railwayLineFilterExpr();
       const stFilt = railwayStationFilterExpr();
+      const lineColor = railwayActiveColorExpr();
       const stStroke = railwayStationStrokeExpr();
 
       ['railways-casing', 'railways-line'].forEach((id) => {
@@ -4310,15 +4349,33 @@
           map.setFilter(id, lineFilt);
         }
       });
+      if (map.getLayer('railways-line')) {
+        map.setPaintProperty('railways-line', 'line-color', lineColor);
+      }
       if (map.getLayer('railways-stations')) {
         map.setLayoutProperty('railways-stations', 'visibility', stVis);
         map.setFilter('railways-stations', stFilt);
         map.setPaintProperty('railways-stations', 'circle-stroke-color', stStroke);
       }
 
+      if (activeMapPopup && activeMapPopup._railwayPopupKind) {
+        if (!railwaysEnabled || (activeMapPopup._railwayPopupKind === 'station' && !railwayStationsEnabled)) {
+          closeActiveMapPopup();
+        } else {
+          const sw = activeMapPopup.getElement()?.querySelector('[data-rail-swatch]');
+          if (sw) {
+            const col = railwayCategoryColor(Number(sw.dataset.railCat) || 4);
+            if (sw.dataset.railSwatch === 'station') sw.style.borderColor = col;
+            else sw.style.background = col;
+          }
+        }
+      }
+
       const btn = document.getElementById('railwayToggleBtn');
       btn.textContent = railwaysEnabled ? 'ON' : 'OFF';
       btn.classList.toggle('active', railwaysEnabled);
+      const badge = document.getElementById('railwayBadge');
+      if (badge) badge.textContent = railwayMonoLine ? '全国・モノクロ' : '全国・種別色分け';
       document.getElementById('railwayControls').classList.toggle('visible', railwaysEnabled);
       applyMapStyle();
       renderRailwayLegend();
@@ -4334,6 +4391,18 @@
         railwayCategory = btn.dataset.rcat;
         document.querySelectorAll('#railwayCatSeg button').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
+        syncRailwayLayers();
+      });
+    });
+
+    document.querySelectorAll('#railwayStyleSeg button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        railwayMonoLine = btn.dataset.rstyle === 'mono';
+        document.querySelectorAll('#railwayStyleSeg button').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
         syncRailwayLayers();
       });
     });
