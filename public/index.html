@@ -527,6 +527,13 @@
       flex-shrink: 0;
       margin: 0 3px;
     }
+    .railway-swatch-abandoned {
+      display: inline-block;
+      width: 16px;
+      height: 0;
+      border-top: 2.5px dashed #64748b;
+      flex-shrink: 0;
+    }
     .hazard-legend-sec.first-visible,
     .zoning-legend-sec.first-visible,
     .railway-legend-sec.first-visible,
@@ -1630,7 +1637,7 @@
 
       <div class="railway-card">
         <div class="railway-head">
-          <div class="railway-title">鉄道路線・駅 <span class="railway-badge" id="railwayBadge">全国・種別色分け</span></div>
+          <div class="railway-title">鉄道路線・駅 <span class="railway-badge" id="railwayBadge">全国・年代連動</span></div>
           <button class="railway-toggle-btn" id="railwayToggleBtn">OFF</button>
         </div>
         <div class="railway-controls" id="railwayControls">
@@ -1651,9 +1658,20 @@
               <button data-rstyle="mono" aria-pressed="false">モノクロ</button>
             </div>
           </div>
+          <div class="railway-subrow">
+            <span>年代</span>
+            <div class="railway-seg" id="railwayEraSeg">
+              <button class="active" data-rera="sync" aria-pressed="true">年代に連動</button>
+              <button data-rera="latest" aria-pressed="false">最新(2025年末)固定</button>
+            </div>
+          </div>
           <label class="railway-check">
             <input type="checkbox" id="railwayStationsCheck" checked style="accent-color:#1d4ed8;" />
             駅マーカーを表示（クリックで駅・路線詳細）
+          </label>
+          <label class="railway-check">
+            <input type="checkbox" id="railwayAbandonedCheck" checked style="accent-color:#1d4ed8;" />
+            廃線跡を点線で残す（1991年以降の廃止区間）
           </label>
           <label class="railway-check">
             <input type="checkbox" id="railwayMonoCheck" style="accent-color:#1d4ed8;" />
@@ -2001,8 +2019,24 @@
     let railwaysEnabled = false;
     let railwayCategory = 'all'; // 'all' | '1' | '2' | '3' | '4'
     let railwayMonoLine = false; // false: 種別カラー | true: モノクロ
+    let railwayEraMode = 'sync'; // 'sync' (年代スライダー連動) | 'latest' (2025年末固定)
     let railwayStationsEnabled = true;
+    let railwayShowAbandoned = true;
     let railwayMonoPrice = false;
+
+    function activeRailwayYear() {
+      if (railwayEraMode === 'latest') return 2025;
+      if (hotspotEnabled || currentMode === 'rate') return 2025;
+      return Math.min(2025, activeTimeline().year);
+    }
+
+    function formatRailwayYearLabel(yr) {
+      return yr >= 2025 ? '2025年末現在' : `${yr}年時点`;
+    }
+
+    function formatRailwayYearShort(yr) {
+      return yr >= 2025 ? '2025年末' : `${yr}年`;
+    }
 
     let hotspotEnabled = false;
     let hotspotView = 'road';        // 'road' (道路グラデーション) | 'spot' (実測スポット)
@@ -2282,13 +2316,14 @@
       const mobileModeTitle = document.getElementById('mobileModeTitle');
       const mobileModeSub = document.getElementById('mobileModeSub');
       const pointsOn = document.getElementById('togglePoints').checked;
+      const railEraActive = railwaysEnabled && railwayEraMode === 'sync';
       if (hotspotEnabled) {
         bar.classList.add('rate-inactive');
         const modeTxt = isHotspotRoadMode() ? '道路グラデーション' : '実測スポット';
         hint.textContent = `エリア騰落差マップ（${modeTxt}）表示中 — 年代選択で通常路線価へ切替`;
         if (mobileModeTitle) mobileModeTitle.textContent = '騰落差マップ中';
         if (mobileModeSub) mobileModeSub.textContent = '年代で路線価へ';
-      } else if (!roadsEnabled && !pointsOn) {
+      } else if (!roadsEnabled && !pointsOn && !railEraActive) {
         bar.classList.add('rate-inactive');
         hint.textContent = '路線価ラインOFF中 — 年代選択で路線価を再表示';
         if (mobileModeTitle) mobileModeTitle.textContent = '路線価OFF';
@@ -2301,9 +2336,13 @@
         if (mobileModeSub) mobileModeSub.textContent = '年代で地価へ';
       } else {
         bar.classList.remove('rate-inactive');
-        hint.textContent = tl.year === 2026
-          ? 'スライダー・再生で1991年からの35年変遷を表示'
-          : `${tl.year}年時点を表示中（2026年との比較は「騰落率マップ」へ）`;
+        if (!roadsEnabled && !pointsOn && railEraActive) {
+          hint.textContent = `${formatRailwayYearLabel(activeRailwayYear())}の鉄道路線を表示中（路線価OFF）`;
+        } else {
+          hint.textContent = tl.year === 2026
+            ? 'スライダー・再生で1991年からの35年変遷を表示'
+            : `${tl.year}年時点を表示中（2026年との比較は「騰落率マップ」へ）`;
+        }
         if (mobileModeTitle) mobileModeTitle.textContent = '';
         if (mobileModeSub) mobileModeSub.textContent = '';
       }
@@ -2487,8 +2526,8 @@
 
     function getHazardBeforeId(hd) {
       const fallback = hazardOrder === 'below'
-        ? getEarliestExistingLayer(['japan-overview', 'outperformers-overview', ...roadLayerIds, 'tokyo-line', 'railways-casing', 'outperformers-glow', 'japan-points'])
-        : getEarliestExistingLayer(['railways-casing', 'outperformers-glow', 'japan-points']);
+        ? getEarliestExistingLayer(['japan-overview', 'outperformers-overview', ...roadLayerIds, 'tokyo-line', 'railways-abandoned-casing', 'railways-casing', 'outperformers-glow', 'japan-points'])
+        : getEarliestExistingLayer(['railways-abandoned-casing', 'railways-casing', 'outperformers-glow', 'japan-points']);
       if (!hd) return fallback;
       // Keep canonical HAZARD_DEFS stacking order regardless of toggle sequence
       const idx = HAZARD_DEFS.findIndex((h) => h.id === hd.id);
@@ -2510,12 +2549,12 @@
 
     function getZoningBeforeId() {
       const belowHazards = hazardOrder === 'below' ? HAZARD_DEFS.map((h) => h.id) : [];
-      return getEarliestExistingLayer([...belowHazards, 'japan-overview', 'outperformers-overview', ...roadLayerIds, 'tokyo-line', 'railways-casing', 'outperformers-glow', 'japan-points']);
+      return getEarliestExistingLayer([...belowHazards, 'japan-overview', 'outperformers-overview', ...roadLayerIds, 'tokyo-line', 'railways-abandoned-casing', 'railways-casing', 'outperformers-glow', 'japan-points']);
     }
 
     function getBasemapBeforeId() {
       const belowHazards = hazardOrder === 'below' ? HAZARD_DEFS.map((h) => h.id) : [];
-      return getEarliestExistingLayer(['zoning-fill', 'zoning-outline', ...belowHazards, 'japan-overview', 'outperformers-overview', ...roadLayerIds, 'tokyo-line', 'railways-casing', 'outperformers-glow', 'japan-points']);
+      return getEarliestExistingLayer(['zoning-fill', 'zoning-outline', ...belowHazards, 'japan-overview', 'outperformers-overview', ...roadLayerIds, 'tokyo-line', 'railways-abandoned-casing', 'railways-casing', 'outperformers-glow', 'japan-points']);
     }
 
     function isOverviewZoom(z = map.getZoom()) {
@@ -2709,7 +2748,13 @@
     }
 
     function ensureRailwayLayers() {
-      if (map.getLayer('railways-casing') && map.getLayer('railways-line') && map.getLayer('railways-stations')) {
+      if (
+        map.getLayer('railways-abandoned-casing') &&
+        map.getLayer('railways-abandoned') &&
+        map.getLayer('railways-casing') &&
+        map.getLayer('railways-line') &&
+        map.getLayer('railways-stations')
+      ) {
         return true;
       }
       if (!styleReady) return false;
@@ -2724,9 +2769,43 @@
       }
       const beforeId = getRailwayBeforeId();
       const lineFilt = railwayLineFilterExpr();
+      const abFilt = railwayAbandonedFilterExpr();
       const stFilt = railwayStationFilterExpr();
       const stStroke = railwayStationStrokeExpr();
 
+      if (!map.getLayer('railways-abandoned-casing')) {
+        map.addLayer({
+          id: 'railways-abandoned-casing',
+          type: 'line',
+          source: 'japan_railways',
+          'source-layer': 'abandoned',
+          minzoom: 5,
+          filter: abFilt,
+          layout: { 'line-cap': 'butt', 'line-join': 'round', visibility: railwayShowAbandoned ? 'visible' : 'none' },
+          paint: {
+            'line-color': '#ffffff',
+            'line-opacity': 0.78,
+            'line-width': ['interpolate', ['linear'], ['zoom'], 5, 2.0, 9, 3.0, 13, 4.2, 16, 5.4]
+          }
+        }, beforeId);
+      }
+      if (!map.getLayer('railways-abandoned')) {
+        map.addLayer({
+          id: 'railways-abandoned',
+          type: 'line',
+          source: 'japan_railways',
+          'source-layer': 'abandoned',
+          minzoom: 5,
+          filter: abFilt,
+          layout: { 'line-cap': 'butt', 'line-join': 'round', visibility: railwayShowAbandoned ? 'visible' : 'none' },
+          paint: {
+            'line-color': '#64748b',
+            'line-opacity': 0.88,
+            'line-dasharray': [2.2, 1.8],
+            'line-width': ['interpolate', ['linear'], ['zoom'], 5, 1.1, 9, 1.9, 13, 2.7, 16, 3.6]
+          }
+        }, beforeId);
+      }
       if (!map.getLayer('railways-casing')) {
         const casingDef = {
           id: 'railways-casing',
@@ -2819,7 +2898,7 @@
       if (map.getLayer('outperformers-overview')) return true;
       if (!ensureHotspotSource()) return false;
       const op = Number(document.getElementById('opacitySlider').value) / 100;
-      const beforeId = getEarliestExistingLayer([...roadLayerIds, 'tokyo-line', 'railways-casing', 'outperformers-glow', 'japan-points']);
+      const beforeId = getEarliestExistingLayer([...roadLayerIds, 'tokyo-line', 'railways-abandoned-casing', 'railways-casing', 'outperformers-glow', 'japan-points']);
       map.addLayer({
         id: 'outperformers-overview',
         type: 'circle',
@@ -3019,6 +3098,7 @@
       syncRoadVisibility();
       applyFilter();
       renderLegend();
+      if (railwaysEnabled) syncRailwayFilterAndUI();
     }
 
     // ---- Historical Series Parsing & Interactive SVG Chart ----
@@ -3298,6 +3378,9 @@
         if (map.getLayer('railways-line') && map.getLayoutProperty('railways-line', 'visibility') !== 'none') {
           out.push('railways-line');
         }
+        if (railwayShowAbandoned && map.getLayer('railways-abandoned') && map.getLayoutProperty('railways-abandoned', 'visibility') !== 'none') {
+          out.push('railways-abandoned');
+        }
       }
       if (areNormalRoadsVisible()) {
         if (map.getLayer('tokyo-line') && map.getLayoutProperty('tokyo-line', 'visibility') !== 'none') {
@@ -3511,6 +3594,7 @@
       popup._isPricePopup = opts.isPricePopup !== false;
       popup._isHotspotPopup = Boolean(opts.isHotspotPopup);
       popup._railwayPopupKind = opts.railwayPopupKind || null;
+      popup._railwayYear = opts.railwayYear ?? null;
       if (isHtml) popup.setHTML(content);
       else popup.setDOMContent(content);
       popup.on('close', () => {
@@ -3535,7 +3619,7 @@
       const feats = map.queryRenderedFeatures(e.point, { layers: queryLayers });
       if (feats.length === 0) return;
 
-      let ptFeat = null, hsFeat = null, hsOvFeat = null, stFeat = null, railFeat = null, ovFeat = null, tokyoFeat = null, jpFeat = null, zFeat = null;
+      let ptFeat = null, hsFeat = null, hsOvFeat = null, stFeat = null, railFeat = null, abRailFeat = null, ovFeat = null, tokyoFeat = null, jpFeat = null, zFeat = null;
       for (const f of feats) {
         const lid = f.layer.id;
         if (lid === 'japan-points') { if (!ptFeat) ptFeat = f; }
@@ -3543,15 +3627,16 @@
         else if (lid === 'outperformers-overview') { if (!hsOvFeat) hsOvFeat = f; }
         else if (lid === 'railways-stations') { if (!stFeat) stFeat = f; }
         else if (lid === 'railways-line') { if (!railFeat) railFeat = f; }
+        else if (lid === 'railways-abandoned') { if (!abRailFeat) abRailFeat = f; }
         else if (lid === 'japan-overview') { if (!ovFeat) ovFeat = f; }
         else if (lid === 'tokyo-line') { if (!tokyoFeat) tokyoFeat = f; }
         else if (lid === 'zoning-fill') { if (!zFeat) zFeat = f; }
         else if (!jpFeat) { jpFeat = f; }
       }
 
-      // Priority: explicit official pin -> hotspot spot -> railway station -> railway line -> Tokyo official -> nationwide road -> overview dot -> zoning
-      const pointHit = ptFeat || (!hsFeat && !stFeat && !railFeat && !tokyoFeat && !jpFeat ? ovFeat : null);
-      const hsHit = hsFeat || (!stFeat && !railFeat && !tokyoFeat && !jpFeat ? hsOvFeat : null);
+      // Priority: explicit official pin -> hotspot spot -> railway station -> railway line -> abandoned track -> Tokyo official -> nationwide road -> overview dot -> zoning
+      const pointHit = ptFeat || (!hsFeat && !stFeat && !railFeat && !abRailFeat && !tokyoFeat && !jpFeat ? ovFeat : null);
+      const hsHit = hsFeat || (!stFeat && !railFeat && !abRailFeat && !tokyoFeat && !jpFeat ? hsOvFeat : null);
       const tl = activeTimeline();
       if (pointHit) {
         const pr = pointHit.properties;
@@ -3660,6 +3745,8 @@
 
       if (stFeat) {
         const pr = stFeat.properties;
+        const yr = activeRailwayYear();
+        const yrLabel = formatRailwayYearLabel(yr);
         const catNum = railwayCategory !== 'all' ? Number(railwayCategory) : Number(pr.c || 4);
         const info = RAILWAY_META[catNum] || RAILWAY_META[4];
         const stColor = railwayCategoryColor(catNum);
@@ -3667,8 +3754,13 @@
         const stationName = escapeHtml(pr.s || '駅');
         const linesTxt = escapeHtml(pr.l || '-');
         const opsTxt = escapeHtml(pr.o || '-');
+        const histParts = [];
+        if (pr.op) histParts.push(`開業：${Number(pr.op)}年`);
+        if (pr.ab) histParts.push(`廃止：${Number(pr.ab)}年`);
+        else if (pr.rn && pr.ry) histParts.push(`${Number(pr.ry)}年「${escapeHtml(pr.rn)}」へ改称`);
+        const histHtml = histParts.length ? `<div style="margin-top:3px;"><strong>歴史：</strong>${histParts.join(' ／ ')}</div>` : '';
         openMapPopup(e.lngLat, `
-          <div><span class="popup-badge">鉄道駅</span><span class="popup-badge">${escapeHtml(info.short)}</span><span class="popup-badge era">${nLines}路線</span></div>
+          <div><span class="popup-badge">鉄道駅</span><span class="popup-badge">${escapeHtml(info.short)}</span><span class="popup-badge era">${yrLabel}・${nLines}路線</span></div>
           <div style="font-size:16px;font-weight:800;color:#111;margin-top:6px;display:flex;align-items:center;gap:7px;">
             <span data-rail-swatch="station" data-rail-cat="${catNum}" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid ${stColor};flex-shrink:0;"></span>
             <span>${stationName}駅</span>
@@ -3676,29 +3768,65 @@
           <div style="margin-top:6px;font-size:12px;color:#1f2937;line-height:1.45;">
             <div><strong>乗り入れ路線：</strong>${linesTxt}</div>
             <div style="margin-top:3px;"><strong>運営事業者：</strong>${opsTxt}</div>
+            ${histHtml}
           </div>
-          <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道データ 2025年度（N02-25）」</div>
-        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, railwayPopupKind: 'station' });
+          <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道時系列データ 2025年度（N05-25）」（非商用利用限定・2025年末時点収録）</div>
+        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, railwayPopupKind: 'station', railwayYear: yr });
         return;
       }
 
       if (railFeat) {
         const pr = railFeat.properties;
+        const yr = activeRailwayYear();
+        const yrLabel = formatRailwayYearLabel(yr);
         const catNum = Number(pr.c) || 4;
         const info = RAILWAY_META[catNum] || RAILWAY_META[4];
         const lineColor = railwayCategoryColor(catNum);
         const lineName = escapeHtml(pr.l || '鉄道路線');
         const opName = escapeHtml(pr.o || '-');
         const kindTxt = escapeHtml(pr.k || '鉄道');
+        const openTxt = pr.op ? `${Number(pr.op)}年` : '不明';
+        let statusTxt = '運行中（2025年末時点）';
+        if (pr.ab) statusTxt = `${Number(pr.ab)}年 廃止`;
+        else if (pr.pa) statusTxt = `${Number(pr.pa)}年 一部区間廃止`;
+        else if (pr.ey && Number(pr.ey) < 9999) statusTxt = `${Number(pr.sy)}〜${Number(pr.ey)}年時点（のちに延伸・事業者変更等）`;
         openMapPopup(e.lngLat, `
-          <div><span class="popup-badge">鉄道路線</span><span class="popup-badge">${escapeHtml(info.short)}</span><span class="popup-badge era">${kindTxt}</span></div>
+          <div><span class="popup-badge">鉄道路線</span><span class="popup-badge">${escapeHtml(info.short)}</span><span class="popup-badge era">${yrLabel}</span></div>
           <div style="font-size:15px;font-weight:800;color:#111;margin-top:6px;display:flex;align-items:center;gap:8px;">
             <span data-rail-swatch="line" data-rail-cat="${catNum}" style="display:inline-block;width:18px;height:6px;border-radius:999px;background:${lineColor};box-shadow:0 0 0 1px rgba(15,23,42,0.2);flex-shrink:0;"></span>
             <span>${lineName}</span>
           </div>
-          <div style="margin-top:6px;font-size:12.5px;color:#1f2937;">運営事業者：<strong>${opName}</strong></div>
-          <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道データ 2025年度（N02-25）」</div>
-        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, railwayPopupKind: 'line' });
+          <div style="margin-top:6px;font-size:12px;color:#1f2937;line-height:1.45;">
+            <div><strong>運営事業者：</strong>${opName}（${kindTxt}）</div>
+            <div style="margin-top:3px;"><strong>供用開始：</strong>${openTxt} ／ <strong>変遷：</strong>${statusTxt}</div>
+          </div>
+          <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道時系列データ 2025年度（N05-25）」（非商用利用限定・2025年末時点収録）</div>
+        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, railwayPopupKind: 'line', railwayYear: yr });
+        return;
+      }
+
+      if (abRailFeat) {
+        const pr = abRailFeat.properties;
+        const yr = activeRailwayYear();
+        const catNum = Number(pr.c) || 4;
+        const info = RAILWAY_META[catNum] || RAILWAY_META[4];
+        const lineName = escapeHtml(pr.l || '廃止路線');
+        const opName = escapeHtml(pr.o || '-');
+        const kindTxt = escapeHtml(pr.k || '鉄道');
+        const abYr = Number(pr.ab);
+        const openTxt = pr.op ? `${Number(pr.op)}年` : '不明';
+        openMapPopup(e.lngLat, `
+          <div><span class="popup-badge" style="background:#f1f5f9;color:#475569;">廃線跡</span><span class="popup-badge">${escapeHtml(info.short)}</span><span class="popup-badge era">${abYr}年廃止</span></div>
+          <div style="font-size:15px;font-weight:800;color:#334155;margin-top:6px;display:flex;align-items:center;gap:8px;">
+            <span style="display:inline-block;width:18px;height:0;border-top:3px dashed #64748b;flex-shrink:0;"></span>
+            <span>${lineName}</span>
+          </div>
+          <div style="margin-top:6px;font-size:12px;color:#1f2937;line-height:1.45;">
+            <div><strong>廃止当時の事業者：</strong>${opName}（${kindTxt}）</div>
+            <div style="margin-top:3px;"><strong>供用開始：</strong>${openTxt} ／ <strong>廃止：</strong>${abYr}年</div>
+          </div>
+          <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道時系列データ 2025年度（N05-25）」（非商用利用限定・1991年以降の廃止区間）</div>
+        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, railwayPopupKind: 'abandoned', railwayYear: yr });
         return;
       }
 
@@ -3961,7 +4089,7 @@
         hotspotEnabled = false;
         roadsEnabled = true;
         syncHotspotLayers();
-      } else if (!roadsEnabled && !document.getElementById('togglePoints').checked) {
+      } else if (!roadsEnabled && !document.getElementById('togglePoints').checked && !(railwaysEnabled && railwayEraMode === 'sync')) {
         roadsEnabled = true;
         syncRoadVisibility();
       }
@@ -4293,8 +4421,9 @@
       }
       sec.classList.add('visible');
       syncLegendCardVisibility();
+      const yr = activeRailwayYear();
       if (title) {
-        title.textContent = `鉄道路線凡例（2025年・国交省${railwayMonoLine ? '・モノクロ' : ''}）`;
+        title.textContent = `鉄道路線凡例（${formatRailwayYearLabel(yr)}・N05${railwayMonoLine ? '・モノクロ' : ''}）`;
       }
       grid.innerHTML = '';
       for (let code = 1; code <= 4; code++) {
@@ -4317,16 +4446,46 @@
         div.innerHTML = `<span class="railway-swatch-station" style="border-color:${stColor}"></span><span>${stLabel}</span>`;
         grid.appendChild(div);
       }
+      if (railwayShowAbandoned) {
+        const abLbl = `廃線跡（1991〜${formatRailwayYearShort(yr)}廃止）`;
+        const div = document.createElement('div');
+        div.className = 'legend-item';
+        div.innerHTML = `<span class="railway-swatch-abandoned"></span><span>${abLbl}</span>`;
+        grid.appendChild(div);
+      }
     }
 
     function railwayLineFilterExpr() {
-      if (railwayCategory === 'all') return null;
-      return ['==', ['to-number', ['get', 'c'], 0], Number(railwayCategory)];
+      const yr = activeRailwayYear();
+      const conds = [
+        ['<=', ['to-number', ['get', 'sy'], 1950], yr],
+        ['>=', ['to-number', ['get', 'ey'], 9999], yr]
+      ];
+      if (railwayCategory !== 'all') {
+        conds.push(['==', ['to-number', ['get', 'c'], 0], Number(railwayCategory)]);
+      }
+      return ['all', ...conds];
+    }
+
+    function railwayAbandonedFilterExpr() {
+      const yr = activeRailwayYear();
+      const conds = [['<=', ['to-number', ['get', 'ab'], 9999], yr]];
+      if (railwayCategory !== 'all') {
+        conds.push(['==', ['to-number', ['get', 'c'], 0], Number(railwayCategory)]);
+      }
+      return conds.length === 1 ? conds[0] : ['all', ...conds];
     }
 
     function railwayStationFilterExpr() {
-      if (railwayCategory === 'all') return null;
-      return ['==', ['to-number', ['get', `c${railwayCategory}`], 0], 1];
+      const yr = activeRailwayYear();
+      const conds = [
+        ['<=', ['to-number', ['get', 'sy'], 1950], yr],
+        ['>=', ['to-number', ['get', 'ey'], 9999], yr]
+      ];
+      if (railwayCategory !== 'all') {
+        conds.push(['==', ['to-number', ['get', `c${railwayCategory}`], 0], 1]);
+      }
+      return ['all', ...conds];
     }
 
     function railwayStationStrokeExpr() {
@@ -4334,15 +4493,23 @@
       return railwayCategoryColor(Number(railwayCategory));
     }
 
-    function syncRailwayLayers() {
-      if (railwaysEnabled) ensureRailwayLayers();
+    function syncRailwayFilterAndUI() {
       const vis = railwaysEnabled ? 'visible' : 'none';
+      const abVis = (railwaysEnabled && railwayShowAbandoned) ? 'visible' : 'none';
       const stVis = (railwaysEnabled && railwayStationsEnabled) ? 'visible' : 'none';
       const lineFilt = railwayLineFilterExpr();
+      const abFilt = railwayAbandonedFilterExpr();
       const stFilt = railwayStationFilterExpr();
       const lineColor = railwayActiveColorExpr();
       const stStroke = railwayStationStrokeExpr();
+      const yr = activeRailwayYear();
 
+      ['railways-abandoned-casing', 'railways-abandoned'].forEach((id) => {
+        if (map.getLayer(id)) {
+          map.setLayoutProperty(id, 'visibility', abVis);
+          map.setFilter(id, abFilt);
+        }
+      });
       ['railways-casing', 'railways-line'].forEach((id) => {
         if (map.getLayer(id)) {
           map.setLayoutProperty(id, 'visibility', vis);
@@ -4359,7 +4526,14 @@
       }
 
       if (activeMapPopup && activeMapPopup._railwayPopupKind) {
-        if (!railwaysEnabled || (activeMapPopup._railwayPopupKind === 'station' && !railwayStationsEnabled)) {
+        const kind = activeMapPopup._railwayPopupKind;
+        const yearChanged = activeMapPopup._railwayYear !== yr;
+        if (
+          !railwaysEnabled ||
+          yearChanged ||
+          (kind === 'station' && !railwayStationsEnabled) ||
+          (kind === 'abandoned' && !railwayShowAbandoned)
+        ) {
           closeActiveMapPopup();
         } else {
           const sw = activeMapPopup.getElement()?.querySelector('[data-rail-swatch]');
@@ -4375,10 +4549,19 @@
       btn.textContent = railwaysEnabled ? 'ON' : 'OFF';
       btn.classList.toggle('active', railwaysEnabled);
       const badge = document.getElementById('railwayBadge');
-      if (badge) badge.textContent = railwayMonoLine ? '全国・モノクロ' : '全国・種別色分け';
+      if (badge) {
+        badge.textContent = railwaysEnabled
+          ? `${formatRailwayYearShort(yr)}・${railwayMonoLine ? 'モノクロ' : '種別色'}`
+          : (railwayMonoLine ? '全国・モノクロ' : '全国・年代連動');
+      }
       document.getElementById('railwayControls').classList.toggle('visible', railwaysEnabled);
-      applyMapStyle();
       renderRailwayLegend();
+    }
+
+    function syncRailwayLayers() {
+      if (railwaysEnabled) ensureRailwayLayers();
+      syncRailwayFilterAndUI();
+      applyMapStyle();
     }
 
     document.getElementById('railwayToggleBtn').addEventListener('click', () => {
@@ -4391,7 +4574,7 @@
         railwayCategory = btn.dataset.rcat;
         document.querySelectorAll('#railwayCatSeg button').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        syncRailwayLayers();
+        syncRailwayFilterAndUI();
       });
     });
 
@@ -4403,13 +4586,31 @@
           b.classList.toggle('active', active);
           b.setAttribute('aria-pressed', String(active));
         });
-        syncRailwayLayers();
+        syncRailwayFilterAndUI();
+      });
+    });
+
+    document.querySelectorAll('#railwayEraSeg button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        railwayEraMode = btn.dataset.rera;
+        document.querySelectorAll('#railwayEraSeg button').forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        syncRailwayFilterAndUI();
+        updateTimelineUI();
       });
     });
 
     document.getElementById('railwayStationsCheck').addEventListener('change', (e) => {
       railwayStationsEnabled = e.target.checked;
-      syncRailwayLayers();
+      syncRailwayFilterAndUI();
+    });
+
+    document.getElementById('railwayAbandonedCheck').addEventListener('change', (e) => {
+      railwayShowAbandoned = e.target.checked;
+      syncRailwayFilterAndUI();
     });
 
     document.getElementById('railwayMonoCheck').addEventListener('change', (e) => {

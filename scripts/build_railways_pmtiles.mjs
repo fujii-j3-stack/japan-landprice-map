@@ -8,6 +8,7 @@ const DATA_ROOT =
   process.env.DATA_ROOT ||
   'C:\\Users\\jun\\.gemini\\antigravity\\scratch\\japan-landprice-map\\data';
 const RAILWAYS_FILE = path.join(DATA_ROOT, 'processed', 'japan_railways.geojson');
+const ABANDONED_FILE = path.join(DATA_ROOT, 'processed', 'japan_railways_abandoned.geojson');
 const STATIONS_FILE = path.join(DATA_ROOT, 'processed', 'japan_stations.geojson');
 const TMP_RAIL = path.join(DATA_ROOT, 'tmp_tiles_railways');
 
@@ -23,15 +24,14 @@ function lat2tile(lat, z) {
   return Math.floor(((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * (1 << z));
 }
 
-console.log('=== Building nationwide railway & station vector tiles (z=5..13) ===');
+console.log('=== Building nationwide historical railway, abandoned track & station vector tiles (z=5..13) ===');
 if (fs.existsSync(TMP_RAIL)) fs.rmSync(TMP_RAIL, { recursive: true, force: true });
 fs.mkdirSync(TMP_RAIL, { recursive: true });
 
 const railwaysGj = JSON.parse(fs.readFileSync(RAILWAYS_FILE, 'utf8'));
+const abandonedGj = JSON.parse(fs.readFileSync(ABANDONED_FILE, 'utf8'));
 const stationsGj = JSON.parse(fs.readFileSync(STATIONS_FILE, 'utf8'));
 
-// All railways are lightweight (~21.9k segments), so include all categories from z5..z13
-// so users can filter any category (e.g. Private or Subway) even at regional zoom levels.
 const vtOpts = {
   maxZoom: MAX_Z,
   indexMaxZoom: 10,
@@ -42,6 +42,7 @@ const vtOpts = {
 };
 
 const railIdx = geojsonvt(railwaysGj, vtOpts);
+const abandonedIdx = geojsonvt(abandonedGj, vtOpts);
 const stationIdx = geojsonvt(stationsGj, { ...vtOpts, tolerance: 2 });
 
 let tileCount = 0;
@@ -58,9 +59,11 @@ for (let z = MIN_Z; z <= MAX_Z; z++) {
   for (let x = xMin; x <= xMax; x++) {
     for (let y = yMin; y <= yMax; y++) {
       const rTile = railIdx.getTile(z, x, y);
+      const aTile = abandonedIdx.getTile(z, x, y);
       const sTile = z >= 8 ? stationIdx.getTile(z, x, y) : null;
       const layers = {};
       if (rTile && rTile.features && rTile.features.length > 0) layers.railways = rTile;
+      if (aTile && aTile.features && aTile.features.length > 0) layers.abandoned = aTile;
       if (sTile && sTile.features && sTile.features.length > 0) layers.stations = sTile;
       if (Object.keys(layers).length === 0) continue;
 
@@ -77,5 +80,5 @@ for (let z = MIN_Z; z <= MAX_Z; z++) {
 }
 
 console.log(
-  `Railway tiles done in ${((Date.now() - t0) / 1000).toFixed(1)}s: ${tileCount.toLocaleString()} tiles (${(totalBytes / 1024 / 1024).toFixed(2)} MB gzipped)`
+  `Historical railway tiles done in ${((Date.now() - t0) / 1000).toFixed(1)}s: ${tileCount.toLocaleString()} tiles (${(totalBytes / 1024 / 1024).toFixed(2)} MB gzipped)`
 );

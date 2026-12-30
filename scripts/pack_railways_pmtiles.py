@@ -1,8 +1,11 @@
 import os
 import shutil
 import time
+from collections import Counter
 from pmtiles.tile import Compression, TileType, zxy_to_tileid
 from pmtiles.writer import Writer
+
+EXPECTED_ZOOMS = set(range(5, 14))
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_ROOT = os.environ.get(
@@ -19,7 +22,7 @@ if not os.path.isdir(TMP_RAIL):
 
 t0 = time.time()
 entries = []
-zooms_seen = set()
+zoom_counts = Counter()
 for z_str in os.listdir(TMP_RAIL):
     z_path = os.path.join(TMP_RAIL, z_str)
     if not os.path.isdir(z_path) or not z_str.isdigit():
@@ -35,17 +38,23 @@ for z_str in os.listdir(TMP_RAIL):
                 continue
             y = int(fn[:-7])
             entries.append((zxy_to_tileid(z, x, y), os.path.join(x_path, fn)))
-            zooms_seen.add(z)
+            zoom_counts[z] += 1
 
 if not entries:
     raise RuntimeError(f"No .pbf.gz tiles found in {TMP_RAIL}; aborting without touching {OUT_FILE}.")
+zooms_seen = set(zoom_counts.keys())
+missing_zooms = sorted(EXPECTED_ZOOMS - zooms_seen)
+extra_zooms = sorted(zooms_seen - EXPECTED_ZOOMS)
+if missing_zooms or extra_zooms:
+    raise RuntimeError(
+        f"Invalid zoom coverage (missing={missing_zooms}, extra={extra_zooms}, seen={sorted(zooms_seen)}, expected=5..13); aborting."
+    )
 min_z, max_z = min(zooms_seen), max(zooms_seen)
-if min_z > 5 or max_z < 13:
-    raise RuntimeError(f"Incomplete zoom coverage ({min_z}..{max_z}, expected 5..13); aborting.")
+zoom_summary = ", ".join(f"z{z}:{zoom_counts[z]}" for z in sorted(zooms_seen))
 
 entries.sort(key=lambda e: e[0])
 tmp_out = OUT_FILE + ".tmp"
-print(f"Packing {len(entries):,} railway tiles (z{min_z}..z{max_z}) -> {OUT_FILE}...", flush=True)
+print(f"Packing {len(entries):,} railway tiles ({zoom_summary}) -> {OUT_FILE}...", flush=True)
 
 try:
     with open(tmp_out, "wb") as f:
@@ -69,11 +78,12 @@ try:
             },
             {
                 "name": "railways",
-                "description": "2025 Nationwide Railways and Stations (MLIT N02-25)",
+                "description": "1991-2025 Nationwide Historical Railways, Abandoned Tracks, and Stations (MLIT N05-25, Non-Commercial)",
                 "format": "pbf",
                 "type": "overlay",
                 "vector_layers": [
                     {"id": "railways", "minzoom": min_z, "maxzoom": max_z},
+                    {"id": "abandoned", "minzoom": min_z, "maxzoom": max_z},
                     {"id": "stations", "minzoom": 8, "maxzoom": max_z},
                 ],
             },
