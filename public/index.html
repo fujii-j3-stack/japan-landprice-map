@@ -1657,7 +1657,7 @@
 
       <div class="hotspot-card">
         <div class="hotspot-head">
-          <div class="hotspot-title">成長・出遅れエリア <span class="hotspot-badge">市区町村平均比</span></div>
+          <div class="hotspot-title">エリア騰落差マップ <span class="hotspot-badge">市区町村平均比</span></div>
           <button class="hotspot-toggle-btn" id="hotspotToggleBtn">OFF</button>
         </div>
         <div class="hotspot-controls" id="hotspotControls">
@@ -2056,7 +2056,7 @@
     }
 
     const HOTSPOT_UP_LEGEND = [
-      { color: '#9333ea', label: '+80pt 以上（超突出）' },
+      { color: '#9333ea', label: '+80pt 以上（大幅上振れ）' },
       { color: '#db2777', label: '+50 〜 +80pt' },
       { color: '#f43f5e', label: '+30 〜 +50pt' },
       { color: '#fb923c', label: '+15 〜 +30pt' },
@@ -2069,7 +2069,7 @@
       { color: '#67e8f9', label: '−15 〜 0pt未満' },
       { color: '#38bdf8', label: '−30 〜 −15pt' },
       { color: '#2563eb', label: '−50 〜 −30pt' },
-      { color: '#1e3a8a', label: '−50pt 以下（大出遅れ）' }
+      { color: '#1e3a8a', label: '−50pt 以下（大幅下振れ）' }
     ];
 
     function hotspotDiffColor(diff) {
@@ -2258,8 +2258,8 @@
       if (hotspotEnabled) {
         bar.classList.add('rate-inactive');
         const modeTxt = isHotspotRoadMode() ? '道路グラデーション' : '実測スポット';
-        hint.textContent = `成長・出遅れ（${modeTxt}）表示中 — 年代選択で通常路線価へ切替`;
-        if (mobileModeTitle) mobileModeTitle.textContent = '成長・出遅れ中';
+        hint.textContent = `エリア騰落差マップ（${modeTxt}）表示中 — 年代選択で通常路線価へ切替`;
+        if (mobileModeTitle) mobileModeTitle.textContent = '騰落差マップ中';
         if (mobileModeSub) mobileModeSub.textContent = '年代で路線価へ';
       } else if (!roadsEnabled && !pointsOn) {
         bar.classList.add('rate-inactive');
@@ -2898,7 +2898,7 @@
       if (hotspotEnabled) {
         btn.textContent = (isHotspotSpotMode() && hotspotShowMonoRoads) ? 'モノクロ' : '自動OFF';
         btn.classList.remove('active');
-        btn.title = 'クリックで「成長・出遅れ」を終了し通常路線価へ復帰';
+        btn.title = 'クリックで「エリア騰落差マップ」を終了し通常路線価へ復帰';
       } else {
         btn.textContent = roadsEnabled ? 'ON' : 'OFF';
         btn.classList.toggle('active', roadsEnabled);
@@ -2920,7 +2920,7 @@
       }
       const noteEl = document.getElementById('tokyoNote');
       if (hotspotEnabled) {
-        noteEl.textContent = '※「成長・出遅れ」表示中のため通常路線価は自動非表示';
+        noteEl.textContent = '※「エリア騰落差マップ」表示中のため通常路線価は自動非表示';
         noteEl.style.color = '#9d174d';
       } else if (!roadsEnabled) {
         noteEl.textContent = '※路線価ラインOFF中（ONにすると自動復帰）';
