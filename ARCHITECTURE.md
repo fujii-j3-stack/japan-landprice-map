@@ -1,51 +1,57 @@
 # 技術解説・データ収集と描写の仕組み（ARCHITECTURE）
 
-本ドキュメントでは、「日本全国 地価・路線価マップ（1983〜2026年 変遷対応）」において、**どのような技術を採用し、どのようにデータを収集・加工し、ブラウザ上で高速に描写しているか**を解説します。
+本ドキュメントでは、「日本全国 地価・路線価マップ（1983〜2026年 変遷対応）」において、**どのような技術を採用し、どのようにデータを収集・加工し、ブラウザ上で描画しているか**を解説します。
 
 ---
 
 ## 1. システム全体像
 
-バックエンドの地図タイルサーバやデータベースを一切持たず、**事前に生成したベクトルタイル（PMTiles）を GitHub Pages に静的配置し、ブラウザが HTTP Range リクエストで必要部分だけを読み込んで WebGL 描写する**「完全サーバレス構成」を採用しています。
+バックエンドの地図タイルサーバやデータベースを持たず、**事前に生成したベクトルタイル（PMTiles 全12アーカイブ・合計 553.50 MiB）を GitHub Pages に静的配置し、ブラウザが HTTP Range リクエストで表示領域のタイルだけを取得して WebGL 描画する**完全サーバレス構成です。
 
 ```mermaid
 flowchart TD
     subgraph Sources["1. オープンデータ収集"]
-        MLIT["国土交通省 国土数値情報<br/>L01-26 地価公示 / L02-26 地価調査<br/>（全国 47,021地点・1983〜2026年）"]
+        MLIT["国土交通省 国土数値情報<br/>L01-26 地価公示 / L02-26 地価調査<br/>（林地除外後 46,606地点・1983〜2026年）"]
         OSM["OpenStreetMap (Geofabrik)<br/>japan-latest.osm.pbf<br/>（全国道路ネットワーク）"]
-        TOKYO["東京都主税局<br/>令和6基準年度 固定資産税路線価<br/>（東京23区公式データ）"]
+        A55["国土交通省 国土数値情報 A55-24<br/>都市計画 用途地域13種（47都道府県・1,214自治体）"]
+        N05["国土交通省 国土数値情報 N05-25<br/>鉄道時系列データ（1991〜2025年末・非商用限定）"]
+        TOKYO["東京都主税局（CC BY 4.0）<br/>令和6基準年度 固定資産税路線価<br/>（東京23区・同梱PMTiles）"]
     end
 
     subgraph Pipeline["2. 前処理・空間補間・タイル生成（Python / Node.js）"]
-        PTS["build_japan_points.py<br/>44年時系列抽出＆GeoJSON化"]
-        ROADS["extract_japan_roads.py<br/>455万路線抽出＋対数IDW補間＋過去推移比補間<br/>（z8 地理チャンク 77分割）"]
-        MVT["build_pmtiles.mjs<br/>geojson-vt → vt-pbf → gzip<br/>（MVTベクトルタイル生成）"]
-        PACK["pack_pmtiles.py & split_for_github.py<br/>PMTiles化＆地域別5分割（各75MB未満・bounds自動同期）"]
+        PTS["build_japan_points.py<br/>44年時系列抽出・林地除外・公式用途統一"]
+        OUTP["build_japan_outperformers.py<br/>市区町村平均比＆順位算出（43,660地点）"]
+        ROADS["extract_japan_roads.py ＋ enrich_roads_outperformers.py<br/>約453万路線抽出＋対数IDW＋過去比＋騰落差付与<br/>（z8 地理チャンク 77分割）"]
+        ZON["build_japan_zoning.py<br/>用途地域抽出・横須賀市単位補正（59チャンク）"]
+        RAIL["build_japan_railways.py<br/>路線スナップショット・廃線・再開業・原子駅スライス"]
+        MVT["build_*_pmtiles.mjs → pack_*_pmtiles.py → split_for_github.py<br/>MVT化・層別/ズーム検証・道路7分割（100MB制限＆bounds同期）"]
     end
 
     subgraph Hosting["3. 配信（静的ホスティング）"]
-        GHP["GitHub Pages / server.mjs<br/>index.html + PMTiles群（計 約423MB）"]
-        GSI["国土地理院<br/>背景タイル & 住所検索API"]
+        GHP["GitHub Pages / server.mjs<br/>public/（計 553.72 MiB < 1 GB）"]
+        EXT["国土地理院（背景・検索API）<br/>国交省ハザードマップポータル（XYZタイル）"]
     end
 
     subgraph Browser["4. クライアント描写（MapLibre GL JS）"]
-        PM["pmtiles.js<br/>HTTP Range 部分取得"]
-        GL["MapLibre GL JS (WebGL)<br/>GPU Style Expressions による<br/>年代・騰落率・フィルタ即時切替"]
-        SVG["インラインSVGチャート<br/>最大44年の価格推移グラフ"]
+        PM["pmtiles.js<br/>HTTP Range 部分取得＋bounds絞り込み"]
+        GL["MapLibre GL JS (WebGL)<br/>遅延読み込み＆GPU Style Expressions"]
+        SVG["インラインSVGチャート<br/>最大44年推移（欠損破線・タッチ/キーボード対応）"]
     end
 
     MLIT --> PTS
-    PTS --> MVT
+    MLIT --> OUTP
     PTS --> ROADS
     OSM --> ROADS
+    OUTP --> ROADS
+    PTS --> MVT
+    OUTP --> MVT
     ROADS --> MVT
-    MVT --> PACK
-    PACK --> GHP
+    A55 --> ZON --> MVT
+    N05 --> RAIL --> MVT
+    MVT --> GHP
     TOKYO --> GHP
-    GHP --> PM
-    PM --> GL
-    GSI --> GL
-    GL --> SVG
+    GHP --> PM --> GL --> SVG
+    EXT --> GL
 ```
 
 ---
@@ -54,150 +60,157 @@ flowchart TD
 
 | 分類 | 技術・ライブラリ | 主な役割と選定理由 |
 |---|---|---|
-| **地図描写** | **MapLibre GL JS** (`v4.7.1`) | WebGL ベースのオープンソース地図エンジン。全国455万路線規模のベクターデータを60fpsで滑らかに描画でき、GPU側で色分け・騰落率計算・フィルタを即座に切り替えられるため採用。 |
-| **タイル配信形式** | **PMTiles** (`v3.2.1`) ＋ **MVT** (Mapbox Vector Tiles, gzip) | 数万個のタイルファイルを1つのアーカイブに格納し、HTTP `Range` リクエストだけで表示範囲のタイルだけを取得できる形式。タイルサーバ不要で GitHub Pages 上でそのまま運用可能。 |
-| **フロントエンド** | **Vanilla HTML / CSS / JavaScript**（単一ファイル [`public/index.html`](public/index.html)）＋ **インラインSVG** | フレームワークやバンドラを排し、保守性と読み込み速度を優先。ポップアップ内の推移グラフも外部チャートライブラリを使わず軽量SVGで直接描画。 |
-| **データ収集・補間** | **Python 3** ＋ `osmium` ＋ `pmtiles` | 巨大な OSM PBF（約2GB）の高速ストリーミング解析に `pyosmium`、PMTiles の生成・分割に公式 `pmtiles` パッケージを使用。 |
-| **ベクトルタイル化** | **Node.js** ＋ `geojson-vt` ＋ `vt-pbf` ＋ `zlib` | GeoJSON を高速にズームレベル別の MVT バイナリ（Protocol Buffers）へ変換・gzip 圧縮するため採用。 |
-| **背景地図・ハザード・検索** | **国土地理院タイル** / **国土交通省 ハザードマップポータルサイト** / **住所検索API** | 淡色・標準・白地図・航空写真の4種背景タイル、公式ハザードマップ（洪水・内水・高潮・津波・土砂災害）のXYZラスタタイル、駅名・地名ジオコーディングに利用。 |
-| **ホスティング / CI** | **GitHub Pages** ＋ **GitHub Actions**（[`.github/workflows/pages.yml`](.github/workflows/pages.yml)） | `main` ブランチへのプッシュをトリガーに `public/` を自動デプロイ。ローカル検証用に HTTP Range 対応の簡易サーバ（[`server.mjs`](server.mjs)）も同梱。 |
+| **地図描写** | **MapLibre GL JS** (`v4.7.1`) | WebGL ベースのオープンソース地図エンジン。全国約453万路線規模のベクターデータを滑らかに描画でき、GPU 式（Style Expressions）で年代・騰落率・エリア騰落差・フィルタをタイル再取得なしで切り替えられるため採用。 |
+| **タイル配信形式** | **PMTiles** (`v3.2.1`) ＋ **MVT** (Mapbox Vector Tiles, gzip) | 数万個のタイルを単一アーカイブに格納し、HTTP `Range` リクエストだけで表示範囲のタイルを取得可能。タイルサーバ不要で GitHub Pages 上で静的配信できる。 |
+| **フロントエンド** | **Vanilla HTML / CSS / JavaScript**（単一ファイル [`public/index.html`](public/index.html)）＋ **インラインSVG** | フレームワーク・バンドラ不要の単一ファイル構成。推移グラフも外部チャートライブラリを使わず軽量インライン SVG で描画。 |
+| **データ収集・補間** | **Python 3** ＋ `osmium` ＋ `pmtiles` | 巨大な OSM PBF（約2.4 GiB）のストリーミング解析に `pyosmium`、PMTiles の検証付き梱包・分割に公式 `pmtiles` パッケージを使用。 |
+| **ベクトルタイル化** | **Node.js** ＋ `geojson-vt` ＋ `vt-pbf` ＋ `zlib` | GeoJSON / NDJSON をズームレベル別 MVT（Protocol Buffers）へ変換・gzip 圧縮し、層別/ズーム別マニフェストを生成。 |
+| **背景・ハザード・検索** | **国土地理院タイル** / **国土交通省 ハザードマップポータルサイト** / **住所検索API** | 淡色・標準・白地図・航空写真の4種背景タイル、公式ハザードマップ（洪水・内水・高潮・津波・土砂災害）のXYZラスタタイル、全国駅名・地名検索に利用。 |
+| **ホスティング / CI** | **GitHub Pages** ＋ **GitHub Actions**（[`.github/workflows/pages.yml`](.github/workflows/pages.yml)） | `main` ブランチへのプッシュ時に事前静的検証（インラインJS構文・必須PMTiles・`roads_manifest.json`/`ROAD_PART_BOUNDS`一致・100MB/1GB制限・0バイト拒否）を通過後、`public/` を自動デプロイ。ローカル検証用に suffix Range・`stream.pipeline`・`realpath` 防御対応の [`server.mjs`](server.mjs) を同梱。 |
 
 ---
 
-## 3. データの収集方法と構造
+## 3. データの収集・加工とライセンス制約
 
-### 3.1 全国地価データ（47,021地点・最大44年分）
-[`scripts/download_japan_data.py`](scripts/download_japan_data.py) で、国土交通省「国土数値情報」から全国版の2種類の公式データを自動取得しています。
+### 3.1 全国地価データ（46,606地点・最大44年分）
+[`scripts/download_japan_data.py`](scripts/download_japan_data.py) で、国土交通省「国土数値情報」から 2026年版の公式データ（`Content-Length`・ZIPメンバー検証付き、旧年度への暗黙フォールバックなし）と日本 OSM PBF を取得します。
 
 1. **地価公示（`L01-26`）**：25,565地点（毎年1月1日時点）
-2. **都道府県地価調査（`L02-26`）**：21,456地点（毎年7月1日時点）
+2. **都道府県地価調査（`L02-26`）**：21,041地点（原票 21,456地点のうち、価格単位が円/10a かつダミー自治体コード `xx900` の林地 `L02_001 == "020"` 415地点を除外）
 
-両データの GeoJSON には、最新年（2026年）の価格や前年比だけでなく、**1983年（昭和58年）〜2026年（令和8年）までの44年分の年次価格属性**（`L01_062`〜`L01_105`、`L02_056`〜`L02_099`）が標準で収録されています。
+[`scripts/build_japan_points.py`](scripts/build_japan_points.py) では、1983〜2026年の44年分（`L01_062`〜`L01_105`、`L02_056`〜`L02_099`）から以下を生成します：
+- **公式用途コード優先分類**：`000`（住宅）／`005`（商業）／`009`（工業）／`003`・`013`（その他）。
+- **1円精度保持**：`千円/㎡` 変換時に小数3桁（1円単位）を保持し、低価格帯の長期騰落率丸め誤差を排除。
+- **前年比の欠損厳密化**：前年価格（`L01_104` / `L02_098`）が存在しない 825 地点は `r` 属性を省略し、横ばい（`0.0%`）と混同しないよう制御。
+- **44年フル時系列（グラフ用）**：開始年 `hy` とカンマ区切り価格列 `h`（欠損年は空文字を保持し、SVGグラフでは破線で非連続を明示）。
+- **9時点マイルストーン数値（GPU即時切替用）**：`p91`, `p96`, `p01`, `p06`, `p11`, `p16`, `p20`, `p21`, `p23`。
 
-[`scripts/build_japan_points.py`](scripts/build_japan_points.py) では、各地点から以下を抽出しています：
-- 基本属性：最新地価 `p`（千円/㎡）、前年比 `r`（%）、種別 `t`（地価公示／地価調査）、用途 `u`（住宅／商業／工業／その他）、住所 `a`、最寄駅 `s`、駅距離 `d`、用途地域 `z`
-- **44年フル時系列（グラフ用）**：開始年 `hy` とカンマ区切り価格列 `h`（例：`"hy": 1991, "h": "155,170,200,...,164"`）。小数点 `.0` を省き欠損年は空文字とすることで、47,021地点の44年分をコンパクトに保持。
-- **9時点マイルストーン数値（GPU即時描画用）**：`p91`（1991）, `p96`（1996）, `p01`（2001）, `p06`（2006）, `p11`（2011）, `p16`（2016）, `p20`（2020）, `p21`（2021）, `p23`（2023）
+### 3.2 エリア騰落差データ（市区町村平均比・43,660地点）
+[`scripts/build_japan_outperformers.py`](scripts/build_japan_outperformers.py) では、林地除外後の `L01-26`・`L02-26` について 5桁 JIS 自治体コード単位（母数3地点以上）で 2000 / 2010 / 2015 / 2020 → 2026年の「市区町村 全用途平均比（`da00..da20`）」「同用途平均比（`du00..du20`）」および同率順位（標準競技順位 `1, 1, 3`）を原票整数円から算出し、`public/tiles/japan_outperformers.pmtiles`（`z5〜z11`、38.34 MiB）を生成します。
 
-### 3.2 全国道路ネットワーク（4,557,699路線）
-Geofabrik が公開する日本全体の OpenStreetMap データ（`japan-latest.osm.pbf`）を取得し、[`scripts/extract_japan_roads.py`](scripts/extract_japan_roads.py) で `osmium.SimpleHandler` によりストリーミング走査しています。
-- 対象 `highway` タグ：`trunk`, `primary`, `secondary`, `tertiary`, `unclassified`, `residential`, `living_street`（高速道路や歩道・林道などを除外し、市街地・生活道路を中心に抽出）
-- 地価実測地点から一定距離内（1.6km以内）にある **4,557,699本** の道路ラインを保持。
+### 3.3 全国道路ネットワーク（4,530,712路線）
+Geofabrik の `japan-latest.osm.pbf` を [`scripts/extract_japan_roads.py`](scripts/extract_japan_roads.py) でストリーミング走査し、対象7種別（`trunk`, `primary`, `secondary`, `tertiary`, `unclassified`, `residential`, `living_street`）のうち実測地点から `1.6km` 以内の **4,530,712本** を抽出します。道路代表点には頂点密度や向き反転に不変（0-ULP 対称）な**累積距離による幾何学的延長中点**を使用します。
 
-### 3.3 東京23区 公式固定資産税路線価
-東京都主税局が CC BY 4.0 で公開している「東京都23区 令和6基準年度 固定資産税路線価図データ」をベクタータイル化し、`public/tiles/tokyo_official.pmtiles`（z9〜z14、285タイル、14.9 MB）として格納しています。
+### 3.4 都市計画 用途地域13種（A55-24・全国47都道府県・1,214自治体）
+[`scripts/build_japan_zoning.py`](scripts/build_japan_zoning.py) で国土数値情報 `A55-24`（CC BY 4.0・参考情報）の全47都道府県 GML を取得・抽出し、105,795ポリゴン（小数6桁精度・整数格子面積検証）を `public/tiles/japan_zoning.pmtiles`（`z8〜z13`、38.20 MiB）化しています。原本上で唯一容積率が 1/10 桁で収録されている横須賀市（`14201`・311件）のみ自治体限定で単位補正を適用しています。
+
+### 3.5 時系列 鉄道路線・駅・廃線跡（N05-25・1991〜2025年末）
+[`scripts/build_japan_railways.py`](scripts/build_japan_railways.py) で国土数値情報 `N05-25`（**非商用利用限定**・2025年末時点収録）から以下を生成し、`public/tiles/japan_railways.pmtiles`（`z5〜z13`、駅は `z8〜z13`、6.78 MiB）化しています：
+- **路線スナップショット（1,050件）**：`N05_006` / `N05_010` / 同年新設移管の照合により全線廃止（39件）と一部区間廃止（46件）を判定。
+- **廃線推定区間（106件）**：100m 細分化のうえ翌年営業線と 120m 超離れた 400m 以上の区間を抽出。同一路線・関連IDの再開業区間（可部線 2017年等）には終了年 `re` を付与し、再開業年以降は自動で非表示化。
+- **重複排除済み原子駅スライス（11,824件／10,172クラスタ）**：`N05_006` の重複改称期間（羽田空港第1・第2ターミナル等）を自動修復し、決定論的クラスタリング（重心400m・最大直径500m上限）と連続営業期間単位の改称・廃止イベント帰属を実施。
+
+### 3.6 東京23区 公式固定資産税路線価
+東京都主税局の「令和6基準年度 固定資産税路線価図データ」（CC BY 4.0）をベクタータイル化した `public/tiles/tokyo_official.pmtiles`（`z9〜z14`、285タイル、315,871地物、14.93 MiB）を同梱しています（※変換済みアーカイブをリポジトリに同梱しており、原本からの変換スクリプトは未収録です）。
 
 ---
 
-## 4. 空間補間アルゴリズム（点データ → 道路ラインへの価格推定）
+## 4. 空間補間アルゴリズム（点データ → 道路ラインへの推定）
 
-全国47,021地点の「点（実測地価）」から、455万本の「線（道路ライン）」へ地価と過去変遷を推定する処理が本プロジェクトの中核です（[`scripts/extract_japan_roads.py`](scripts/extract_japan_roads.py)）。
-
-### 4.1 2026年推定地価の算出（対数空間での逆距離加重法：Log-IDW）
-1. 全47,021地点を `0.025度`（約2.5km）四方の空間ビンに索引化。
-2. 各道路の中点座標から周囲 3×3 ビンを検索し、最も近い実測地点が `1.6km` 以内であれば、近い順に最大 `K=8` 地点を取得。
-3. 地価は桁が大きく異なる（地方の数千円〜銀座の数千万円）ため、**通常の算術平均ではなく対数価格 $\ln(p)$ に対して逆距離加重平均（＝加重幾何平均）** を計算します：
+### 4.1 2026年推定地価（対数空間での逆距離加重法：Log-IDW）
+1. 林地除外後の全 46,606 地点を `0.025度` 空間ビンへ索引化。
+2. 道路の幾何学的延長中点から緯度補正付き厳密ビン範囲で `3.0km` 圏内を走査し、最寄り地点が `1.6km` 以内であれば近い順に最大 `K=8` 地点を取得。
+3. 対数価格 $\ln(p)$ に対して逆距離加重平均（加重幾何平均）を算出：
    $$w_i = \frac{1}{d_i^2 + 0.015}, \qquad \hat{p}_{2026} = \exp\left(\frac{\sum w_i \ln p_i}{\sum w_i}\right)$$
-   これにより、近傍に1点だけ突出した商業地があっても住宅街の推定値が極端に引きずられにくくなります。
+   10千円/㎡未満の低価格帯は小数（2千円未満は小数2桁、10千円未満は小数1桁）を保持し、都市部（10千円以上）は整数丸めとすることで、タイル容量増を抑えつつ低価格帯の騰落率精度を確保しています。前年比 `r` は有効な前年比を持つ近傍点のみで加重平均し、該当がなければ属性を省略します。
 
-### 4.2 過去9時点の推定（「同一地点の推移比」補間によるバイアス除去）
-年代をさかのぼるほど実測地点数は減少します（2026年は47,021地点、1991年は13,674地点）。もし各年を独立して補間すると、「1991年には無かった駅前の高額商業地点が2026年には存在する」といった**地点構成の変化（コンポジション・バイアス）**により、見かけの急騰・急落が発生してしまいます。
+### 4.2 過去9時点の推定（同一地点推移比補間）
+年代をさかのぼるほど地点数が減るコンポジション・バイアスを防ぐため、`0.05度` 履歴ビンから緯度補正付き厳密範囲で `6.0km` 圏内の最大 `K=8` 地点を取得し、同一地点の対数変化比 $\ln(p_{i,Y}/p_{i,2026})$ を加重平均したうえで、**丸め前の現在推定地価** $\hat{p}_{2026}$ に掛け戻して過去9時点（`p91`〜`p23`）を算出します（`0.002度` グリッドキャッシュ使用）。
 
-これを防ぐため、過去年の道路価格 $\hat{p}_Y$ は以下の **同一地点比率補間** で算出しています：
-1. `0.05度`（約5km）の履歴用空間ビンを作成し、各地点で「2026年と対象年 $Y$ の両方に実測値が存在する年」について対数比 $r_{i,Y} = \ln(p_{i,Y} / p_{i,2026})$ を事前計算。
-2. 道路の近傍（最大 `6.0km` 圏内）から、対象年 $Y$ の比率を持つ近い順に最大 `K=8` 地点を取得し、逆距離加重平均（$w_i = 1 / (d_i^2 + 0.025)$）で地域の変化倍率を算出。
-3. 2026年の推定価格に掛け戻して過去価格を決定：
-   $$\hat{p}_Y = \max\left(1, \text{round}\left(\hat{p}_{2026} \cdot \exp\left(\frac{\sum w_i \ln(p_{i,Y}/p_{i,2026})}{\sum w_i}\right)\right)\right)$$
-4. さらに、変化比率は絶対価格より空間的に滑らかであるため、`0.002度`（約180m）のグリッドキャッシュを導入。これにより455万路線×9時点の補間を純粋な Python のみで **約100秒** で完了させています。
+### 4.3 エリア騰落差の道路補間（`enrich_roads_outperformers.py`）
+43,660 地点の市区町村平均比（全用途／同用途×4起点年）を、近距離 `2.5km` 以内の最大6地点（近距離に有効候補がない場合のみ `4.5km` 以内の最大6地点）で IDW 補間し、全道路チャンクへ付与します（※自治体境界付近では隣接自治体の基準が混合する推定値であり、地点ごとの厳密な実測順位は「実測スポット」で確認できます）。
 
 ---
 
-## 5. ベクトルタイル生成と GitHub Pages 向け分割設計
+## 5. ベクトルタイル生成・検証・GitHub Pages 分割設計
 
-### 5.1 z8 地理チャンクによる省メモリタイル生成
-全国455万路線を一括でメモリに載せると数GB以上のRAMを消費するため、以下のパイプラインで分割処理しています。
-1. **チャンク書き出し**：抽出時に道路をズーム8（`z8`）のタイル範囲ごとに NDJSON ファイル（全国77チャンク）へ分割保存。
-2. **MVT 変換**（[`scripts/build_pmtiles.mjs`](scripts/build_pmtiles.mjs)）：1チャンクずつ `geojson-vt` に読み込み、その `z8` 領域配下の `z8〜z13` タイル（計 21,773 タイル）を生成して `vt-pbf` ＋ `gzip` 化。広域ズームの描画負荷とデータ容量を抑えるため、道路種別クラス（`trunk/primary/secondary`・`tertiary`・生活道路）に応じて **`z8〜z9` は主要幹線のみ、`z10` は補助幹線まで、`z11〜z13` は全路線** を収録する段階的間引きを行い、一時的な種別属性は MVT 出力時に除去しています。
-   - 全国実測ピンも同様に `z6〜z13`（15,103タイル）を生成。
-3. **PMTiles 梱包**（[`scripts/pack_pmtiles.py`](scripts/pack_pmtiles.py)）：Hilbert 曲線順の TileID（`zxy_to_tileid`）でソートして単一アーカイブへ書き込み。
+- **段階的間引き（`build_pmtiles.mjs`）**：道路種別クラス（`c=0..2`）に応じ、`z8〜z9` は主要幹線のみ、`z10` は補助幹線まで、`z11〜z13` は全路線を収録し、出力前に一時属性 `c` を削除。
+- **検証付きアトミック梱包**：
+  - `pack_pmtiles.py` / `pack_zoning_pmtiles.py` / `pack_railways_pmtiles.py` / `pack_outperformers_pmtiles.py` は事前ズーム検査・`tile_manifest.json` 照合（鉄道は全11,742タイルの gzip 展開＋MVT レイヤー名実解析）・TileJSON 3.0 `fields` 出力・100MB 制限検査のうえ一時ファイルから `os.replace()` で置換。
+- **地域別7分割とロールバック保護（`split_for_github.py`）**：
+  - `z8` 親タイル単位でグルーピングし、オーバーズーム重複ゼロのまま **7分割（`japan_roads_0..6.pmtiles`）** へ分割。各ファイルの `bounds` を PMTiles ヘッダ・`public/tiles/roads_manifest.json`・`public/index.html` の `ROAD_PART_BOUNDS` へ自動同期します。
+  - 単一ファイル 75 MiB 超過時は警告・100 MB 超過時および `public/` 全体 1 GB 超過時は置換を拒否し、置換中はバックアップ退避＋ロールバック復元（復元失敗時はバックアップを保持して次回起動を停止）を行います。
 
-### 5.2 GitHub 100MB 制限への対応（オーバーズーム重複ゼロ＋地域別 `bounds` 設定）
-全道路アーカイブは合計約322MBになり、GitHub の1ファイル上限（100MB）を超えます。そこで [`scripts/split_for_github.py`](scripts/split_for_github.py) で次の工夫を行っています。
-- すべてのタイル（`z8〜z13`）を **z8 の親タイル座標 `(x >> (z-8), y >> (z-8))` でグルーピング**。
-- 西から東へ並べて 1ファイル 75MB 未満になるように **5ファイル（`japan_roads_0.pmtiles` 〜 `japan_roads_4.pmtiles`）** に分割。
-- 各ファイルが独立した完全な `z8〜z13` ピラミッドを持つため、高ズーム（`z14〜z18`）でのオーバーズーム時にもファイル間で道路が二重描画されません。
-- さらに各分割ファイルの z8 ブロック群から正確な地理的 `bounds`（最小／最大緯度経度）を算出して PMTiles ヘッダ・`public/tiles/roads_manifest.json` へ書き出すとともに、`public/index.html` 内の `ROAD_PART_BOUNDS` マーカー領域を自動同期することで、表示範囲外の地域アーカイブを読み込まない構成とフロントエンドとの整合性を保証しています。
-
-| ファイル | ズーム範囲 | タイル数 | 容量 |
+| ファイル | ズーム範囲 | タイル数 | 容量（MiB） |
 |---|---:|---:|---:|
-| `japan_points.pmtiles` | z6〜z13 | 15,103 | 47.3 MB |
-| `japan_roads_0..4.pmtiles`（5分割） | z8〜z13 | 21,773 | 計 322.3 MB（各 34.5〜74.1 MB） |
-| `japan_zoning.pmtiles`（全国用途地域13種） | z8〜z13 | 10,197 | 38.2 MB |
-| `tokyo_official.pmtiles` | z9〜z14 | 285 | 14.9 MB |
+| `japan_roads_0..6.pmtiles`（7分割） | z8〜z13 | 21,253 | 計 407.89（各 32.61〜77.54） |
+| `japan_points.pmtiles`（46,606地点） | z6〜z13 | 14,740 | 47.36 |
+| `japan_outperformers.pmtiles`（43,660地点） | z5〜z11 | 2,447 | 38.34 |
+| `japan_zoning.pmtiles`（105,795ポリゴン） | z8〜z13 | 10,197 | 38.20 |
+| `tokyo_official.pmtiles`（315,871地物） | z9〜z14 | 285 | 14.93 |
+| `japan_railways.pmtiles`（3層：路線/廃線/駅） | z5〜z13 | 11,742 | 6.78 |
+| **PMTiles 合計（12ファイル）** | — | **60,664** | **553.50**（`public/` 全体 553.72 MiB） |
 
 ---
 
-## 6. ブラウザでの描写とインタラクションの仕組み
+## 6. ブラウザでの描写とインタラクション
 
-[`public/index.html`](public/index.html) におけるクライアント側レンダリングの設計ポイントです。
+### 6.1 レイヤー重ね順（下→上）と遅延読み込み
+初期起動時は淡色背景地図・全国道路7分割（各 `bounds` 付き）・東京23区公式路線価のみを登録し、その他のレイヤー（広域俯瞰・実測ピン・用途地域・ハザード7種・鉄道3層・エリア騰落差・他3種背景地図）は初回必要時に動的追加します。
 
-### 6.1 レイヤー構成と遅延読み込み（Lazy Load）
-初期起動時は **淡色背景地図・全国道路（5分割、地域別 `bounds` 付き）・東京23区公式路線価（23区 `bounds` 付き）** のみを登録し、初期OFFのレイヤー（実測ピン・用途地域・ハザード7種・切替用背景地図）はユーザーが初めてONにした瞬間に `addSource` / `addLayer` で動的に追加します。Zオーダー（下→上）は補助関数により常に以下の順序で保たれます。
-1. **背景ラスターレイヤー**（`base-pale`、遅延追加：`base-std` / `base-blank` / `base-photo`）：国土地理院タイル。
-2. **全国 都市計画「用途地域」ベクターレイヤー**（遅延追加：`zoning-fill` / `zoning-outline`）：国土数値情報 `A55-24`（全国47都道府県・1,214自治体・106,002ポリゴン）から生成した `japan_zoning.pmtiles`（38.2 MB）を法定13色（住居系・商業系・工業系）で塗り分け＋境界線描画。種別フィルタ・塗りの濃さ・路線価モノクロ化連携に対応し、クリックで用途地域名・建ぺい率・容積率・解説を表示。
-3. **ハザードマップラスターレイヤー**（遅延追加：`hazard-flood` / `hazard-naisui` / `hazard-hightide` / `hazard-tsunami` / `hazard-kyukeisha` / `hazard-dosekiryu` / `hazard-jisuberi`）：国土交通省 `disaportaldata.gsi.go.jp` の全国統合公式 XYZ タイル（z2〜z17）。地価（暖色〜紫）との色被りを防ぐため、GPU 側での色分離モード（**ハザード暗影**＝`raster-saturation / contrast / brightness-max` によるダーク影化、**地価モノクロ**＝道路ラインを紺黒モノクロ17階調へ切替、**両方カラー**）および「道路の下／道路の上」の重ね順切替（`map.moveLayer`）に対応。
-4. **全国道路ベクターレイヤー**（`japan-line-0` 〜 `japan-line-4`）：5分割の PMTiles をそれぞれ地域別 `bounds` 付きソースとして登録し、同一の `paint` / `filter` 式を一括適用。GPU 頂点数を抑えるため `line-cap: 'butt'` / `line-join: 'miter'` を採用。
-5. **東京23区公式路線価レイヤー**（`tokyo-line`）：2026年・地価表示時のみ全国道路の上に重ねて優先表示。過去年や騰落率モード時は自動で `visibility: 'none'` に切り替え、全国統一基準で比較できるように制御。
-6. **全国実測地点サークルレイヤー**（遅延追加：`japan-points`）：デフォルトOFF、トグルONで47,021地点の円マーカーを最前面に描画。
+1. **背景地図**（`base-pale`、遅延追加：`base-std` / `base-blank` / `base-photo`）
+2. **都市計画 用途地域**（遅延追加：`zoning-fill` / `zoning-outline`、都市計画図の配色を参考にした13色）
+3. **ハザードマップ（道路の下を選択時）**（遅延追加：`hazard-flood` / `naisui` / `hightide` / `tsunami` / `kyukeisha` / `dosekiryu` / `jisuberi`）
+4. **広域カラー俯瞰**（遅延追加：`japan-overview`［z6〜8.8］／`outperformers-overview`［z5〜8.8］）
+5. **全国道路ライン**（`japan-line-0`〜`japan-line-6`：通常地価・騰落率・エリア騰落差グラデーション・モノクロ背景を GPU 式で切替）
+6. **東京23区公式路線価**（`tokyo-line`：2026年・通常地価モード時のみ表示）
+7. **ハザードマップ（道路の上を選択時）**
+8. **時系列鉄道（遅延追加）**：`railways-abandoned-casing` → `railways-abandoned`（`ab <= yr < re`）→ `railways-casing` → `railways-line`（種別カラー／モノクロ）→ `railways-stations`
+9. **エリア騰落差 実測スポット**（遅延追加：`outperformers-glow` → `outperformers-core`）
+10. **全国実測地点ピン**（遅延追加：`japan-points`）
 
-### 6.2 GPU 式（Style Expressions）による 0ms 動的切替
-年代タイムスライダーや騰落率モードの切替では、**タイルの再ダウンロードや JavaScript でのループ再計算を一切行わず**、MapLibre GL の `setPaintProperty('line-color', expr)` で GPU シェーダ式を差し替えています。
-
-- **年代タイムスライダー（`buildPriceExpr`）**：
-  選択中の年代に対応するプロパティ（`p91`〜`p23`, `p`）を `['to-number', ['get', prop], 0]` で参照し、17色の `step` 式で色分け。観測データが存在しない年代のピンは `case` 式で薄いグレーにフォールバック。
-- **長期騰落率マップ（`buildRateExpr`）**：
-  5年比・10年比・コロナ前比・バブル期比の値はタイルに重複保存せず、**GPU 式内でリアルタイムに変化率を計算**しています：
-  ```js
-  const pExpr = ['to-number', ['get', 'p'], 0];
-  const bExpr = ['to-number', ['get', baseProp], 0];
-  const pctExpr = ['*', ['/', ['-', pExpr, bExpr], ['max', 1, bExpr]], 100];
-  ```
-  これにより、タイル容量を増やさずに5種類の騰落率ヒートマップと期間別カラースケールを実現しています。
-- **下限フィルタ（`applyFilter`）**：
-  表示中の年代プロパティに対して `map.setFilter(id, ['>=', ['to-number', ['get', prop], 0], minVal])` を適用。
-
-### 6.3 ホバーHUD・クリックポップアップとSVG推移グラフ
-- **空間ヒット判定の最適化（`queryRenderedFeatures`）**：
-  - `mousemove` は `requestAnimationFrame`（最小間隔 32ms）で間引き、地図の移動・ズーム中（`movestart`〜`moveend`）はスキップ。タッチ端末ではホバー監視自体を無効化。
-  - 現在ロード済みかつ表示中（visible）のレイヤーだけを1回の `queryRenderedFeatures` で一括取得し、**「実測ピン → 東京公式路線価 → 全国道路 → 用途地域」** の優先順で判定しています。
-  - 東京23区公式路線価をクリックした場合も、同じ座標の背面にある全国道路フィーチャを同時に取得し、「公式固定資産税路線価」と「周辺の1991〜2026年推定推移グラフ」を1つのポップアップに合成して表示しています。
-- **インラインSVG推移グラフ（`mountHistoryChart`）**：
-  - 実測ピンは `hy` と `h` をパースして最大44年分（1983〜2026年）、道路は `p91`〜`p` の10時点を折れ線＋エリアグラデーションとして描画。
-  - 最高値ドット、タイムスライダー選択年の縦点線マーカー、透明なヒット領域 `<rect>` によるマウス追従クロスヘア（最寄り年の価格・坪単価をリアルタイム表示）、`全期間`／`直近10年` タブ切替を外部ライブラリなしで実装しています。
+### 6.2 GPU 式（Style Expressions）・クリック優先度・UI安全性
+- **GPU 式による動的切替**：年代タイムスライダー（10時点）、長期騰落率5種（`safeDenom = ['case', ['>', bExpr, 0], bExpr, 1]` により 1千円/㎡未満の低価格帯も正確に計算）、エリア騰落差グラデーション、下限フィルタをタイル再取得なしで切り替えます。
+- **クリック優先順位**（ホバー HUD バーは廃止済み、不透明度0%の道路はクリック候補から除外）：
+  - 通常時：`実測ピン → 騰落差スポット → 鉄道駅 → 鉄道路線 → 廃線跡 → 東京23区公式 → 全国道路 → 広域俯瞰 → 用途地域`
+  - エリア騰落差「実測スポット」モード時は `騰落差スポット` を `実測ピン` より優先。
+  - 東京23区公式路線価クリック時は、下限フィルタOFFかつ直下ヒット時は O(1) で、フィルタ有効時や広域ズーム時は `querySourceFeatures`＋線分単位 bbox 事前棄却により、価格下限フィルタに左右されず最寄り道路の過去推移を取得します。
+- **セキュリティ・A11y・レスポンシブ**：
+  - 全ポップアップ属性に `escapeHtml()` および有限数チェックを統一適用。
+  - インライン SVG グラフは年次欠損を破線で区別し、比較基準年マーカー・キーボード（`←`/`→`/`Home`/`End`）・単一ポインタID追跡タッチ読み取りに対応。
+  - PC（`> 768px`：中間幅 `769〜1260px`・短画面横向き `<= 500px` 対応・凡例スクロール）・スマホ（`<= 768px`：ボトムシート・ドロワー凡例・sticky 閉じるボタン・`inert`/フォーカス復元）・常設「出典・利用条件」ダイアログを統合実装。
 
 ---
 
 ## 7. データ再構築コマンド一覧（再現手順）
 
-生データ取得から GitHub Pages 用 PMTiles 分割まで、以下の順に実行することで全データを再現できます。
+### 前提環境
+- **Python 3**（`osmium`, `pmtiles` パッケージ導入済み）
+- **Node.js 18+**（`geojson-vt`, `vt-pbf` 導入済み）
+- 環境変数 `DATA_ROOT`（未設定時は既定のローカルデータディレクトリを使用）
+- ※ `public/tiles/tokyo_official.pmtiles` は変換済み同梱アーカイブのため下記コマンドでは再生成しません。
 
 ```bash
-# 1. 国土数値情報（L01/L02）と日本OSM PBFのダウンロード
+# 1. 国土数値情報（L01-26 / L02-26）と日本 OSM PBF のダウンロード＆検証
 python scripts/download_japan_data.py
 
-# 2. 全国47,021地点の44年時系列GeoJSONと補間用インデックスを生成
+# 2. 全国実測地点（46,606地点・林地除外・44年時系列）とエリア騰落差（43,660地点）を生成
 python scripts/build_japan_points.py
+python scripts/build_japan_outperformers.py
 
-# 3. OSM道路抽出＋2026年＆過去9時点の空間補間（既存チャンク再計算時は --enrich-only）
+# 3. OSM 全国道路抽出＋2026年/過去9時点補間 → エリア騰落差の道路付与（※必ず MVT 生成前に実行）
 python scripts/extract_japan_roads.py
+python scripts/enrich_roads_outperformers.py
 
-# 4. MVTベクトルタイル生成（z6..13 地点 / z8..13 道路）
-node --max-old-space-size=4096 scripts/build_pmtiles.mjs
-
-# 5. PMTilesアーカイブ化＆GitHub 100MB制限向けの地域別分割
+# 4. 実測地点・全国道路の MVT 生成 → 梱包 → 地域別7分割（roads_manifest.json & index.html 自動同期）
+node --max-old-space-size=8192 scripts/build_pmtiles.mjs
 python scripts/pack_pmtiles.py
 python scripts/split_for_github.py
 
-# 6. ローカル起動（http://127.0.0.1:8765）
+# 5. エリア騰落差（実測スポット／広域俯瞰）の MVT 生成＆梱包
+node --max-old-space-size=4096 scripts/build_outperformers_pmtiles.mjs
+python scripts/pack_outperformers_pmtiles.py
+
+# 6. 都市計画 用途地域（A55-24 全国47都道府県）の抽出 → MVT 生成 → 検証付き梱包
+python scripts/build_japan_zoning.py
+node --max-old-space-size=4096 scripts/build_zoning_pmtiles.mjs
+python scripts/pack_zoning_pmtiles.py
+
+# 7. 時系列鉄道・廃線跡・駅（N05-25 1991〜2025年末）の抽出 → MVT 生成 → MVT層別検証付き梱包
+python scripts/build_japan_railways.py
+node --max-old-space-size=4096 scripts/build_railways_pmtiles.mjs
+python scripts/pack_railways_pmtiles.py
+
+# 8. ローカル起動＆動作確認（http://127.0.0.1:8765）
 node server.mjs
 ```
