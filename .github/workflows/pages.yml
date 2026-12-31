@@ -23,6 +23,50 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate static site & PMTiles limits
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const html = fs.readFileSync('public/index.html', 'utf8');
+            const scripts = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/gi)];
+            if (scripts.length === 0) throw new Error('No inline script found');
+            scripts.forEach((m) => new Function(m[1]));
+            const manifest = JSON.parse(fs.readFileSync('public/tiles/roads_manifest.json', 'utf8'));
+            const mBounds = html.match(/\/\* ROAD_PART_BOUNDS_START \*\/([\s\S]*?)\/\* ROAD_PART_BOUNDS_END \*\//);
+            if (!mBounds) throw new Error('ROAD_PART_BOUNDS marker missing in public/index.html');
+            const htmlBounds = JSON.parse(mBounds[1]);
+            if (!Array.isArray(manifest.parts) || manifest.parts.length === 0) throw new Error('Empty roads_manifest.json');
+            if (manifest.parts.length !== htmlBounds.length) throw new Error('Manifest/HTML part count mismatch: ' + manifest.parts.length + ' vs ' + htmlBounds.length);
+            for (let i = 0; i < manifest.parts.length; i++) {
+              const p = manifest.parts[i];
+              const expFile = 'japan_roads_' + i + '.pmtiles';
+              if (p.file !== expFile) throw new Error('Unexpected part filename at index ' + i + ': ' + p.file);
+              if (JSON.stringify(p.bounds) !== JSON.stringify(htmlBounds[i])) throw new Error('Bounds mismatch at part ' + i);
+              const fp = path.join('public/tiles', p.file);
+              if (!fs.existsSync(fp) || fs.statSync(fp).size === 0) throw new Error('Missing or empty road part: ' + fp);
+            }
+            const required = ['japan_points.pmtiles','japan_outperformers.pmtiles','japan_zoning.pmtiles','japan_railways.pmtiles','tokyo_official.pmtiles'];
+            for (const r of required) {
+              const fp = path.join('public/tiles', r);
+              if (!fs.existsSync(fp) || fs.statSync(fp).size === 0) throw new Error('Missing or empty tile archive: ' + fp);
+            }
+            let total = 0;
+            (function walk(dir) {
+              for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+                const fp = path.join(dir, ent.name);
+                if (ent.isDirectory()) walk(fp);
+                else {
+                  const sz = fs.statSync(fp).size;
+                  if (sz === 0) throw new Error('Empty 0-byte file in public/: ' + fp);
+                  if (sz >= 100000000) throw new Error('File exceeds 100MB GitHub limit: ' + fp + ' (' + sz + ')');
+                  total += sz;
+                }
+              }
+            })('public');
+            if (total >= 1000000000) throw new Error('public/ exceeds 1GB Pages limit: ' + total);
+            console.log('Validated public/ OK: total=' + (total / 1024 / 1024).toFixed(2) + ' MiB');
+          "
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

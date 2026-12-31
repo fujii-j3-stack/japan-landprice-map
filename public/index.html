@@ -19,6 +19,10 @@
     }
     #map { position: absolute; inset: 0; width: 100%; height: 100%; }
 
+    :root {
+      --panel-bottom-gap: 136px;
+      --legend-top-gap: 148px;
+    }
     .control-panel {
       position: absolute;
       top: 12px;
@@ -31,8 +35,10 @@
       padding: 14px 16px;
       z-index: 10;
       border: 1px solid rgba(0, 0, 0, 0.08);
-      max-height: calc(100vh - 110px);
+      max-height: calc(100vh - var(--panel-bottom-gap));
+      max-height: calc(100dvh - var(--panel-bottom-gap));
       overflow-y: auto;
+      overscroll-behavior: contain;
     }
     .panel-header {
       display: flex;
@@ -793,7 +799,7 @@
       bottom: 28px;
       left: 50%;
       transform: translateX(-50%);
-      width: min(560px, calc(100vw - 320px));
+      width: min(560px, calc(100vw - 664px));
       min-width: 320px;
       background: rgba(255, 255, 255, 0.96);
       border-radius: 14px;
@@ -895,6 +901,11 @@
       position: absolute;
       bottom: 28px;
       right: 12px;
+      max-width: 280px;
+      max-height: calc(100vh - var(--legend-top-gap));
+      max-height: calc(100dvh - var(--legend-top-gap));
+      overflow-y: auto;
+      overscroll-behavior: contain;
       background: rgba(255, 255, 255, 0.96);
       border-radius: 10px;
       box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
@@ -904,6 +915,7 @@
     }
     .legend-title { font-size: 12px; font-weight: 700; color: #1a1a1a; margin-bottom: 6px; }
     .legend-note { font-size: 10px; color: #666; margin-top: 6px; max-width: 245px; line-height: 1.35; }
+    .hazard-dark-note { font-size: 9.5px; color: #64748b; margin-top: 4px; line-height: 1.35; max-width: 248px; }
     .legend-grid {
       display: grid;
       grid-template-columns: repeat(2, auto);
@@ -920,13 +932,79 @@
       position: absolute;
       bottom: 4px;
       left: 12px;
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.92);
       padding: 3px 8px;
       border-radius: 4px;
       font-size: 10px;
       color: #444;
       z-index: 5;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      max-width: calc(100vw - 24px);
     }
+    .attr-info-btn {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #1f5c8a;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .attr-info-btn:hover { background: #e7f1fa; border-color: #2f7db6; }
+
+    .credits-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .credits-modal-backdrop.visible { display: flex; }
+    .credits-modal {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 82dvh;
+      overflow-y: auto;
+      padding: 16px 18px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.28);
+      color: #1f2937;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .credits-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .credits-modal-head h2 { margin: 0; font-size: 15px; color: #111; }
+    .credits-modal-close {
+      border: none;
+      background: #f1f5f9;
+      color: #334155;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .credits-list { margin: 0; padding-left: 18px; }
+    .credits-list li { margin-bottom: 8px; }
+    .credits-list a { color: #1f5c8a; }
+    .credits-warn { color: #9a3412; font-weight: 700; }
 
     /* Popup & History Chart */
     .maplibregl-popup-content {
@@ -1046,12 +1124,38 @@
       display: none;
     }
 
-    @media (max-width: 1020px) {
+    @media (min-width: 769px) and (max-width: 1260px) {
       .timeline-bar {
         left: 12px;
         transform: none;
-        width: calc(100vw - 290px);
+        width: min(520px, calc(100vw - 308px));
         min-width: 260px;
+      }
+    }
+
+    /* Compact desktop adjustments for short landscape viewports (e.g. mobile landscape 812x375 / 844x390) */
+    @media (min-width: 769px) and (max-height: 500px) {
+      :root {
+        --panel-bottom-gap: 106px;
+        --legend-top-gap: 120px;
+      }
+      .control-panel {
+        width: 268px;
+        padding: 8px 10px;
+      }
+      .timeline-bar {
+        bottom: 24px;
+        padding: 6px 10px;
+      }
+      .timeline-ticks { display: none; }
+      .legend {
+        bottom: 24px;
+        max-width: 224px;
+        padding: 7px 9px;
+      }
+      .maplibregl-popup-content {
+        max-height: calc(100dvh - 88px);
+        overflow-y: auto;
       }
     }
 
@@ -1160,10 +1264,10 @@
         border: none;
         background: transparent;
         color: #b42318;
-        width: 22px;
-        height: 22px;
+        width: 32px;
+        height: 32px;
         border-radius: 999px;
-        font-size: 12px;
+        font-size: 13px;
         font-weight: 700;
         line-height: 1;
         cursor: pointer;
@@ -1358,10 +1462,10 @@
         border: none;
         background: #f0f2f5;
         color: #333;
-        width: 28px;
-        height: 28px;
+        width: 34px;
+        height: 34px;
         border-radius: 999px;
-        font-size: 14px;
+        font-size: 15px;
         cursor: pointer;
       }
       .legend-note { max-width: none; }
@@ -1463,17 +1567,38 @@
         width: min(320px, calc(100vw - 28px));
         max-width: calc(100vw - 28px);
         overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 10px 12px !important;
+      }
+      .maplibregl-popup-close-button {
+        position: sticky !important;
+        float: right;
+        top: 0 !important;
+        right: 0 !important;
+        z-index: 4;
+        width: 30px;
+        height: 30px;
+        line-height: 28px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.94) !important;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+        font-size: 16px;
       }
       .popup-price { font-size: 18px; }
       .chart-tab {
-        min-height: 26px;
-        padding: 3px 9px;
+        min-height: 30px;
+        padding: 4px 10px;
         font-size: 11px;
       }
     }
     @media (max-width: 380px) {
       .mobile-mode-sub { display: none; }
+      .mini-seg,
+      .zoning-seg,
+      .railway-seg,
+      .hotspot-seg {
+        flex-wrap: wrap;
+      }
       .mini-seg button,
       .zoning-seg button,
       .railway-seg button,
@@ -1502,8 +1627,8 @@
   </div>
 
   <div class="mobile-fab-stack" id="mobileFabStack">
-    <button class="mobile-fab" id="mobileLegendBtn" type="button">凡例</button>
-    <button class="mobile-fab active" id="mobileTimelineBtn" type="button">年代</button>
+    <button class="mobile-fab" id="mobileLegendBtn" type="button" aria-expanded="false" aria-controls="legendCard">凡例</button>
+    <button class="mobile-fab active" id="mobileTimelineBtn" type="button" aria-expanded="true" aria-controls="timelineBar">年代</button>
   </div>
 
   <div class="mobile-backdrop" id="mobileBackdrop"></div>
@@ -1515,15 +1640,15 @@
         <h1 class="panel-title" id="panelTitle">日本全国 地価・路線価マップ</h1>
         <div class="panel-subtitle">1983〜2026年 地価公示＋地価調査（46,606地点）＋東京23区公式</div>
       </div>
-      <button class="collapse-btn" id="collapseBtn" title="パネルを開閉">−</button>
+      <button class="collapse-btn" id="collapseBtn" type="button" title="パネルを開閉" aria-expanded="true" aria-controls="panelBody">−</button>
     </div>
 
     <div class="panel-body" id="panelBody">
       <div class="search-row">
-        <input id="searchInput" class="search-input" type="text" placeholder="全国の駅名・地名で移動（例: 博多, 札幌, 軽井沢）" />
-        <button id="searchBtn" class="search-btn">移動</button>
+        <input id="searchInput" class="search-input" type="text" aria-label="全国の駅名・地名検索" aria-describedby="searchMsg" placeholder="全国の駅名・地名で移動（例: 博多, 札幌, 軽井沢）" />
+        <button id="searchBtn" class="search-btn" type="button">移動</button>
       </div>
-      <div id="searchMsg" class="search-msg"></div>
+      <div id="searchMsg" class="search-msg" role="alert" aria-live="polite"></div>
 
       <div class="section-label">主要都市ジャンプ</div>
       <div class="chip-group" id="jumpChips">
@@ -1602,8 +1727,8 @@
         </div>
 
         <div class="slider-row" style="margin-top:6px;">
-          <span style="color:#7c2d12;font-size:11px;white-space:nowrap;">ハザード濃度</span>
-          <input id="hazardOpacitySlider" type="range" min="15" max="95" value="65" style="accent-color:#ea580c;" />
+          <label for="hazardOpacitySlider" style="color:#7c2d12;font-size:11px;white-space:nowrap;">ハザード濃度</label>
+          <input id="hazardOpacitySlider" type="range" min="15" max="95" value="65" aria-label="ハザードマップの不透明度" aria-valuetext="65%" style="accent-color:#ea580c;" />
           <span class="slider-val" id="hazardOpacityVal" style="color:#7c2d12;min-width:36px;">65%</span>
         </div>
       </div>
@@ -1628,8 +1753,8 @@
             路線価をモノクロ化（色被り防止）
           </label>
           <div class="slider-row" style="margin-top:5px;">
-            <span style="color:#14532d;font-size:11px;white-space:nowrap;">塗りの濃さ</span>
-            <input id="zoningOpacitySlider" type="range" min="15" max="85" value="48" style="accent-color:#15803d;" />
+            <label for="zoningOpacitySlider" style="color:#14532d;font-size:11px;white-space:nowrap;">塗りの濃さ</label>
+            <input id="zoningOpacitySlider" type="range" min="15" max="85" value="48" aria-label="用途地域の塗りの濃さ" aria-valuetext="48%" style="accent-color:#15803d;" />
             <span class="slider-val" id="zoningOpacityVal" style="color:#14532d;min-width:36px;">48%</span>
           </div>
         </div>
@@ -1727,8 +1852,8 @@
             </div>
           </div>
           <div class="slider-row" style="margin-top:6px;">
-            <span style="color:#831843;font-size:11px;white-space:nowrap;">平均差</span>
-            <input id="hotspotThresholdSlider" type="range" min="0" max="80" step="5" value="0" style="accent-color:#be185d;" />
+            <label for="hotspotThresholdSlider" style="color:#831843;font-size:11px;white-space:nowrap;">平均差</label>
+            <input id="hotspotThresholdSlider" type="range" min="0" max="80" step="5" value="0" aria-label="市区町村平均差のしきい値" aria-valuetext="全道路" style="accent-color:#be185d;" />
             <span class="slider-val" id="hotspotThresholdVal" style="color:#831843;min-width:64px;">全道路</span>
           </div>
           <div class="hotspot-road-note" id="hotspotRoadNote">※通常路線価は自動OFF。実測値・順位・用途絞込みは「実測スポット」で確認できます</div>
@@ -1746,13 +1871,13 @@
         <label><input type="checkbox" id="togglePoints" /> 全国の実測地点ピン（クリックで最大44年推移）</label>
       </div>
       <div class="slider-row">
-        <span>道路の不透明度</span>
-        <input id="opacitySlider" type="range" min="0" max="100" value="95" />
+        <label for="opacitySlider">道路の不透明度</label>
+        <input id="opacitySlider" type="range" min="0" max="100" value="95" aria-label="道路の不透明度" aria-valuetext="95%" />
         <span class="slider-val" id="opacityVal">95%</span>
       </div>
       <div class="slider-row">
-        <span>下限フィルタ</span>
-        <input id="minPriceSlider" type="range" min="0" max="1500" step="25" value="0" />
+        <label for="minPriceSlider">下限フィルタ</label>
+        <input id="minPriceSlider" type="range" min="0" max="1500" step="25" value="0" aria-label="地価の下限フィルタ" aria-valuetext="すべて" />
         <span class="slider-val" id="minPriceVal">すべて</span>
       </div>
     </div>
@@ -1762,7 +1887,7 @@
   <div class="timeline-bar" id="timelineBar">
     <div class="timeline-top">
       <div class="timeline-left">
-        <button class="play-btn" id="playBtn" title="1991年〜2026年を自動再生">▶</button>
+        <button class="play-btn" id="playBtn" type="button" title="1991年〜2026年を自動再生" aria-label="1991年から2026年を自動再生">▶</button>
         <span class="timeline-year" id="timelineYearText">2026年</span>
         <span class="timeline-era" id="timelineEraText">最新</span>
         <button type="button" class="mobile-mode-status" id="mobileModeStatus" title="選択中の年代の地価表示へ戻す">
@@ -1777,7 +1902,7 @@
       <div class="timeline-hint" id="timelineHint">年代を動かして35年間の地価変遷を見る</div>
     </div>
     <div class="timeline-slider-wrap">
-      <input class="timeline-slider" id="yearSlider" type="range" min="0" max="9" step="1" value="9" />
+      <input class="timeline-slider" id="yearSlider" type="range" min="0" max="9" step="1" value="9" aria-label="表示年代" aria-valuetext="2026年" />
       <div class="timeline-ticks" id="timelineTicks"></div>
     </div>
   </div>
@@ -1811,8 +1936,26 @@
     </div>
   </div>
 
-  <div class="attribution-bar">
-    データ：国土交通省「国土数値情報 1983〜2026年」「ハザードマップポータルサイト」／ 東京都主税局（CC BY 4.0）／ OpenStreetMap ／ 国土地理院
+  <div class="attribution-bar" id="attributionBar">
+    <span>出典：国交省（国土数値情報・ハザード）／ 東京都主税局（CC BY 4.0）／ © OpenStreetMap ／ 国土地理院</span>
+    <button type="button" class="attr-info-btn" id="openCreditsBtn" aria-haspopup="dialog" aria-controls="creditsModal">出典・利用条件</button>
+  </div>
+
+  <div class="credits-modal-backdrop" id="creditsModalBackdrop">
+    <div class="credits-modal" id="creditsModal" role="dialog" aria-modal="true" aria-labelledby="creditsModalTitle" tabindex="-1">
+      <div class="credits-modal-head">
+        <h2 id="creditsModalTitle">データ出典・加工内容・利用条件</h2>
+        <button type="button" class="credits-modal-close" id="closeCreditsBtn" aria-label="出典・利用条件を閉じる">✕</button>
+      </div>
+      <ul class="credits-list">
+        <li><strong>全国地価（1983〜2026年）</strong>：国土交通省「国土数値情報 地価公示（<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-L01-2026.html" target="_blank" rel="noopener noreferrer">L01-26</a>）・都道府県地価調査（<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-L02-2026.html" target="_blank" rel="noopener noreferrer">L02-26</a>）」を加工（林地除外・対数IDW空間補間・市区町村平均比を算出）。道路上の地価は公示・調査地点からの推定値であり、相続税・固定資産税路線価そのものではありません。</li>
+        <li><strong>東京23区 固定資産税路線価（令和6基準年度）</strong>：東京都主税局「東京都23区 令和6基準年度固定資産税路線価図データ」（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）をベクタータイル化。</li>
+        <li><strong>都市計画 用途地域（全国13種）</strong>：国土交通省「国土数値情報 都市計画決定情報データ 2024年度（<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-A55-2024.html" target="_blank" rel="noopener noreferrer">A55-24</a>）」（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）。本データは参考情報です。建築確認・取引等の正式な確認は各自治体の都市計画図をご参照ください。</li>
+        <li><strong>時系列鉄道路線・駅（1991〜2025年末）</strong>：国土交通省「国土数値情報 鉄道時系列データ 2025年度（<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N05-2025.html" target="_blank" rel="noopener noreferrer">N05-25</a>）」を加工（2025年末時点収録）。<span class="credits-warn">【非商用利用限定】</span>原典に株式会社JTBパブリッシング『停車場変遷大辞典Ⅰ・Ⅱ［国鉄・JR］』を含むため、営利・商用目的での利用はできません。</li>
+        <li><strong>全国道路ネットワーク</strong>：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors（<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener noreferrer">ODbL</a>）。</li>
+        <li><strong>背景地図・住所検索・ハザードマップ</strong>：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a>（地理院タイル・住所検索API）、国土交通省「<a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noopener noreferrer">ハザードマップポータルサイト</a>（重ねるハザードマップ）」。</li>
+      </ul>
+    </div>
   </div>
 
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -1915,7 +2058,7 @@
       '10y': {
         label: '10年比',
         title: '10年騰落率（2016→2026年・%）',
-        note: '2016年から2026年までの10年間変化率。+100%以上は地価が2倍超に上昇したエリア。',
+        note: '2016年から2026年までの10年間変化率。+100%以上は地価が2倍以上に上昇したエリア。',
         baseProp: 'p16',
         stops: [
           { min: -999, label: '大幅下落（〜 -20%）',   color: '#264b96' },
@@ -1925,13 +2068,13 @@
           { min: 20,   label: '+20 〜 +40%',         color: '#fdbe6e' },
           { min: 40,   label: '+40 〜 +70%',         color: '#f16744' },
           { min: 70,   label: '+70 〜 +100%',        color: '#c3264b' },
-          { min: 100,  label: '+100% 以上（2倍超）',   color: '#6e0142' }
+          { min: 100,  label: '+100% 以上（2倍以上）',  color: '#6e0142' }
         ]
       },
       'bubble': {
         label: 'バブル期比',
         title: 'バブル期比（1991→2026年・%）',
-        note: '平成バブル絶頂期（1991年）と2026年の比較。オレンジ〜濃紅はバブル期を超えたエリア。',
+        note: '平成バブル絶頂期（1991年）と2026年の比較。オレンジ〜濃紅はバブル期水準以上のエリア。',
         baseProp: 'p91',
         stops: [
           { min: -999, label: '1/3未満（〜 -70%）',     color: '#233b7a' },
@@ -1939,9 +2082,9 @@
           { min: -50,  label: '3〜5割減（-50 〜 -30%）', color: '#67a9cf' },
           { min: -30,  label: '1〜3割減（-30 〜 -10%）', color: '#b8e1c6' },
           { min: -10,  label: 'バブル付近（-10 〜 0%）', color: '#fef0a5' },
-          { min: 0,    label: 'バブル超え（0 〜 +25%）', color: '#fd9b4e' },
+          { min: 0,    label: 'バブル期以上（0 〜 +25%）', color: '#fd9b4e' },
           { min: 25,   label: '大幅超え（+25 〜 +60%）', color: '#d6334c' },
-          { min: 60,   label: '+60% 以上（1.6倍超）',   color: '#6e0142' }
+          { min: 60,   label: '+60% 以上（1.6倍以上）',  color: '#6e0142' }
         ]
       }
     };
@@ -2110,9 +2253,9 @@
     ];
     const HOTSPOT_DOWN_LEGEND = [
       { color: '#67e8f9', label: '−15 〜 0pt未満' },
-      { color: '#38bdf8', label: '−30 〜 −15pt' },
-      { color: '#2563eb', label: '−50 〜 −30pt' },
-      { color: '#1e3a8a', label: '−50pt 以下（大幅下振れ）' }
+      { color: '#38bdf8', label: '−30 〜 −15pt未満' },
+      { color: '#2563eb', label: '−50 〜 −30pt未満' },
+      { color: '#1e3a8a', label: '−50pt 未満（大幅下振れ）' }
     ];
 
     function hotspotDiffColor(diff) {
@@ -2200,12 +2343,19 @@
     ];
 
     function isMonoPriceActive() {
-      if (isHotspotMonoBgVisible()) return true;
       if (currentMode === 'rate' || isHotspotRoadMode()) return false;
       const hazardMono = activeHazards.size > 0 && hazardStyle === 'mono_price';
       const zoningMono = zoningEnabled && zoningMonoPrice;
       const railwayMono = railwaysEnabled && railwayMonoPrice;
       return hazardMono || zoningMono || railwayMono;
+    }
+
+    function activeHighlightYear() {
+      if (currentMode === 'rate') {
+        const rateBaseMap = { '1y': 2025, '5y': 2021, 'covid': 2020, '10y': 2016, 'bubble': 1991 };
+        return rateBaseMap[currentRatePeriod] ?? null;
+      }
+      return activeTimeline().year;
     }
 
     function activeTimeline() {
@@ -2304,7 +2454,9 @@
       const tl = activeTimeline();
       document.getElementById('timelineYearText').textContent = `${tl.year}年`;
       document.getElementById('timelineEraText').textContent = tl.era;
-      document.getElementById('yearSlider').value = String(currentYearIdx);
+      const ys = document.getElementById('yearSlider');
+      ys.value = String(currentYearIdx);
+      ys.setAttribute('aria-valuetext', `${tl.year}年（${tl.era}）`);
       document.querySelectorAll('#timelineTicks .timeline-tick').forEach((b, i) => {
         b.classList.toggle('active', i === currentYearIdx);
       });
@@ -2497,7 +2649,7 @@
       paint: {
         'line-color': initialExpr,
         'line-width': ['interpolate', ['exponential', 1.4], ['zoom'], 9, 1.0, 11, 1.25, 13, 2.0, 15, 3.7, 17, 6.6],
-        'line-opacity': 0.96
+        'line-opacity': 0.95
       }
     });
 
@@ -2968,6 +3120,20 @@
       return true;
     }
 
+    function applyCurrentRoadOpacity() {
+      const op = Number(document.getElementById('opacitySlider').value) / 100;
+      roadLayerIds.forEach((id) => {
+        if (map.getLayer(id)) map.setPaintProperty(id, 'line-opacity', op);
+      });
+      if (map.getLayer('japan-overview')) {
+        map.setPaintProperty('japan-overview', 'circle-opacity', buildOverviewOpacityExpr(op));
+      }
+      if (map.getLayer('outperformers-overview')) {
+        map.setPaintProperty('outperformers-overview', 'circle-opacity', buildOverviewOpacityExpr(op));
+      }
+      if (map.getLayer('tokyo-line')) map.setPaintProperty('tokyo-line', 'line-opacity', op);
+    }
+
     map.on('style.load', () => {
       styleReady = true;
       if (activeBasemap !== 'pale') applyBasemap(activeBasemap);
@@ -2977,6 +3143,8 @@
       if (activeHazards.size > 0) syncHazardLayers();
       if (railwaysEnabled) syncRailwayLayers();
       if (hotspotEnabled) syncHotspotLayers();
+      applyMapStyle();
+      applyCurrentRoadOpacity();
     });
 
     // Lazy-load nationwide wide-zoom overview circles only when entering visible overview zoom band
@@ -3112,10 +3280,10 @@
           const s = parts[i];
           if (s !== '') {
             const v = Number(s);
-            if (v > 0) pts.push({ year: startY + i, val: v });
+            if (Number.isFinite(v) && v > 0) pts.push({ year: startY + i, val: v });
           }
         }
-        if (pts.length >= 2) return pts;
+        if (pts.length >= 1) return pts;
       }
       return parseMilestoneSeries(pr);
     }
@@ -3149,8 +3317,16 @@
     }
 
     function mountHistoryChart(container, allSeries, opts) {
-      if (!container || !allSeries || allSeries.length < 2) return;
-      const { title, highlightYear } = opts;
+      if (!container || !allSeries || allSeries.length === 0) return;
+      const { title, highlightYear, isAnnual = false } = opts;
+      if (allSeries.length === 1) {
+        const only = allSeries[0];
+        const box = document.createElement('div');
+        box.className = 'chart-box';
+        box.innerHTML = `<div class="chart-header"><span class="chart-title">${escapeHtml(title)}</span></div><div class="chart-readout"><span class="cr-left">${only.year}年：${only.val.toLocaleString()} 千円/㎡</span><span class="cr-right">単年データのみ</span></div>`;
+        container.appendChild(box);
+        return;
+      }
       const hasLongSpan =
         allSeries[0].year <= 2013 &&
         allSeries.filter((d) => d.year >= 2016).length >= 2;
@@ -3159,11 +3335,11 @@
       const box = document.createElement('div');
       box.className = 'chart-box';
       const tabsHtml = hasLongSpan
-        ? `<div class="chart-tabs"><button class="chart-tab active" data-r="all">全期間(${allSeries[0].year}〜)</button><button class="chart-tab" data-r="10y">直近10年</button></div>`
+        ? `<div class="chart-tabs"><button class="chart-tab active" type="button" data-r="all" aria-pressed="true">全期間(${allSeries[0].year}〜)</button><button class="chart-tab" type="button" data-r="10y" aria-pressed="false">直近10年</button></div>`
         : '';
       box.innerHTML = `
         <div class="chart-header">
-          <span class="chart-title">${title}</span>
+          <span class="chart-title">${escapeHtml(title)}</span>
           ${tabsHtml}
         </div>
         <div class="chart-readout">
@@ -3198,16 +3374,52 @@
           if (pt.val < minV) minV = pt.val;
           if (pt.val > maxV) { maxV = pt.val; peak = pt; }
         }
-        const yMin = minV === maxV ? Math.max(0, minV * 0.8) : Math.max(0, minV * 0.88);
-        const yMax = minV === maxV ? maxV * 1.2 : maxV * 1.06;
-        const spanV = Math.max(1, yMax - yMin);
+        let yMin = minV === maxV ? Math.max(0, minV * 0.8) : Math.max(0, minV * 0.88);
+        let yMax = minV === maxV ? maxV * 1.2 : maxV * 1.06;
+        if (yMax - yMin < 0.4) {
+          const center = (yMin + yMax) / 2;
+          yMin = Math.max(0, center - 0.5);
+          yMax = yMin + 1.0;
+        }
+        const spanV = yMax - yMin;
 
         const xOf = (yr) => padL + ((yr - minY) / spanY) * plotW;
         const yOf = (v) => padT + plotH - ((v - yMin) / spanV) * plotH;
 
         const coords = series.map((pt) => ({ ...pt, x: xOf(pt.year), y: yOf(pt.val) }));
-        const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
-        const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${coords[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+        // Break solid path across missing-year gaps in annual series and show dashed bridge
+        const solidSegs = [];
+        const gapSegs = [];
+        let curSeg = [coords[0]];
+        for (let i = 1; i < coords.length; i++) {
+          if (isAnnual && coords[i].year - coords[i - 1].year > 1) {
+            solidSegs.push(curSeg);
+            gapSegs.push([coords[i - 1], coords[i]]);
+            curSeg = [coords[i]];
+          } else {
+            curSeg.push(coords[i]);
+          }
+        }
+        solidSegs.push(curSeg);
+
+        const solidPath = solidSegs
+          .filter((seg) => seg.length >= 2)
+          .map((seg) => seg.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' '))
+          .join(' ');
+        const gapPath = gapSegs
+          .map(([a, b]) => `M${a.x.toFixed(1)},${a.y.toFixed(1)} L${b.x.toFixed(1)},${b.y.toFixed(1)}`)
+          .join(' ');
+        const areaPaths = solidSegs
+          .filter((seg) => seg.length >= 2)
+          .map((seg) => {
+            const p = seg.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+            return `${p} L${seg[seg.length - 1].x.toFixed(1)},${(padT + plotH).toFixed(1)} L${seg[0].x.toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+          })
+          .join(' ');
+        const isolatedDots = solidSegs
+          .filter((seg) => seg.length === 1)
+          .map((seg) => `<circle cx="${seg[0].x.toFixed(1)}" cy="${seg[0].y.toFixed(1)}" r="2.5" fill="currentColor" />`)
+          .join('');
 
         const latest = coords[coords.length - 1];
         const first = coords[0];
@@ -3216,18 +3428,23 @@
         const gradId = 'cg_' + Math.random().toString(36).slice(2, 8);
 
         const midV = (yMin + yMax) / 2;
-        const fmtAxis = (v) => Math.round(v).toLocaleString();
+        const fmtAxis = (v) => (yMax < 10 ? v.toFixed(1) : Math.round(v).toLocaleString());
 
-        // X axis labels (3 ticks: start, middle, end)
+        // Deduplicated X axis ticks so adjacent 2-year series (e.g. 2025..2026) never overlap labels
         const midYear = Math.round((minY + maxY) / 2);
-        const xTicks = [minY, midYear, maxY];
+        const xTicks = [...new Set([minY, midYear, maxY])];
 
-        // Active timeline marker
-        const hlPt = coords.find((c) => c.year === highlightYear);
-        const hlSvg = hlPt
-          ? `<line x1="${hlPt.x.toFixed(1)}" y1="${padT}" x2="${hlPt.x.toFixed(1)}" y2="${padT + plotH}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="2,2" />
-             <circle cx="${hlPt.x.toFixed(1)}" cy="${hlPt.y.toFixed(1)}" r="3.5" fill="#f59e0b" stroke="#fff" stroke-width="1.2" />`
-          : '';
+        // Active timeline / comparison base year marker (show dashed reference line even if exact year is between milestone points)
+        const hlPt = highlightYear != null ? coords.find((c) => c.year === highlightYear) : null;
+        let hlSvg = '';
+        if (hlPt) {
+          hlSvg = `<line x1="${hlPt.x.toFixed(1)}" y1="${padT}" x2="${hlPt.x.toFixed(1)}" y2="${padT + plotH}" stroke="#f59e0b" stroke-width="1" stroke-dasharray="2,2" />
+             <circle cx="${hlPt.x.toFixed(1)}" cy="${hlPt.y.toFixed(1)}" r="3.5" fill="#f59e0b" stroke="#fff" stroke-width="1.2" />`;
+        } else if (highlightYear != null && highlightYear >= minY && highlightYear <= maxY) {
+          const hx = xOf(highlightYear);
+          hlSvg = `<line x1="${hx.toFixed(1)}" y1="${padT}" x2="${hx.toFixed(1)}" y2="${padT + plotH}" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="2,2" />
+             <text x="${Math.min(W - padR - 2, hx - 2).toFixed(1)}" y="${padT + 8}" text-anchor="end" font-size="8" font-weight="700" fill="#b45309">${highlightYear}基準</text>`;
+        }
 
         const peakC = coords.find((c) => c.year === peak.year);
         const peakSvg = peakC && peakC.year !== latest.year
@@ -3235,7 +3452,7 @@
           : '';
 
         svgWrap.innerHTML = `
-          <svg class="chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+          <svg class="chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(title)}">
             <defs>
               <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.24" />
@@ -3248,15 +3465,17 @@
             <text x="${padL - 4}" y="${padT + 3}" text-anchor="end" font-size="8.5" fill="#667085">${fmtAxis(yMax)}</text>
             <text x="${padL - 4}" y="${(padT + plotH / 2 + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#98a2b3">${fmtAxis(midV)}</text>
             <text x="${padL - 4}" y="${padT + plotH + 3}" text-anchor="end" font-size="8.5" fill="#667085">${fmtAxis(yMin)}</text>
-            ${xTicks.map((yr, idx) => `<text x="${xOf(yr).toFixed(1)}" y="${H - 4}" text-anchor="${idx === 0 ? 'start' : (idx === 2 ? 'end' : 'middle')}" font-size="9" fill="#667085">${yr}</text>`).join('')}
-            <path d="${areaPath}" fill="url(#${gradId})" />
-            <path d="${linePath}" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+            ${xTicks.map((yr, idx) => `<text x="${xOf(yr).toFixed(1)}" y="${H - 4}" text-anchor="${idx === 0 ? 'start' : (idx === xTicks.length - 1 ? 'end' : 'middle')}" font-size="9" fill="#667085">${yr}</text>`).join('')}
+            ${areaPaths ? `<path d="${areaPaths}" fill="url(#${gradId})" />` : ''}
+            ${gapPath ? `<path d="${gapPath}" fill="none" stroke="${strokeColor}" stroke-width="1.4" stroke-dasharray="3,3" stroke-opacity="0.55" />` : ''}
+            ${solidPath ? `<path d="${solidPath}" fill="none" stroke="${strokeColor}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />` : ''}
+            ${isolatedDots ? `<g style="color:${strokeColor}">${isolatedDots}</g>` : ''}
             ${peakSvg}
             ${hlSvg}
             <circle cx="${latest.x.toFixed(1)}" cy="${latest.y.toFixed(1)}" r="3.2" fill="${strokeColor}" stroke="#fff" stroke-width="1.3" />
             <line class="hover-line" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#344054" stroke-width="1" stroke-dasharray="2,2" visibility="hidden" />
             <circle class="hover-dot" cx="0" cy="0" r="4" fill="${strokeColor}" stroke="#fff" stroke-width="1.5" visibility="hidden" />
-            <rect class="hover-hit" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair" />
+            <rect class="hover-hit" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair" tabindex="0" aria-label="左右キーまたはポインタで年別価格を確認" />
           </svg>
         `;
 
@@ -3271,25 +3490,31 @@
         const hDot = svg.querySelector('.hover-dot');
         hit.style.touchAction = 'pan-y';
 
+        let kbIdx = coords.length - 1;
+        const showPointReadout = (pt) => {
+          hLine.setAttribute('x1', pt.x.toFixed(1));
+          hLine.setAttribute('x2', pt.x.toFixed(1));
+          hLine.setAttribute('visibility', 'visible');
+          hDot.setAttribute('cx', pt.x.toFixed(1));
+          hDot.setAttribute('cy', pt.y.toFixed(1));
+          hDot.setAttribute('visibility', 'visible');
+
+          const tsubo = Math.round((pt.val * 3.305785) / 10);
+          crLeft.innerHTML = `<strong>${pt.year}年</strong>：${pt.val.toLocaleString()} 千円/㎡`;
+          crRight.textContent = `坪約${tsubo.toLocaleString()}万円`;
+        };
+
         const updateChartScrub = (clientX) => {
           const rect = svg.getBoundingClientRect();
           if (rect.width <= 0) return;
           const mx = ((clientX - rect.left) / rect.width) * W;
-          let nearest = coords[0], bestDist = Infinity;
-          for (const c of coords) {
-            const d = Math.abs(c.x - mx);
-            if (d < bestDist) { bestDist = d; nearest = c; }
+          let nearestIdx = 0, bestDist = Infinity;
+          for (let i = 0; i < coords.length; i++) {
+            const d = Math.abs(coords[i].x - mx);
+            if (d < bestDist) { bestDist = d; nearestIdx = i; }
           }
-          hLine.setAttribute('x1', nearest.x.toFixed(1));
-          hLine.setAttribute('x2', nearest.x.toFixed(1));
-          hLine.setAttribute('visibility', 'visible');
-          hDot.setAttribute('cx', nearest.x.toFixed(1));
-          hDot.setAttribute('cy', nearest.y.toFixed(1));
-          hDot.setAttribute('visibility', 'visible');
-
-          const tsubo = Math.round((nearest.val * 3.305785) / 10);
-          crLeft.innerHTML = `<strong>${nearest.year}年</strong>：${nearest.val.toLocaleString()} 千円/㎡`;
-          crRight.textContent = `坪約${tsubo.toLocaleString()}万円`;
+          kbIdx = nearestIdx;
+          showPointReadout(coords[nearestIdx]);
         };
 
         const resetChartScrub = () => {
@@ -3301,26 +3526,46 @@
 
         hit.addEventListener('mousemove', (ev) => updateChartScrub(ev.clientX));
         hit.addEventListener('mouseleave', resetChartScrub);
+        hit.addEventListener('blur', resetChartScrub);
+        hit.addEventListener('keydown', (ev) => {
+          if (ev.key === 'ArrowLeft') {
+            ev.preventDefault();
+            kbIdx = Math.max(0, kbIdx - 1);
+            showPointReadout(coords[kbIdx]);
+          } else if (ev.key === 'ArrowRight') {
+            ev.preventDefault();
+            kbIdx = Math.min(coords.length - 1, kbIdx + 1);
+            showPointReadout(coords[kbIdx]);
+          } else if (ev.key === 'Home') {
+            ev.preventDefault();
+            kbIdx = 0;
+            showPointReadout(coords[kbIdx]);
+          } else if (ev.key === 'End') {
+            ev.preventDefault();
+            kbIdx = coords.length - 1;
+            showPointReadout(coords[kbIdx]);
+          }
+        });
 
-        let touchScrubbing = false;
+        let activePointerId = null;
         hit.addEventListener('pointerdown', (ev) => {
-          if (ev.pointerType === 'mouse') return;
+          if (ev.pointerType === 'mouse' || activePointerId !== null) return;
           ev.stopPropagation();
-          touchScrubbing = true;
+          activePointerId = ev.pointerId;
           updateChartScrub(ev.clientX);
         });
         hit.addEventListener('pointermove', (ev) => {
-          if (!touchScrubbing || ev.pointerType === 'mouse') return;
+          if (ev.pointerId !== activePointerId || ev.pointerType === 'mouse') return;
           ev.stopPropagation();
           updateChartScrub(ev.clientX);
         });
         hit.addEventListener('pointerup', (ev) => {
-          if (ev.pointerType === 'mouse') return;
-          touchScrubbing = false;
+          if (ev.pointerId !== activePointerId) return;
+          activePointerId = null;
         });
         hit.addEventListener('pointercancel', (ev) => {
-          if (ev.pointerType === 'mouse') return;
-          touchScrubbing = false;
+          if (ev.pointerId !== activePointerId) return;
+          activePointerId = null;
           resetChartScrub();
         });
       }
@@ -3330,8 +3575,11 @@
       box.querySelectorAll('.chart-tab').forEach((tab) => {
         tab.addEventListener('click', () => {
           rangeMode = tab.dataset.r;
-          box.querySelectorAll('.chart-tab').forEach((t) => t.classList.remove('active'));
-          tab.classList.add('active');
+          box.querySelectorAll('.chart-tab').forEach((t) => {
+            const act = t === tab;
+            t.classList.toggle('active', act);
+            t.setAttribute('aria-pressed', String(act));
+          });
           draw();
         });
       });
@@ -3343,10 +3591,12 @@
       const info = ZONING_META[Number(zPr.c)];
       if (!info) return '';
       const rates = [];
-      if (zPr.b) rates.push(`建ぺい率 ${zPr.b}%`);
-      if (zPr.f) rates.push(`容積率 ${zPr.f}%`);
+      const bNum = Number(zPr.b);
+      const fNum = Number(zPr.f);
+      if (Number.isFinite(bNum) && bNum > 0) rates.push(`建ぺい率 ${bNum}%`);
+      if (Number.isFinite(fNum) && fNum > 0) rates.push(`容積率 ${fNum}%`);
       const rateTxt = rates.length ? ` ｜ ${rates.join('・')}` : '';
-      return `<div class="popup-zoning-row"><span class="popup-zoning-dot" style="background:${info.color}"></span><span>${info.name}${rateTxt}</span></div>`;
+      return `<div class="popup-zoning-row"><span class="popup-zoning-dot" style="background:${info.color}"></span><span>${escapeHtml(info.name)}${rateTxt}</span></div>`;
     }
 
     function parseOutperformerSeries(pr) {
@@ -3363,9 +3613,10 @@
       return pts;
     }
 
-    // Helper: return only currently loaded & visible interactive layers
+    // Helper: return only currently loaded, visible, and non-transparent interactive layers
     function getQueryableLayers() {
       const out = [];
+      const roadOpVisible = Number(document.getElementById('opacitySlider').value) > 0;
       if (map.getLayer('japan-points') && map.getLayoutProperty('japan-points', 'visibility') !== 'none') {
         out.push('japan-points');
       }
@@ -3383,20 +3634,20 @@
           out.push('railways-abandoned');
         }
       }
-      if (areNormalRoadsVisible()) {
+      if (roadOpVisible && areNormalRoadsVisible()) {
         if (map.getLayer('tokyo-line') && map.getLayoutProperty('tokyo-line', 'visibility') !== 'none') {
           out.push('tokyo-line');
         }
       }
-      if (isHotspotRoadMode() || areNormalRoadsVisible()) {
+      if (roadOpVisible && (isHotspotRoadMode() || areNormalRoadsVisible())) {
         for (const id of roadLayerIds) {
           if (map.getLayer(id)) out.push(id);
         }
       }
-      if (areNormalRoadsVisible() && isOverviewZoom() && map.getLayer('japan-overview') && map.getLayoutProperty('japan-overview', 'visibility') !== 'none') {
+      if (roadOpVisible && areNormalRoadsVisible() && isOverviewZoom() && map.getLayer('japan-overview') && map.getLayoutProperty('japan-overview', 'visibility') !== 'none') {
         out.push('japan-overview');
       }
-      if (isHotspotRoadMode() && isHotspotOverviewZoom() && map.getLayer('outperformers-overview') && map.getLayoutProperty('outperformers-overview', 'visibility') !== 'none') {
+      if (roadOpVisible && isHotspotRoadMode() && isHotspotOverviewZoom() && map.getLayer('outperformers-overview') && map.getLayoutProperty('outperformers-overview', 'visibility') !== 'none') {
         out.push('outperformers-overview');
       }
       if (zoningEnabled && map.getLayer('zoning-fill') && map.getLayoutProperty('zoning-fill', 'visibility') !== 'none') {
@@ -3416,6 +3667,14 @@
     });
     map.on('moveend', () => {
       isMapMoving = false;
+      if (timelineHiddenByPopup && activeMapPopup && isMobileView()) {
+        const el = activeMapPopup.getElement();
+        if (el) {
+          const r = el.getBoundingClientRect();
+          const onScreen = r.right > 0 && r.left < window.innerWidth && r.bottom > 0 && r.top < window.innerHeight;
+          if (!onScreen) restoreTimelineHiddenByPopup();
+        }
+      }
     });
 
     const supportsHover = !window.matchMedia || window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -3468,7 +3727,10 @@
       const tlBar = document.getElementById('timelineBar');
       const tlBtn = document.getElementById('mobileTimelineBtn');
       if (tlBar) tlBar.classList.remove('mobile-timeline-hidden');
-      if (tlBtn) tlBtn.classList.add('active');
+      if (tlBtn) {
+        tlBtn.classList.add('active');
+        tlBtn.setAttribute('aria-expanded', 'true');
+      }
     }
 
     function closeActiveMapPopup() {
@@ -3546,18 +3808,26 @@
       if (allowCollapseTimeline && bounds.tlVisible && (bounds.safeBottom - bounds.safeTop - 16) < 120) {
         stopPlayback();
         tlBar.classList.add('mobile-timeline-hidden');
-        if (tlBtn) tlBtn.classList.remove('active');
+        if (tlBtn) {
+          tlBtn.classList.remove('active');
+          tlBtn.setAttribute('aria-expanded', 'false');
+        }
         timelineHiddenByPopup = true;
         bounds = measureBounds();
       }
       const { safeTop, safeBottom, safeLeft, safeRight } = bounds;
+      const rawAvailH = Math.floor(safeBottom - safeTop - 16);
+      if (!allowCollapseTimeline && rawAvailH < 88) {
+        closeActiveMapPopup();
+        return;
+      }
 
       if (contentEl) {
         const cappedW = Math.min(320, Math.max(180, Math.floor(safeRight - safeLeft - 8)));
         el.style.maxWidth = `${cappedW}px`;
         contentEl.style.width = `${cappedW}px`;
         contentEl.style.maxWidth = `${cappedW}px`;
-        const availHeight = Math.max(72, Math.floor(safeBottom - safeTop - 16));
+        const availHeight = Math.max(88, rawAvailH);
         contentEl.style.maxHeight = `${availHeight}px`;
       }
 
@@ -3594,8 +3864,10 @@
       const popup = new maplibregl.Popup(popupOpts).setLngLat(lngLat);
       popup._isPricePopup = opts.isPricePopup !== false;
       popup._isHotspotPopup = Boolean(opts.isHotspotPopup);
+      popup._popupKind = opts.popupKind || (popup._isHotspotPopup ? 'hotspot' : (popup._isPricePopup ? 'price' : 'other'));
       popup._railwayPopupKind = opts.railwayPopupKind || null;
       popup._railwayYear = opts.railwayYear ?? null;
+      popup._railwayCats = opts.railwayCats || null;
       if (isHtml) popup.setHTML(content);
       else popup.setDOMContent(content);
       popup.on('close', () => {
@@ -3607,8 +3879,8 @@
       popup.addTo(map);
       activeMapPopup = popup;
 
+      if (popup._isPricePopup) stopPlayback();
       if (mobile) {
-        if (popup._isPricePopup) stopPlayback();
         fitActivePopupToMobileViewport({ allowPan: true, requireOnScreen: false, allowCollapseTimeline: true });
       }
       return popup;
@@ -3635,31 +3907,36 @@
         else if (!jpFeat) { jpFeat = f; }
       }
 
-      // Priority: explicit official pin -> hotspot spot -> railway station -> railway line -> abandoned track -> Tokyo official -> nationwide road -> overview dot -> zoning
-      const pointHit = ptFeat || (!hsFeat && !stFeat && !railFeat && !abRailFeat && !tokyoFeat && !jpFeat ? ovFeat : null);
+      // Priority: when Hotspot Spot mode is active, prioritize hotspot spot over official pin at same coordinate;
+      // otherwise: official pin -> hotspot spot -> station -> railway -> abandoned -> Tokyo official -> road -> overview -> zoning
+      const preferHotspot = isHotspotSpotMode() && hsFeat;
+      const pointHit = preferHotspot ? null : (ptFeat || (!hsFeat && !stFeat && !railFeat && !abRailFeat && !tokyoFeat && !jpFeat ? ovFeat : null));
       const hsHit = hsFeat || (!stFeat && !railFeat && !abRailFeat && !tokyoFeat && !jpFeat ? hsOvFeat : null);
       const tl = activeTimeline();
       if (pointHit) {
         const pr = pointHit.properties;
         const p26 = Number(pr.p);
         const py = pr[tl.prop] !== undefined ? Number(pr[tl.prop]) : null;
+        const hasEraData = currentMode === 'rate' || (py && py > 0);
         const displayP = (currentMode !== 'rate' && py && py > 0) ? py : p26;
         const displayYear = (currentMode !== 'rate' && py && py > 0) ? tl.year : 2026;
         const yen = Math.round(displayP * 1000).toLocaleString();
         const tsuboMan = Math.round((displayP * 3.305785) / 10).toLocaleString();
-        const color = currentMode === 'rate'
-          ? valueToColor(computeFeatureRate(pr, currentRatePeriod), activeStops())
-          : valueToColor(displayP, activeStops());
-        const stationHtml = pr.s ? `最寄駅：${pr.s}${pr.d ? `（約${Number(pr.d).toLocaleString()}m）` : ''}` : '';
-        const zoningHtml = pr.z ? `用途地域：${pr.z}` : '';
+        const color = !hasEraData && tl.year !== 2026
+          ? '#b0bac4'
+          : (currentMode === 'rate'
+            ? valueToColor(computeFeatureRate(pr, currentRatePeriod), activeStops())
+            : valueToColor(displayP, activeStops()));
+        const stationHtml = pr.s ? `最寄駅：${escapeHtml(pr.s)}${pr.d ? `（約${Number(pr.d).toLocaleString()}m）` : ''}` : '';
+        const zoningHtml = pr.z ? `用途地域：${escapeHtml(pr.z)}` : '';
         const sublineHtml = displayYear !== 2026
           ? `<div class="popup-subline">2026年最新：<strong>${p26.toLocaleString()} 千円/㎡</strong>（${displayYear}→2026年 <span class="${rateClassOf(((p26 - displayP) / displayP) * 100)}">${formatRate(((p26 - displayP) / displayP) * 100)}</span>）</div>`
           : (currentMode !== 'rate' && tl.year !== 2026 ? `<div class="popup-subline">※${tl.year}年時点の観測データなし（最新2026年を表示）</div>` : '');
 
         const wrap = document.createElement('div');
         wrap.innerHTML = `
-          <div><span class="popup-badge">${pr.t || ''}</span><span class="popup-badge">${pr.u || ''}</span><span class="popup-badge era">${displayYear}年</span></div>
-          <div class="popup-addr">${pr.a || ''}</div>
+          <div><span class="popup-badge">${escapeHtml(pr.t || '')}</span><span class="popup-badge">${escapeHtml(pr.u || '')}</span><span class="popup-badge era">${displayYear}年</span></div>
+          <div class="popup-addr">${escapeHtml(pr.a || '')}</div>
           <div class="popup-price"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>${displayP.toLocaleString()} <span class="popup-unit">千円/㎡</span></div>
           <div class="popup-tsubo">坪単価：約 ${tsuboMan} 万円/坪（${yen} 円/㎡）</div>
           ${sublineHtml}
@@ -3670,9 +3947,10 @@
         const series = parsePointSeries(pr);
         mountHistoryChart(wrap.querySelector('.chart-slot'), series, {
           title: `公式地価の推移（${series.length ? `${series[0].year}〜${series[series.length - 1].year}年` : ''}・千円/㎡）`,
-          highlightYear: tl.year
+          highlightYear: activeHighlightYear(),
+          isAnnual: Boolean(pr.hy !== undefined && pr.h)
         });
-        openMapPopup(e.lngLat, wrap, false, { offset: 10, maxWidth: '350px' });
+        openMapPopup(e.lngLat, wrap, false, { offset: 10, maxWidth: '350px', popupKind: ptFeat ? 'point' : 'overview' });
         return;
       }
 
@@ -3738,9 +4016,10 @@
         const series = parseOutperformerSeries(pr);
         mountHistoryChart(wrap.querySelector('.chart-slot'), series, {
           title: `地価推移（${series.length ? `${series[0].year}〜${series[series.length - 1].year}年` : ''}・千円/㎡）`,
-          highlightYear: baseYearNum
+          highlightYear: baseYearNum,
+          isAnnual: Boolean(pr.hy !== undefined && pr.h)
         });
-        openMapPopup(e.lngLat, wrap, false, { offset: 10, maxWidth: '350px', isPricePopup: false, isHotspotPopup: true });
+        openMapPopup(e.lngLat, wrap, false, { offset: 10, maxWidth: '350px', isPricePopup: false, isHotspotPopup: true, popupKind: 'hotspot' });
         return;
       }
 
@@ -3749,6 +4028,8 @@
         const yr = activeRailwayYear();
         const yrLabel = formatRailwayYearLabel(yr);
         const catNum = railwayCategory !== 'all' ? Number(railwayCategory) : Number(pr.c || 4);
+        const stCats = [1, 2, 3, 4].filter((c) => Number(pr[`c${c}`]) === 1);
+        if (stCats.length === 0) stCats.push(Number(pr.c || 4));
         const info = RAILWAY_META[catNum] || RAILWAY_META[4];
         const stColor = railwayCategoryColor(catNum);
         const nLines = Number(pr.n || 1);
@@ -3772,7 +4053,7 @@
             ${histHtml}
           </div>
           <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道時系列データ 2025年度（N05-25）」（非商用利用限定・2025年末時点収録）</div>
-        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, railwayPopupKind: 'station', railwayYear: yr });
+        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, popupKind: 'railway', railwayPopupKind: 'station', railwayYear: yr, railwayCats: stCats });
         return;
       }
 
@@ -3802,7 +4083,7 @@
             <div style="margin-top:3px;"><strong>供用開始：</strong>${openTxt} ／ <strong>変遷：</strong>${statusTxt}</div>
           </div>
           <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道時系列データ 2025年度（N05-25）」（非商用利用限定・2025年末時点収録）</div>
-        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, railwayPopupKind: 'line', railwayYear: yr });
+        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, popupKind: 'railway', railwayPopupKind: 'line', railwayYear: yr, railwayCats: [catNum] });
         return;
       }
 
@@ -3827,7 +4108,7 @@
             <div style="margin-top:3px;"><strong>供用開始：</strong>${openTxt} ／ <strong>廃止：</strong>${abYr}年</div>
           </div>
           <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道時系列データ 2025年度（N05-25）」（非商用利用限定・1991年以降の廃止区間）</div>
-        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, railwayPopupKind: 'abandoned', railwayYear: yr });
+        `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, popupKind: 'railway', railwayPopupKind: 'abandoned', railwayYear: yr, railwayCats: [catNum] });
         return;
       }
 
@@ -3840,18 +4121,25 @@
         const tsuboMan = Math.round((p * 3.305785) / 10).toLocaleString();
         const color = valueToColor(p, activeStops());
         // Helper: exact point-to-segment distance in meters across LineString / MultiLineString
-        function pointToLineDistM(lng, lat, geom) {
+        // with exact per-segment bbox pre-rejection (never rejects long roads passing near click point)
+        function pointToLineDistM(lng, lat, geom, maxDistM = Infinity) {
           if (!geom || !geom.coordinates) return Infinity;
           const mPerLat = 110574;
           const mPerLng = 111320 * Math.cos((lat * Math.PI) / 180);
           const lines = geom.type === 'MultiLineString' ? geom.coordinates : [geom.coordinates];
           let minD2 = Infinity;
+          const cap = Number.isFinite(maxDistM) ? maxDistM : Infinity;
           for (const line of lines) {
             for (let i = 0; i < line.length - 1; i++) {
               const ax = (line[i][0] - lng) * mPerLng;
               const ay = (line[i][1] - lat) * mPerLat;
               const bx = (line[i + 1][0] - lng) * mPerLng;
               const by = (line[i + 1][1] - lat) * mPerLat;
+              if (cap < Infinity) {
+                if ((ax > cap && bx > cap) || (ax < -cap && bx < -cap) || (ay > cap && by > cap) || (ay < -cap && by < -cap)) {
+                  continue;
+                }
+              }
               const dx = bx - ax, dy = by - ay;
               const len2 = dx * dx + dy * dy;
               const t = len2 > 0 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / len2)) : 0;
@@ -3863,56 +4151,63 @@
           return Math.sqrt(minD2);
         }
 
-        let underPr = jpFeat ? jpFeat.properties : null;
-        // At wide zooms (z < 11) residential roads are thinned in nationwide tiles;
-        // search only within 400m using actual point-to-segment distance to preserve accurate local history.
-        if (!underPr && roadsEnabled && map.getZoom() < 11) {
-          const activeRoadLayers = roadLayerIds.filter((id) => map.getLayer(id));
-          if (activeRoadLayers.length > 0) {
-            const MAX_FALLBACK_M = 400;
-            const dLat = MAX_FALLBACK_M / 110574;
-            const dLng = MAX_FALLBACK_M / (111320 * Math.cos((e.lngLat.lat * Math.PI) / 180));
-            const corners = [
-              map.project([e.lngLat.lng - dLng, e.lngLat.lat - dLat]),
-              map.project([e.lngLat.lng + dLng, e.lngLat.lat - dLat]),
-              map.project([e.lngLat.lng - dLng, e.lngLat.lat + dLat]),
-              map.project([e.lngLat.lng + dLng, e.lngLat.lat + dLat])
-            ];
-            const bbox = [
-              [Math.min(...corners.map((c) => c.x)) - 2, Math.min(...corners.map((c) => c.y)) - 2],
-              [Math.max(...corners.map((c) => c.x)) + 2, Math.max(...corners.map((c) => c.y)) + 2]
-            ];
-            const nearFeats = map.queryRenderedFeatures(bbox, { layers: activeRoadLayers });
-            let best = null, bestDist = MAX_FALLBACK_M;
-            for (const nf of nearFeats) {
-              const distM = pointToLineDistM(e.lngLat.lng, e.lngLat.lat, nf.geometry);
-              if (distM <= bestDist) {
-                bestDist = distM;
-                best = nf;
+        // Lookup nationwide road history independent of minPriceSlider:
+        // Fast O(1) path when no price filter is active and road directly hit under cursor;
+        // otherwise scan only loaded road sources intersecting click point with exact per-segment bbox reject.
+        let underPr = null;
+        let underDistM = Infinity;
+        const minFilterActive = Number(document.getElementById('minPriceSlider').value) > 0;
+        if (!minFilterActive && jpFeat) {
+          underPr = jpFeat.properties;
+          underDistM = 0;
+        } else {
+          const maxSearchM = map.getZoom() < 11 ? 400 : 80;
+          for (let i = 0; i < ROAD_PART_BOUNDS.length; i++) {
+            const [w, s, east, n] = ROAD_PART_BOUNDS[i];
+            if (e.lngLat.lng < w - 0.01 || e.lngLat.lng > east + 0.01 || e.lngLat.lat < s - 0.01 || e.lngLat.lat > n + 0.01) continue;
+            const srcId = `japan_roads_${i}`;
+            if (!map.getSource(srcId)) continue;
+            const srcFeats = map.querySourceFeatures(srcId, { sourceLayer: 'roads' });
+            for (const sf of srcFeats) {
+              const g = sf.geometry;
+              if (!g || !g.coordinates) continue;
+              const limit = Math.min(maxSearchM, underDistM);
+              const dM = pointToLineDistM(e.lngLat.lng, e.lngLat.lat, g, limit);
+              if (dM < underDistM && dM <= maxSearchM) {
+                underDistM = dM;
+                underPr = sf.properties;
+                if (dM < 0.01) break;
               }
             }
-            if (best) underPr = best.properties;
+            if (underDistM < 0.01) break;
+          }
+          if (!underPr && jpFeat) {
+            underPr = jpFeat.properties;
+            underDistM = 0;
           }
         }
+        const historyMetaNote = underPr
+          ? (underDistM > 40 ? `（近傍約${Math.round(underDistM)}mの推定道路から参照）` : '')
+          : '（この地点付近の過去推移データは現在ズームで取得できませんでした）';
 
         const wrap = document.createElement('div');
         wrap.innerHTML = `
-          <div><span class="popup-badge">${pr.w || '東京23区'}</span><span class="popup-badge">公式 固定資産税路線価</span></div>
+          <div><span class="popup-badge">${escapeHtml(pr.w || '東京23区')}</span><span class="popup-badge">公式 固定資産税路線価</span></div>
           <div class="popup-price" style="margin-top:6px;"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>${p.toLocaleString()} <span class="popup-unit">千円/㎡</span></div>
           <div class="popup-tsubo">坪単価：約 ${tsuboMan} 万円/坪（${yen} 円/㎡）</div>
           ${buildZoningBadgeHtml(zPr)}
           ${underPr ? buildDeltaBadgesHtml(underPr) : ''}
           <div class="chart-slot"></div>
-          <div class="popup-meta">※路線価は令和6基準年度（東京都主税局）。推移グラフ・騰落率は近隣の公示・調査地価ベース。</div>
+          <div class="popup-meta">※路線価は令和6基準年度（東京都主税局）。推移グラフ・騰落率は近隣の公示・調査地価ベース${historyMetaNote}。</div>
         `;
         if (underPr) {
           const series = parseMilestoneSeries(underPr);
           mountHistoryChart(wrap.querySelector('.chart-slot'), series, {
             title: '周辺公示地価の推定推移（1991〜2026年・千円/㎡）',
-            highlightYear: tl.year
+            highlightYear: activeHighlightYear()
           });
         }
-        openMapPopup(e.lngLat, wrap, false, { offset: 10, maxWidth: '350px' });
+        openMapPopup(e.lngLat, wrap, false, { offset: 10, maxWidth: '350px', popupKind: 'tokyo' });
         return;
       }
 
@@ -3967,24 +4262,27 @@
             title: '周辺推定地価の推移（1991〜2026年主要時点・千円/㎡）',
             highlightYear: baseYearNum
           });
-          openMapPopup(e.lngLat, wrap, false, { offset: 10, maxWidth: '350px', isPricePopup: false, isHotspotPopup: true });
+          openMapPopup(e.lngLat, wrap, false, { offset: 10, maxWidth: '350px', isPricePopup: false, isHotspotPopup: true, popupKind: 'hotspot' });
           return;
         }
         const py = pr[tl.prop] !== undefined ? Number(pr[tl.prop]) : null;
+        const missingSelectedEra = currentMode !== 'rate' && tl.year !== 2026 && !(py && py > 0);
         const displayP = (currentMode !== 'rate' && py && py > 0) ? py : p26;
         const displayYear = (currentMode !== 'rate' && py && py > 0) ? tl.year : 2026;
         const yen = Math.round(displayP * 1000).toLocaleString();
         const tsuboMan = Math.round((displayP * 3.305785) / 10).toLocaleString();
-        const color = currentMode === 'rate'
-          ? valueToColor(computeFeatureRate(pr, currentRatePeriod), activeStops())
-          : valueToColor(displayP, activeStops());
+        const color = missingSelectedEra
+          ? '#b0bac4'
+          : (currentMode === 'rate'
+            ? valueToColor(computeFeatureRate(pr, currentRatePeriod), activeStops())
+            : valueToColor(displayP, activeStops()));
         const sublineHtml = displayYear !== 2026
           ? `<div class="popup-subline">2026年推定：<strong>${p26.toLocaleString()} 千円/㎡</strong>（${displayYear}→2026年 <span class="${rateClassOf(((p26 - displayP) / displayP) * 100)}">${formatRate(((p26 - displayP) / displayP) * 100)}</span>）</div>`
-          : '';
+          : (missingSelectedEra ? `<div class="popup-subline">※${tl.year}年時点の推定データなし（最新2026年を代替表示）</div>` : '');
 
         const wrap = document.createElement('div');
         wrap.innerHTML = `
-          <div><span class="popup-badge">推定地価</span><span class="popup-badge era">${displayYear}年</span></div>
+          <div><span class="popup-badge">推定地価</span><span class="popup-badge era">${displayYear}年${missingSelectedEra ? '（代替）' : ''}</span></div>
           <div class="popup-price" style="margin-top:6px;"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${color};margin-right:6px;vertical-align:middle;"></span>${displayP.toLocaleString()} <span class="popup-unit">千円/㎡</span></div>
           <div class="popup-tsubo">坪単価：約 ${tsuboMan} 万円/坪（${yen} 円/㎡）</div>
           ${sublineHtml}
@@ -3996,9 +4294,9 @@
         const series = parseMilestoneSeries(pr);
         mountHistoryChart(wrap.querySelector('.chart-slot'), series, {
           title: '周辺推定地価の推移（1991〜2026年・千円/㎡）',
-          highlightYear: tl.year
+          highlightYear: activeHighlightYear()
         });
-        openMapPopup(e.lngLat, wrap, false, { offset: 10, maxWidth: '350px' });
+        openMapPopup(e.lngLat, wrap, false, { offset: 10, maxWidth: '350px', popupKind: 'road' });
         return;
       }
 
@@ -4007,17 +4305,19 @@
         if (info) {
           const catLbl = info.cat === 'res' ? '住居系' : (info.cat === 'com' ? '商業系' : '工業系');
           const specs = [];
-          if (zPr.b) specs.push(`建ぺい率：<strong>${zPr.b}%</strong>`);
-          if (zPr.f) specs.push(`容積率：<strong>${zPr.f}%</strong>`);
+          const bNum = Number(zPr.b);
+          const fNum = Number(zPr.f);
+          if (Number.isFinite(bNum) && bNum > 0) specs.push(`建ぺい率：<strong>${bNum}%</strong>`);
+          if (Number.isFinite(fNum) && fNum > 0) specs.push(`容積率：<strong>${fNum}%</strong>`);
           openMapPopup(e.lngLat, `
               <div><span class="popup-badge">都市計画 用途地域</span><span class="popup-badge">${catLbl}</span></div>
               <div style="font-size:15px;font-weight:800;color:#111;margin-top:6px;display:flex;align-items:center;gap:7px;">
                 <span style="display:inline-block;width:13px;height:13px;border-radius:3px;background:${info.color};border:1px solid rgba(0,0,0,0.2);flex-shrink:0;"></span>
-                <span>${info.name}</span>
+                <span>${escapeHtml(info.name)}</span>
               </div>
               ${specs.length ? `<div style="margin-top:6px;font-size:12.5px;color:#1f2937;">${specs.join('　／　')}</div>` : ''}
-              <div class="popup-meta">${info.desc}<br>※出典：国土交通省「都市計画決定情報データ 2024年度（A55-24）」</div>
-            `, true, { offset: 8, maxWidth: '320px', isPricePopup: false });
+              <div class="popup-meta">${escapeHtml(info.desc)}<br>※出典：国土交通省「都市計画決定情報データ 2024年度（A55-24）」（参考情報）</div>
+            `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, popupKind: 'zoning' });
         }
       }
     });
@@ -4031,21 +4331,65 @@
       }
     }
 
+    function syncAllAriaPressed() {
+      const selectors = [
+        '#modeChips .chip',
+        '#ratePeriodChips .chip',
+        '#basemapChips .chip',
+        '#hazardChips .hazard-chip',
+        '#hazardStyleSeg button',
+        '#hazardOrderSeg button',
+        '#zoningCatSeg button',
+        '#railwayCatSeg button',
+        '#railwayStyleSeg button',
+        '#railwayEraSeg button',
+        '#hotspotViewSeg button',
+        '#hotspotYearSeg button',
+        '#hotspotBenchSeg button',
+        '#hotspotDirSeg button',
+        '#hotspotUseSeg button',
+        '#roadsToggleBtn',
+        '#zoningToggleBtn',
+        '#railwayToggleBtn',
+        '#hotspotToggleBtn'
+      ];
+      document.querySelectorAll(selectors.join(',')).forEach((el) => {
+        el.setAttribute('aria-pressed', String(el.classList.contains('active')));
+      });
+    }
+
     document.getElementById('roadsToggleBtn').addEventListener('click', () => {
       cancelPendingYearSlider();
       if (hotspotEnabled) {
         hotspotEnabled = false;
         roadsEnabled = true;
+        if (currentMode === 'rate') {
+          currentMode = lastPriceMode;
+          document.querySelectorAll('#modeChips .chip').forEach((b) => {
+            b.classList.toggle('active', b.dataset.mode === currentMode);
+          });
+          document.getElementById('ratePeriodPanel').classList.remove('visible');
+        }
         syncHotspotLayers();
+        syncAllAriaPressed();
         return;
       }
       roadsEnabled = !roadsEnabled;
-      if (!roadsEnabled) stopPlayback();
+      if (!roadsEnabled) {
+        stopPlayback();
+        if (activeMapPopup && (activeMapPopup._popupKind === 'road' || activeMapPopup._popupKind === 'tokyo' || activeMapPopup._popupKind === 'overview')) {
+          closeActiveMapPopup();
+        }
+      }
       syncRoadVisibility();
+      syncAllAriaPressed();
     });
 
     function setMode(mode) {
       cancelPendingYearSlider();
+      if (activeMapPopup && activeMapPopup._isPricePopup) {
+        closeActiveMapPopup();
+      }
       if (hotspotEnabled) {
         hotspotEnabled = false;
         roadsEnabled = true;
@@ -4062,6 +4406,7 @@
       document.getElementById('ratePeriodPanel').classList.toggle('visible', mode === 'rate');
       if (mode === 'rate') stopPlayback();
       applyMapStyle();
+      syncAllAriaPressed();
     }
 
     document.querySelectorAll('#modeChips .chip').forEach((btn) => {
@@ -4073,17 +4418,19 @@
         currentRatePeriod = btn.dataset.period;
         document.querySelectorAll('#ratePeriodChips .chip').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        if (currentMode !== 'rate') {
+        if (currentMode !== 'rate' || hotspotEnabled || !roadsEnabled) {
           setMode('rate');
         } else {
+          if (activeMapPopup && activeMapPopup._isPricePopup) closeActiveMapPopup();
           applyMapStyle();
+          syncAllAriaPressed();
         }
       });
     });
 
     function selectYearIndex(idx) {
       cancelPendingYearSlider();
-      if (isMobileView() && activeMapPopup && activeMapPopup._isPricePopup) {
+      if (activeMapPopup && activeMapPopup._isPricePopup) {
         closeActiveMapPopup();
       }
       if (hotspotEnabled) {
@@ -4103,6 +4450,7 @@
         document.getElementById('ratePeriodPanel').classList.remove('visible');
       }
       applyMapStyle();
+      syncAllAriaPressed();
     }
 
     document.getElementById('yearSlider').addEventListener('input', (e) => {
@@ -4132,12 +4480,16 @@
       playBtn.textContent = '▶';
       playBtn.classList.remove('playing');
       playBtn.title = '1991年〜2026年を自動再生';
+      playBtn.setAttribute('aria-label', '1991年から2026年を自動再生');
     }
 
     playBtn.addEventListener('click', () => {
       if (playTimer) {
         stopPlayback();
         return;
+      }
+      if (activeMapPopup && activeMapPopup._isPricePopup) {
+        closeActiveMapPopup();
       }
       if (currentYearIdx >= TIMELINE.length - 1) {
         selectYearIndex(0);
@@ -4147,6 +4499,7 @@
       playBtn.textContent = '⏸';
       playBtn.classList.add('playing');
       playBtn.title = '再生を停止';
+      playBtn.setAttribute('aria-label', '自動再生を停止');
       playTimer = setInterval(() => {
         if (currentYearIdx >= TIMELINE.length - 1) {
           stopPlayback();
@@ -4229,7 +4582,7 @@
       }
       sec.classList.add('visible');
       syncLegendCardVisibility();
-      const styleTxt = hazardStyle === 'dark_hazard' ? '暗影表示・' : '';
+      const styleTxt = hazardStyle === 'dark_hazard' ? '暗影・位置把握用・' : '';
       title.textContent = `ハザード凡例（${styleTxt}国交省）`;
       grid.innerHTML = '';
 
@@ -4246,6 +4599,14 @@
         div.innerHTML = `<span class="legend-color" style="background:${it.color}"></span><span>${it.label}</span>`;
         grid.appendChild(div);
       });
+      const existingNote = sec.querySelector('.hazard-dark-note');
+      if (existingNote) existingNote.remove();
+      if (isDark) {
+        const n = document.createElement('div');
+        n.className = 'hazard-dark-note';
+        n.textContent = '※暗影表示は浸水・土砂範囲の把握用です。正確な深度・区分判読は「地価モノクロ」または「両方カラー」をご利用ください。';
+        sec.appendChild(n);
+      }
     }
 
     function syncHazardLayers() {
@@ -4277,6 +4638,7 @@
         document.querySelectorAll('#hazardStyleSeg button').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         syncHazardLayers();
+        syncAllAriaPressed();
       });
     });
 
@@ -4291,6 +4653,7 @@
           btn.classList.add('active');
         }
         syncHazardLayers();
+        syncAllAriaPressed();
       });
     });
 
@@ -4298,6 +4661,7 @@
       activeHazards.clear();
       document.querySelectorAll('#hazardChips .hazard-chip').forEach((b) => b.classList.remove('active'));
       syncHazardLayers();
+      syncAllAriaPressed();
     });
 
     document.querySelectorAll('#hazardOrderSeg button').forEach((btn) => {
@@ -4306,6 +4670,7 @@
         document.querySelectorAll('#hazardOrderSeg button').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         applyHazardOrder();
+        syncAllAriaPressed();
       });
     });
 
@@ -4316,6 +4681,7 @@
       const v = Number(hazardOpacitySlider.value);
       hazardOpacity = v / 100;
       hazardOpacityVal.textContent = `${v}%`;
+      hazardOpacitySlider.setAttribute('aria-valuetext', `${v}%`);
       if (hazardOpacityRaf) return;
       hazardOpacityRaf = requestAnimationFrame(() => {
         hazardOpacityRaf = 0;
@@ -4377,7 +4743,11 @@
 
     document.getElementById('zoningToggleBtn').addEventListener('click', () => {
       zoningEnabled = !zoningEnabled;
+      if (!zoningEnabled && activeMapPopup && activeMapPopup._popupKind === 'zoning') {
+        closeActiveMapPopup();
+      }
       syncZoningLayers();
+      syncAllAriaPressed();
     });
 
     document.querySelectorAll('#zoningCatSeg button').forEach((btn) => {
@@ -4385,7 +4755,9 @@
         zoningCategory = btn.dataset.zcat;
         document.querySelectorAll('#zoningCatSeg button').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
+        if (activeMapPopup && activeMapPopup._popupKind === 'zoning') closeActiveMapPopup();
         syncZoningLayers();
+        syncAllAriaPressed();
       });
     });
 
@@ -4401,6 +4773,7 @@
       const v = Number(zoningOpacitySlider.value);
       zoningOpacity = v / 100;
       zoningOpacityVal.textContent = `${v}%`;
+      zoningOpacitySlider.setAttribute('aria-valuetext', `${v}%`);
       if (zoningOpacityRaf) return;
       zoningOpacityRaf = requestAnimationFrame(() => {
         zoningOpacityRaf = 0;
@@ -4532,9 +4905,12 @@
       if (activeMapPopup && activeMapPopup._railwayPopupKind) {
         const kind = activeMapPopup._railwayPopupKind;
         const yearChanged = activeMapPopup._railwayYear !== yr;
+        const cats = activeMapPopup._railwayCats || [];
+        const catHidden = railwayCategory !== 'all' && !cats.includes(Number(railwayCategory));
         if (
           !railwaysEnabled ||
           yearChanged ||
+          catHidden ||
           (kind === 'station' && !railwayStationsEnabled) ||
           (kind === 'abandoned' && !railwayShowAbandoned)
         ) {
@@ -4542,7 +4918,10 @@
         } else {
           const sw = activeMapPopup.getElement()?.querySelector('[data-rail-swatch]');
           if (sw) {
-            const col = railwayCategoryColor(Number(sw.dataset.railCat) || 4);
+            const catForSwatch = (kind === 'station' && railwayCategory !== 'all')
+              ? Number(railwayCategory)
+              : (Number(sw.dataset.railCat) || 4);
+            const col = railwayCategoryColor(catForSwatch);
             if (sw.dataset.railSwatch === 'station') sw.style.borderColor = col;
             else sw.style.background = col;
           }
@@ -4571,6 +4950,7 @@
     document.getElementById('railwayToggleBtn').addEventListener('click', () => {
       railwaysEnabled = !railwaysEnabled;
       syncRailwayLayers();
+      syncAllAriaPressed();
     });
 
     document.querySelectorAll('#railwayCatSeg button').forEach((btn) => {
@@ -4579,6 +4959,7 @@
         document.querySelectorAll('#railwayCatSeg button').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         syncRailwayFilterAndUI();
+        syncAllAriaPressed();
       });
     });
 
@@ -4745,6 +5126,7 @@
       } else {
         el.textContent = `±${thr}pt以上`;
       }
+      if (sl) sl.setAttribute('aria-valuetext', el.textContent);
     }
 
     function renderHotspotLegend() {
@@ -4810,8 +5192,9 @@
     }
 
     function syncHotspotLayers() {
+      cancelPendingYearSlider();
       cancelPendingHotspotThr();
-      if (activeMapPopup && activeMapPopup._isHotspotPopup) {
+      if (activeMapPopup && (activeMapPopup._isHotspotPopup || (hotspotEnabled && activeMapPopup._isPricePopup))) {
         closeActiveMapPopup();
       }
       if (hotspotEnabled) stopPlayback();
@@ -4870,6 +5253,7 @@
     document.getElementById('hotspotToggleBtn').addEventListener('click', () => {
       hotspotEnabled = !hotspotEnabled;
       syncHotspotLayers();
+      syncAllAriaPressed();
     });
 
     document.querySelectorAll('#hotspotViewSeg button').forEach((btn) => {
@@ -4878,6 +5262,7 @@
         document.querySelectorAll('#hotspotViewSeg button').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         syncHotspotLayers();
+        syncAllAriaPressed();
       });
     });
 
@@ -4887,6 +5272,7 @@
         document.querySelectorAll('#hotspotYearSeg button').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         syncHotspotLayers();
+        syncAllAriaPressed();
       });
     });
 
@@ -4896,6 +5282,7 @@
         document.querySelectorAll('#hotspotBenchSeg button').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         syncHotspotLayers();
+        syncAllAriaPressed();
       });
     });
 
@@ -4905,6 +5292,7 @@
         document.querySelectorAll('#hotspotDirSeg button').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         syncHotspotLayers();
+        syncAllAriaPressed();
       });
     });
 
@@ -4914,6 +5302,7 @@
         document.querySelectorAll('#hotspotUseSeg button').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         syncHotspotLayers();
+        syncAllAriaPressed();
       });
     });
 
@@ -4962,13 +5351,22 @@
         document.querySelectorAll('#basemapChips .chip').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         applyBasemap(target);
+        syncAllAriaPressed();
       });
     });
 
-    document.getElementById('toggleTokyoOfficial').addEventListener('change', syncTokyoVisibility);
+    document.getElementById('toggleTokyoOfficial').addEventListener('change', (e) => {
+      if (!e.target.checked && activeMapPopup && activeMapPopup._popupKind === 'tokyo') {
+        closeActiveMapPopup();
+      }
+      syncTokyoVisibility();
+    });
     document.getElementById('togglePoints').addEventListener('change', (e) => {
       const on = e.target.checked;
       if (on) ensurePointsLayer();
+      if (!on && activeMapPopup && activeMapPopup._popupKind === 'point') {
+        closeActiveMapPopup();
+      }
       if (map.getLayer('japan-points')) {
         map.setLayoutProperty('japan-points', 'visibility', on ? 'visible' : 'none');
       }
@@ -4982,27 +5380,21 @@
     opacitySlider.addEventListener('input', () => {
       const v = Number(opacitySlider.value);
       opacityVal.textContent = `${v}%`;
+      opacitySlider.setAttribute('aria-valuetext', `${v}%`);
       if (roadOpacityRaf) return;
       roadOpacityRaf = requestAnimationFrame(() => {
         roadOpacityRaf = 0;
-        const op = Number(opacitySlider.value) / 100;
-        roadLayerIds.forEach((id) => {
-          if (map.getLayer(id)) map.setPaintProperty(id, 'line-opacity', op);
-        });
-        if (map.getLayer('japan-overview')) {
-          map.setPaintProperty('japan-overview', 'circle-opacity', buildOverviewOpacityExpr(op));
-        }
-        if (map.getLayer('outperformers-overview')) {
-          map.setPaintProperty('outperformers-overview', 'circle-opacity', buildOverviewOpacityExpr(op));
-        }
-        if (map.getLayer('tokyo-line')) map.setPaintProperty('tokyo-line', 'line-opacity', op);
+        applyCurrentRoadOpacity();
       });
     });
 
     let filterRaf = 0;
     document.getElementById('minPriceSlider').addEventListener('input', () => {
-      const v = Number(document.getElementById('minPriceSlider').value);
-      document.getElementById('minPriceVal').textContent = v === 0 ? 'すべて' : `${v.toLocaleString()}千円〜`;
+      const sl = document.getElementById('minPriceSlider');
+      const v = Number(sl.value);
+      const txt = v === 0 ? 'すべて' : `${v.toLocaleString()}千円〜`;
+      document.getElementById('minPriceVal').textContent = txt;
+      sl.setAttribute('aria-valuetext', txt);
       if (filterRaf) return;
       filterRaf = requestAnimationFrame(() => {
         filterRaf = 0;
@@ -5040,12 +5432,14 @@
       const mobile = window.matchMedia('(max-width: 768px)').matches;
       const cp = document.getElementById('controlPanel');
       const lc = document.getElementById('legendCard');
+      const cb = document.getElementById('creditsModalBackdrop');
+      const creditsOpen = Boolean(cb && cb.classList.contains('visible'));
       const cpOpen = Boolean(mobile && cp && cp.classList.contains('mobile-open'));
       const lcOpen = Boolean(mobile && lc && lc.classList.contains('mobile-legend-open'));
-      const overlayOpen = cpOpen || lcOpen;
+      const overlayOpen = cpOpen || lcOpen || creditsOpen;
 
       if (cp) {
-        const closed = mobile && !cpOpen;
+        const closed = creditsOpen || (mobile && !cpOpen);
         cp.inert = closed;
         if (closed) {
           cp.setAttribute('aria-hidden', 'true');
@@ -5066,7 +5460,7 @@
         }
       }
       if (lc) {
-        const closed = mobile && !lcOpen;
+        const closed = creditsOpen || (mobile && !lcOpen);
         lc.inert = closed;
         if (closed) {
           lc.setAttribute('aria-hidden', 'true');
@@ -5111,6 +5505,7 @@
       mobileBackdrop.classList.remove('visible');
       mobileMenuBtn.setAttribute('aria-expanded', 'false');
       mobileLegendBtn.classList.remove('active');
+      mobileLegendBtn.setAttribute('aria-expanded', 'false');
       syncMobileSheetA11y();
       if (restoreFocus && mobile) {
         if (wasSheetOpen) {
@@ -5123,9 +5518,11 @@
     }
 
     function openMobileSheet() {
+      cancelPendingSearch();
       setSearchError('');
       legendCard.classList.remove('mobile-legend-open');
       mobileLegendBtn.classList.remove('active');
+      mobileLegendBtn.setAttribute('aria-expanded', 'false');
       controlPanel.classList.add('mobile-open');
       mobileBackdrop.classList.add('visible');
       mobileMenuBtn.setAttribute('aria-expanded', 'true');
@@ -5135,12 +5532,14 @@
 
     function toggleMobileLegend() {
       if (legendCard.classList.contains('hidden')) return;
+      cancelPendingSearch();
       setSearchError('');
       const willOpen = !legendCard.classList.contains('mobile-legend-open');
       closeMobileOverlays(!willOpen);
       if (willOpen) {
         legendCard.classList.add('mobile-legend-open');
         mobileLegendBtn.classList.add('active');
+        mobileLegendBtn.setAttribute('aria-expanded', 'true');
         mobileBackdrop.classList.add('visible');
         syncMobileSheetA11y();
         mobileLegendCloseBtn.focus();
@@ -5154,6 +5553,7 @@
       }
       const collapsed = panelBody.classList.toggle('collapsed');
       collapseBtn.textContent = collapsed ? '+' : '−';
+      collapseBtn.setAttribute('aria-expanded', String(!collapsed));
     });
 
     mobileMenuBtn.addEventListener('click', () => {
@@ -5171,6 +5571,7 @@
       timelineHiddenByPopup = false;
       const hidden = timelineBarEl.classList.toggle('mobile-timeline-hidden');
       mobileTimelineBtn.classList.toggle('active', !hidden);
+      mobileTimelineBtn.setAttribute('aria-expanded', String(!hidden));
       if (hidden) stopPlayback();
       if (isMobileView()) fitActivePopupToMobileViewport();
     });
@@ -5188,6 +5589,35 @@
       selectYearIndex(currentYearIdx);
     });
 
+    // Credits / Attribution License Modal
+    const creditsBackdrop = document.getElementById('creditsModalBackdrop');
+    const creditsModal = document.getElementById('creditsModal');
+    const openCreditsBtn = document.getElementById('openCreditsBtn');
+    const closeCreditsBtn = document.getElementById('closeCreditsBtn');
+    let creditsPrevFocus = null;
+    function openCreditsModal() {
+      creditsPrevFocus = document.activeElement;
+      creditsBackdrop.classList.add('visible');
+      syncMobileSheetA11y();
+      closeCreditsBtn.focus();
+    }
+    function closeCreditsModal() {
+      if (!creditsBackdrop.classList.contains('visible')) return;
+      creditsBackdrop.classList.remove('visible');
+      syncMobileSheetA11y();
+      if (creditsPrevFocus && typeof creditsPrevFocus.focus === 'function') {
+        creditsPrevFocus.focus();
+      } else {
+        openCreditsBtn.focus();
+      }
+      creditsPrevFocus = null;
+    }
+    openCreditsBtn.addEventListener('click', openCreditsModal);
+    closeCreditsBtn.addEventListener('click', closeCreditsModal);
+    creditsBackdrop.addEventListener('click', (e) => {
+      if (e.target === creditsBackdrop) closeCreditsModal();
+    });
+
     // Cancel pending search & auto-close mobile sheet/stale popup when selecting a city jump chip
     document.querySelectorAll('#jumpChips .chip').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -5201,10 +5631,22 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && isMobileView()) {
-        if (controlPanel.classList.contains('mobile-open') || legendCard.classList.contains('mobile-legend-open')) {
-          closeMobileOverlays();
-        }
+      if (e.key !== 'Escape') return;
+      if (creditsBackdrop.classList.contains('visible')) {
+        closeCreditsModal();
+        return;
+      }
+      if (isMobileView() && (controlPanel.classList.contains('mobile-open') || legendCard.classList.contains('mobile-legend-open'))) {
+        closeMobileOverlays();
+        return;
+      }
+      if (activeMapPopup) {
+        closeActiveMapPopup();
+        return;
+      }
+      if (activeSearchError || searchAbortCtrl) {
+        cancelPendingSearch();
+        setSearchError('');
       }
     });
 
@@ -5219,14 +5661,19 @@
 
     let activeSearchError = '';
     function syncSearchErrorUI() {
+      const hasErr = Boolean(activeSearchError);
       if (isMobileView()) {
         mobileSearchMsgText.textContent = activeSearchError;
-        mobileSearchMsg.classList.toggle('visible', Boolean(activeSearchError));
+        mobileSearchMsg.classList.toggle('visible', hasErr);
         searchMsg.textContent = '';
+        mobileSearchInput.setAttribute('aria-invalid', String(hasErr));
+        searchInput.removeAttribute('aria-invalid');
       } else {
         searchMsg.textContent = activeSearchError;
         mobileSearchMsgText.textContent = '';
         mobileSearchMsg.classList.remove('visible');
+        searchInput.setAttribute('aria-invalid', String(hasErr));
+        mobileSearchInput.removeAttribute('aria-invalid');
       }
     }
     function setSearchError(msg) {
@@ -5235,15 +5682,28 @@
     }
 
     const handleViewportChange = () => {
+      const prevActive = document.activeElement;
+      const mobile = isMobileView();
       closeActiveMapPopup();
-      if (!isMobileView()) {
+      if (!mobile) {
         closeMobileOverlays(false);
         timelineBarEl.classList.remove('mobile-timeline-hidden');
         mobileTimelineBtn.classList.add('active');
+        mobileTimelineBtn.setAttribute('aria-expanded', 'true');
       }
       syncCollapseBtnLabel();
       syncMobileSheetA11y();
       syncSearchErrorUI();
+      // Preserve keyboard focus across 768px breakpoint crossing instead of stranding inside inert/hidden DOM
+      if (prevActive && prevActive !== document.body) {
+        if (!mobile && prevActive === mobileSearchInput) {
+          searchInput.focus();
+        } else if (mobile && (prevActive === searchInput || controlPanel.contains(prevActive))) {
+          mobileSearchInput.focus();
+        } else if (!mobile && (prevActive === mobileLegendCloseBtn || prevActive === mobileMenuBtn || prevActive === mobileLegendBtn)) {
+          collapseBtn.focus();
+        }
+      }
     };
     if (mobileMedia.addEventListener) {
       mobileMedia.addEventListener('change', handleViewportChange);
@@ -5260,18 +5720,36 @@
     });
     syncCollapseBtnLabel();
     syncMobileSheetA11y();
+    syncAllAriaPressed();
 
     let searchSeq = 0;
     let searchAbortCtrl = null;
+    let searchTimeoutId = 0;
+    function setSearchBusy(busy) {
+      searchBtn.disabled = busy;
+      mobileSearchBtn.disabled = busy;
+      searchBtn.textContent = busy ? '検索中' : '移動';
+      mobileSearchBtn.textContent = busy ? '検索中' : '検索';
+      searchInput.setAttribute('aria-busy', String(busy));
+      mobileSearchInput.setAttribute('aria-busy', String(busy));
+    }
     function cancelPendingSearch() {
       searchSeq++;
+      if (searchTimeoutId) {
+        clearTimeout(searchTimeoutId);
+        searchTimeoutId = 0;
+      }
       if (searchAbortCtrl) {
         searchAbortCtrl.abort();
         searchAbortCtrl = null;
       }
+      setSearchBusy(false);
     }
 
-    mobileSearchMsgClose.addEventListener('click', () => setSearchError(''));
+    mobileSearchMsgClose.addEventListener('click', () => {
+      setSearchError('');
+      mobileSearchInput.focus();
+    });
     mobileSearchInput.addEventListener('input', () => {
       cancelPendingSearch();
       searchInput.value = mobileSearchInput.value;
@@ -5282,8 +5760,14 @@
       mobileSearchInput.value = searchInput.value;
       setSearchError('');
     });
-    map.on('dragstart', () => { if (isMobileView()) setSearchError(''); });
-    map.on('click', () => { if (isMobileView()) setSearchError(''); });
+    map.on('dragstart', () => {
+      cancelPendingSearch();
+      setSearchError('');
+    });
+    map.on('click', () => {
+      cancelPendingSearch();
+      if (isMobileView()) setSearchError('');
+    });
 
     async function doSearch(isMobile = false) {
       const inputEl = isMobile ? mobileSearchInput : searchInput;
@@ -5292,20 +5776,34 @@
       cancelPendingSearch();
       const seq = searchSeq;
       const ctrl = new AbortController();
+      let timedOut = false;
       searchAbortCtrl = ctrl;
+      setSearchBusy(true);
       setSearchError('');
-      // Keep desktop and mobile search inputs synced
       searchInput.value = q;
       mobileSearchInput.value = q;
+      searchTimeoutId = setTimeout(() => {
+        timedOut = true;
+        ctrl.abort();
+      }, 10000);
       try {
         const res = await fetch(`https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(q)}`, { signal: ctrl.signal });
+        if (seq !== searchSeq) return;
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const items = await res.json();
         if (seq !== searchSeq) return;
-        if (!items || items.length === 0) {
+        if (!Array.isArray(items)) throw new Error('Invalid search response');
+        if (items.length === 0) {
           setSearchError('該当する場所が見つかりませんでした');
           return;
         }
-        const [lon, lat] = items[0].geometry.coordinates;
+        const coords = items[0]?.geometry?.coordinates;
+        if (!Array.isArray(coords) || coords.length < 2) throw new Error('Missing coordinates');
+        const lon = coords[0];
+        const lat = coords[1];
+        if (typeof lon !== 'number' || typeof lat !== 'number' || !Number.isFinite(lon) || !Number.isFinite(lat) || lon < -180 || lon > 180 || lat < -90 || lat > 90) {
+          throw new Error('Out-of-range coordinates');
+        }
         if (isMobileView()) {
           closeActiveMapPopup();
           if (document.activeElement === mobileSearchInput) {
@@ -5314,10 +5812,22 @@
         }
         map.flyTo({ center: [lon, lat], zoom: 13.8, duration: 1000 });
       } catch (err) {
-        if (seq !== searchSeq || (err && err.name === 'AbortError')) return;
+        if (seq !== searchSeq) return;
+        if (timedOut) {
+          setSearchError('検索がタイムアウトしました（時間をおいて再試行してください）');
+          return;
+        }
+        if (err && err.name === 'AbortError') return;
         setSearchError('検索に失敗しました（ネットワークを確認してください）');
       } finally {
-        if (searchAbortCtrl === ctrl) searchAbortCtrl = null;
+        if (searchAbortCtrl === ctrl) {
+          if (searchTimeoutId) {
+            clearTimeout(searchTimeoutId);
+            searchTimeoutId = 0;
+          }
+          searchAbortCtrl = null;
+          setSearchBusy(false);
+        }
       }
     }
     let searchComposing = false;
