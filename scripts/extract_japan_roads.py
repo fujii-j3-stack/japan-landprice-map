@@ -37,12 +37,61 @@ HIGHWAY_CLASS = {
 
 BIN_DEG = 0.025        # ~2.5km for 2026 price interpolation
 MAX_DIST_KM = 1.6
+MAX_CAND_DIST_KM = 3.0
+MAX_CAND_D2 = MAX_CAND_DIST_KM * MAX_CAND_DIST_KM
 K_NEAREST = 8
 HIST_BIN_DEG = 0.05    # ~5km for matched-point historical ratio interpolation
 MAX_HIST_DIST_KM = 6.0
 K_HIST = 8
 RATIO_GRID_SCALE = 500  # 0.002 deg (~180m) cache for smooth ratio field
 CHUNK_Z = 8
+
+
+def round_road_price(val):
+    """Round estimated road land price (thousand yen/m2) keeping sub-10 accuracy without urban bloat."""
+    if val < 2.0:
+        v = max(0.1, round(val, 2))
+    elif val < 10.0:
+        v = round(val, 1)
+    else:
+        v = round(val)
+    return int(v) if v == int(v) else v
+
+
+def polyline_midpoint(coords):
+    """Return geometric arc-length midpoint [lon, lat] (0-ULP symmetric under reversal)."""
+    n = len(coords)
+    if n == 0:
+        return None
+    if n == 1:
+        return coords[0]
+    if n == 2:
+        return [(coords[0][0] + coords[1][0]) * 0.5, (coords[0][1] + coords[1][1]) * 0.5]
+    # Canonicalize traversal direction lexicographically so forward and reversed inputs run identical FP ops
+    rev = list(reversed(coords))
+    pts = rev if rev < coords else coords
+    seg_lens = []
+    total_len = 0.0
+    for i in range(n - 1):
+        cos_lat = max(0.2, math.cos(math.radians((pts[i][1] + pts[i + 1][1]) * 0.5)))
+        dx = (pts[i + 1][0] - pts[i][0]) * cos_lat
+        dy = pts[i + 1][1] - pts[i][1]
+        d = math.hypot(dx, dy)
+        seg_lens.append(d)
+        total_len += d
+    if total_len <= 0.0:
+        return pts[0]
+    half = total_len * 0.5
+    acc = 0.0
+    for i, d in enumerate(seg_lens):
+        if acc + d >= half and d > 0.0:
+            t = (half - acc) / d
+            return [
+                pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t,
+                pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t,
+            ]
+        acc += d
+    return pts[-1]
 
 
 def lon2tile(lon, z):
@@ -67,8 +116,8 @@ for item in pts:
     if p <= 0:
         continue
     logp = math.log(p)
-    bx = int(lon / BIN_DEG)
-    by = int(lat / BIN_DEG)
+    bx = math.floor(lon / BIN_DEG)
+    by = math.floor(lat / BIN_DEG)
     bins.setdefault((bx, by), []).append((lon, lat, logp, r))
 
     log_ratios = [
@@ -76,8 +125,8 @@ for item in pts:
         for mv in milestones
     ]
     if any(lr is not None for lr in log_ratios):
-        hbx = int(lon / HIST_BIN_DEG)
-        hby = int(lat / HIST_BIN_DEG)
+        hbx = math.floor(lon / HIST_BIN_DEG)
+        hby = math.floor(lat / HIST_BIN_DEG)
         hist_bins.setdefault((hbx, hby), []).append((lon, lat, log_ratios))
 
 print(
@@ -87,20 +136,24 @@ print(
 
 
 def interpolate_current(lon, lat):
-    bx0 = int(lon / BIN_DEG)
-    by0 = int(lat / BIN_DEG)
-    cos_lat = math.cos(math.radians(lat))
+    cos_lat = max(0.2, math.cos(math.radians(lat)))
+    lon_deg = MAX_CAND_DIST_KM / (111.32 * cos_lat)
+    lat_deg = MAX_CAND_DIST_KM / 110.57
+    bx_min = math.floor((lon - lon_deg) / BIN_DEG)
+    bx_max = math.floor((lon + lon_deg) / BIN_DEG)
+    by_min = math.floor((lat - lat_deg) / BIN_DEG)
+    by_max = math.floor((lat + lat_deg) / BIN_DEG)
     cands = []
-    for dx in (-1, 0, 1):
-        for dy in (-1, 0, 1):
-            lst = bins.get((bx0 + dx, by0 + dy))
+    for bx in range(bx_min, bx_max + 1):
+        for by in range(by_min, by_max + 1):
+            lst = bins.get((bx, by))
             if not lst:
                 continue
             for plon, plat, logp, rate in lst:
                 dkm_x = (lon - plon) * 111.32 * cos_lat
                 dkm_y = (lat - plat) * 110.57
                 d2 = dkm_x * dkm_x + dkm_y * dkm_y
-                if d2 <= 9.0:
+                if d2 <= MAX_CAND_D2:
                     cands.append((d2, logp, rate))
     if not cands:
         return None
@@ -119,7 +172,9 @@ def interpolate_current(lon, lat):
         if rate is not None:
             r_w_sum += w
             r_sum += w * rate
-    return max(1, round(math.exp(lp_sum / w_sum))), (round(r_sum / r_w_sum, 1) if r_w_sum > 0 else 0.0)
+    p_exact = math.exp(lp_sum / w_sum)
+    r_est = round(r_sum / r_w_sum, 1) if r_w_sum > 0 else None
+    return p_exact, r_est
 
 
 ratio_cache = {}
@@ -135,14 +190,18 @@ def interpolate_hist_ratios(lon, lat):
 
     qlon = gk[0] / RATIO_GRID_SCALE
     qlat = gk[1] / RATIO_GRID_SCALE
-    hbx0 = int(qlon / HIST_BIN_DEG)
-    hby0 = int(qlat / HIST_BIN_DEG)
-    cos_lat = math.cos(math.radians(qlat))
+    cos_lat = max(0.2, math.cos(math.radians(qlat)))
+    lon_deg = MAX_HIST_DIST_KM / (111.32 * cos_lat)
+    lat_deg = MAX_HIST_DIST_KM / 110.57
+    hbx_min = math.floor((qlon - lon_deg) / HIST_BIN_DEG)
+    hbx_max = math.floor((qlon + lon_deg) / HIST_BIN_DEG)
+    hby_min = math.floor((qlat - lat_deg) / HIST_BIN_DEG)
+    hby_max = math.floor((qlat + lat_deg) / HIST_BIN_DEG)
 
     cands = []
-    for dx in (-1, 0, 1):
-        for dy in (-1, 0, 1):
-            lst = hist_bins.get((hbx0 + dx, hby0 + dy))
+    for hbx in range(hbx_min, hbx_max + 1):
+        for hby in range(hby_min, hby_max + 1):
+            lst = hist_bins.get((hbx, hby))
             if not lst:
                 continue
             for plon, plat, log_ratios in lst:
@@ -188,11 +247,14 @@ def interpolate_hist_ratios(lon, lat):
     return res
 
 
-def attach_history_props(props, p, lon, lat):
+def attach_history_props(props, p_exact, lon, lat):
+    # Clear stale historical attributes first so --enrich-only never retains outdated values
+    for key in MILESTONE_KEYS:
+        props.pop(key, None)
     ratios = interpolate_hist_ratios(lon, lat)
     for key, ratio in zip(MILESTONE_KEYS, ratios):
         if ratio is not None:
-            props[key] = max(1, round(p * ratio))
+            props[key] = round_road_price(p_exact * ratio)
 
 
 def enrich_existing_chunks():
@@ -213,14 +275,22 @@ def enrich_existing_chunks():
                     continue
                 feat = json.loads(line)
                 coords = feat["geometry"]["coordinates"]
-                mid = coords[len(coords) // 2]
+                mid = polyline_midpoint(coords)
                 props = feat["properties"]
                 if props.get("c") not in (0, 1, 2):
                     raise RuntimeError(
                         f"Chunk {fname} lacks road class 'c'. Run full OSM extraction (without --enrich-only) first."
                     )
-                p = props["p"]
-                attach_history_props(props, p, mid[0], mid[1])
+                est = interpolate_current(mid[0], mid[1])
+                if est is None:
+                    continue
+                p_exact, r = est
+                props["p"] = round_road_price(p_exact)
+                if r is not None:
+                    props["r"] = r
+                else:
+                    props.pop("r", None)
+                attach_history_props(props, p_exact, mid[0], mid[1])
                 fout.write(json.dumps(feat, separators=(",", ":")) + "\n")
                 count += 1
         os.replace(tmp_path, src_path)
@@ -284,13 +354,15 @@ def extract_from_osm():
             if len(coords) < 2:
                 return
 
-            mid = coords[len(coords) // 2]
+            mid = polyline_midpoint(coords)
             est = interpolate_current(mid[0], mid[1])
             if est is None:
                 return
-            p, r = est
-            props = {"p": p, "r": r, "c": HIGHWAY_CLASS.get(hw, 0)}
-            attach_history_props(props, p, mid[0], mid[1])
+            p_exact, r = est
+            props = {"p": round_road_price(p_exact), "c": HIGHWAY_CLASS.get(hw, 0)}
+            if r is not None:
+                props["r"] = r
+            attach_history_props(props, p_exact, mid[0], mid[1])
 
             lons = [c[0] for c in coords]
             lats = [c[1] for c in coords]

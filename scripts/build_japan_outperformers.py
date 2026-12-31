@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import re
 import statistics
@@ -120,9 +121,10 @@ def clean_str(v):
 
 def parse_float(v):
     try:
-        return float(v)
+        val = float(v)
     except (TypeError, ValueError):
         return None
+    return val if math.isfinite(val) else None
 
 
 def r1(v):
@@ -220,7 +222,9 @@ def main():
             hy, h_str, base_prices_yen = extract_history(pr, hkeys)
             if not base_prices_yen:
                 continue
-            lon, lat = f["geometry"]["coordinates"][:2]
+            lon, lat = parse_float(f["geometry"]["coordinates"][0]), parse_float(f["geometry"]["coordinates"][1])
+            if lon is None or lat is None or not (120.0 <= lon <= 155.0 and 20.0 <= lat <= 48.0):
+                continue
             p26 = r1(yen26 / 1000.0)
             addr = clean_str(pr.get(ak))
             mname = extract_muni_name(code, addr)
@@ -361,13 +365,20 @@ def main():
         )
 
     out_path = os.path.join(PROC_DIR, "japan_outperformers.geojson")
-    with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(
-            {"type": "FeatureCollection", "features": features},
-            f,
-            ensure_ascii=False,
-            separators=(",", ":"),
-        )
+    tmp_path = out_path + ".tmp"
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(
+                {"type": "FeatureCollection", "features": features},
+                f,
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+        os.replace(tmp_path, out_path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        raise
 
     mb = os.path.getsize(out_path) / 1024 / 1024
     use_counts = Counter(f["properties"]["u"] for f in features)

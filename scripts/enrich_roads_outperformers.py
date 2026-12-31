@@ -23,6 +23,52 @@ IDW_SMOOTH = 0.015       # matches extract_japan_roads.py smoothing parameter
 GRID_SCALE = 500         # 0.002 deg (~180-220m) spatial cache cell
 
 
+def polyline_midpoint(coords):
+    """Return geometric arc-length midpoint [lon, lat] (0-ULP symmetric under reversal)."""
+    n = len(coords)
+    if n == 0:
+        return None
+    if n == 1:
+        return coords[0]
+    if n == 2:
+        return [(coords[0][0] + coords[1][0]) * 0.5, (coords[0][1] + coords[1][1]) * 0.5]
+    # Canonicalize traversal direction lexicographically so forward and reversed inputs run identical FP ops
+    rev = list(reversed(coords))
+    pts = rev if rev < coords else coords
+    seg_lens = []
+    total_len = 0.0
+    for i in range(n - 1):
+        cos_lat = max(0.2, math.cos(math.radians((pts[i][1] + pts[i + 1][1]) * 0.5)))
+        dx = (pts[i + 1][0] - pts[i][0]) * cos_lat
+        dy = pts[i + 1][1] - pts[i][1]
+        d = math.hypot(dx, dy)
+        seg_lens.append(d)
+        total_len += d
+    if total_len <= 0.0:
+        return pts[0]
+    half = total_len * 0.5
+    acc = 0.0
+    for i, d in enumerate(seg_lens):
+        if acc + d >= half and d > 0.0:
+            t = (half - acc) / d
+            return [
+                pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t,
+                pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t,
+            ]
+        acc += d
+    return pts[-1]
+
+
+def parse_finite(v):
+    if v is None:
+        return None
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return None
+    return x if math.isfinite(x) else None
+
+
 def load_outperformer_bins():
     if not os.path.exists(OUTPERFORMERS_FILE):
         raise RuntimeError(
@@ -37,14 +83,11 @@ def load_outperformer_bins():
     for feat in gj["features"]:
         lon, lat = feat["geometry"]["coordinates"][:2]
         pr = feat["properties"]
-        vals = tuple(
-            float(pr[k]) if (k in pr and pr[k] is not None) else None
-            for k in DIFF_KEYS
-        )
+        vals = tuple(parse_finite(pr.get(k)) for k in DIFF_KEYS)
         if not any(v is not None for v in vals):
             continue
-        bx = int(lon / BIN_DEG)
-        by = int(lat / BIN_DEG)
+        bx = math.floor(lon / BIN_DEG)
+        by = math.floor(lat / BIN_DEG)
         bins.setdefault((bx, by), []).append((lon, lat, vals))
         count += 1
     return bins, count
@@ -61,17 +104,18 @@ def make_interpolator(bins):
 
         lon = gx / GRID_SCALE
         lat = gy / GRID_SCALE
-        bx0 = int(lon / BIN_DEG)
-        by0 = int(lat / BIN_DEG)
         cos_lat = max(0.2, math.cos(math.radians(lat)))
-        # Scale bin search radius with latitude so FALLBACK_DIST_KM is always 100% covered even in northern Hokkaido
-        dx_span = max(1, math.ceil((FALLBACK_DIST_KM / (111.32 * cos_lat)) / BIN_DEG))
-        dy_span = max(1, math.ceil((FALLBACK_DIST_KM / 110.57) / BIN_DEG))
+        lon_deg = FALLBACK_DIST_KM / (111.32 * cos_lat)
+        lat_deg = FALLBACK_DIST_KM / 110.57
+        bx_min = math.floor((lon - lon_deg) / BIN_DEG)
+        bx_max = math.floor((lon + lon_deg) / BIN_DEG)
+        by_min = math.floor((lat - lat_deg) / BIN_DEG)
+        by_max = math.floor((lat + lat_deg) / BIN_DEG)
 
         cands = []
-        for dx in range(-dx_span, dx_span + 1):
-            for dy in range(-dy_span, dy_span + 1):
-                lst = bins.get((bx0 + dx, by0 + dy))
+        for bx in range(bx_min, bx_max + 1):
+            for by in range(by_min, by_max + 1):
+                lst = bins.get((bx, by))
                 if not lst:
                     continue
                 for plon, plat, vals in lst:
@@ -89,23 +133,29 @@ def make_interpolator(bins):
 
         out_pairs = []
         for idx in range(NUM_KEYS):
-            # Prefer points within 2.5 km; fall back to up to 4.5 km if none exist for that base year
-            w_sum = 0.0
-            v_sum = 0.0
-            n_used = 0
+            # Prefer up to K_NEAREST valid points within 2.5 km; if none exist, average up to K_NEAREST within 4.5 km
+            near = []
+            far = []
             for d2, vals in cands:
-                if d2 > NEAR_DIST_KM2 and n_used > 0:
-                    break
                 v = vals[idx]
                 if v is None:
                     continue
-                w = 1.0 / (d2 + IDW_SMOOTH)
-                w_sum += w
-                v_sum += w * v
-                n_used += 1
-                if n_used >= K_NEAREST:
-                    break
-            if w_sum > 0.0:
+                if d2 <= NEAR_DIST_KM2:
+                    near.append((d2, v))
+                    if len(near) >= K_NEAREST:
+                        break
+                elif not near:
+                    far.append((d2, v))
+                    if len(far) >= K_NEAREST:
+                        break
+            chosen = near if near else far
+            if chosen:
+                w_sum = 0.0
+                v_sum = 0.0
+                for d2, v in chosen:
+                    w = 1.0 / (d2 + IDW_SMOOTH)
+                    w_sum += w
+                    v_sum += w * v
                 out_pairs.append((DIFF_KEYS[idx], int(round(v_sum / w_sum))))
 
         res_tuple = tuple(out_pairs)
@@ -147,7 +197,7 @@ def main():
                         props.pop(dk, None)
 
                     coords = feat["geometry"]["coordinates"]
-                    mid = coords[len(coords) // 2]
+                    mid = polyline_midpoint(coords)
                     gx = int(round(mid[0] * GRID_SCALE))
                     gy = int(round(mid[1] * GRID_SCALE))
                     pairs = interp_cell(gx, gy)

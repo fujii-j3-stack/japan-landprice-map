@@ -1513,7 +1513,7 @@
     <div class="panel-header">
       <div>
         <h1 class="panel-title" id="panelTitle">日本全国 地価・路線価マップ</h1>
-        <div class="panel-subtitle">1983〜2026年 地価公示＋地価調査（47,021地点）＋東京23区公式</div>
+        <div class="panel-subtitle">1983〜2026年 地価公示＋地価調査（46,606地点）＋東京23区公式</div>
       </div>
       <button class="collapse-btn" id="collapseBtn" title="パネルを開閉">−</button>
     </div>
@@ -1979,7 +1979,8 @@
       const bp = cfg.baseProp;
       const pExpr = ['to-number', ['get', 'p'], 0];
       const bExpr = ['to-number', ['get', bp], 0];
-      const pctExpr = ['*', ['/', ['-', pExpr, bExpr], ['max', 1, bExpr]], 100];
+      const safeDenom = ['case', ['>', bExpr, 0], bExpr, 1];
+      const pctExpr = ['*', ['/', ['-', pExpr, bExpr], safeDenom], 100];
       const stepExpr = ['step', pctExpr, stops[0].color];
       for (let i = 1; i < stops.length; i++) {
         stepExpr.push(stops[i].min, stops[i].color);
@@ -3135,7 +3136,7 @@
       const p26 = Number(pr.p);
       if (!p26 || p26 <= 0) return '';
       const defs = [
-        { lbl: '前年比', val: pr.r !== undefined ? Number(pr.r) : null },
+        { lbl: '前年比', val: pr.r !== undefined && pr.r !== null ? Number(pr.r) : null },
         { lbl: '5年比', val: computeFeatureRate(pr, '5y') },
         { lbl: '10年比', val: computeFeatureRate(pr, '10y') },
         { lbl: 'コロナ前比', val: computeFeatureRate(pr, 'covid') },
