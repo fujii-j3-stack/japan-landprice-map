@@ -540,8 +540,184 @@
       border-top: 2.5px dashed #64748b;
       flex-shrink: 0;
     }
+
+    /* 500m Population Mesh Overlay Panel */
+    .pop-card {
+      margin-top: 8px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+    }
+    .pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .pop-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #115e59;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .pop-badge {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: #ccfbf1;
+      color: #0f766e;
+    }
+    .pop-toggle-btn {
+      border: 1px solid #5eead4;
+      background: #fff;
+      color: #0f766e;
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .pop-toggle-btn:hover { background: #ccfbf1; }
+    .pop-toggle-btn.active {
+      background: #0f766e;
+      border-color: #0f766e;
+      color: #fff;
+    }
+    .pop-controls {
+      display: none;
+      margin-top: 7px;
+      padding-top: 7px;
+      border-top: 1px dashed #99f6e4;
+    }
+    .pop-controls.visible { display: block; }
+    .pop-subrow {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 5px;
+      font-size: 10.5px;
+      color: #115e59;
+      white-space: nowrap;
+    }
+    .pop-subrow:first-child { margin-top: 0; }
+    .pop-subrow.hidden-row { display: none; }
+    .pop-seg {
+      display: inline-flex;
+      border: 1px solid #5eead4;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .pop-seg button {
+      border: none;
+      background: transparent;
+      color: #115e59;
+      padding: 3px 6px;
+      font-size: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1.25;
+    }
+    .pop-seg button.active {
+      background: #0f766e;
+      color: #fff;
+      font-weight: 700;
+    }
+    .pop-future-row {
+      display: none;
+      margin-top: 5px;
+    }
+    .pop-future-row.visible { display: block; }
+    .pop-future-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 3px;
+    }
+    .pop-future-chips button {
+      border: 1px solid #99f6e4;
+      background: #fff;
+      color: #115e59;
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 10px;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+    .pop-future-chips button.active {
+      background: #4f46e5;
+      border-color: #4f46e5;
+      color: #fff;
+      font-weight: 700;
+    }
+    .pop-check {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+      font-size: 11px;
+      color: #115e59;
+      cursor: pointer;
+    }
+    .pop-note {
+      margin-top: 5px;
+      font-size: 9.8px;
+      line-height: 1.38;
+      color: #0f766e;
+    }
+    .pop-legend-sec {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid #e5e7eb;
+      display: none;
+    }
+    .pop-legend-sec.visible { display: block; }
+    .pop-legend-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #115e59;
+      margin-bottom: 4px;
+    }
+    .pop-legend-grid {
+      display: grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 3px 12px;
+      font-size: 10px;
+      color: #222;
+    }
+    .pop-legend-note {
+      margin-top: 4px;
+      font-size: 9.5px;
+      line-height: 1.35;
+      color: #475569;
+    }
+    .pop-stat-box {
+      margin-top: 7px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: #f0fdfa;
+      border: 1px solid #ccfbf1;
+      font-size: 11.5px;
+      color: #134e4a;
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+    }
+    .pop-stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
     .hazard-legend-sec.first-visible,
     .zoning-legend-sec.first-visible,
+    .pop-legend-sec.first-visible,
     .railway-legend-sec.first-visible,
     .hotspot-legend-sec.first-visible {
       margin-top: 0;
@@ -1394,6 +1570,7 @@
       }
       .layer-toggle-btn,
       .zoning-toggle-btn,
+      .pop-toggle-btn,
       .railway-toggle-btn,
       .hotspot-toggle-btn {
         min-height: 30px;
@@ -1402,6 +1579,7 @@
       }
       .hazard-subrow,
       .zoning-subrow,
+      .pop-subrow,
       .railway-subrow,
       .hotspot-subrow {
         flex-wrap: wrap;
@@ -1409,14 +1587,21 @@
       }
       .mini-seg button,
       .zoning-seg button,
+      .pop-seg button,
       .railway-seg button,
       .hotspot-seg button {
         min-height: 30px;
         padding: 5px 8px;
         font-size: 11px;
       }
+      .pop-future-chips button {
+        min-height: 28px;
+        padding: 4px 9px;
+        font-size: 11px;
+      }
       .toggle-list label,
       .zoning-check,
+      .pop-check,
       .railway-check,
       .hotspot-check {
         min-height: 32px;
@@ -1595,12 +1780,14 @@
       .mobile-mode-sub { display: none; }
       .mini-seg,
       .zoning-seg,
+      .pop-seg,
       .railway-seg,
       .hotspot-seg {
         flex-wrap: wrap;
       }
       .mini-seg button,
       .zoning-seg button,
+      .pop-seg button,
       .railway-seg button,
       .hotspot-seg button {
         padding: 5px 6px;
@@ -1757,6 +1944,58 @@
             <input id="zoningOpacitySlider" type="range" min="15" max="85" value="48" aria-label="用途地域の塗りの濃さ" aria-valuetext="48%" style="accent-color:#15803d;" />
             <span class="slider-val" id="zoningOpacityVal" style="color:#14532d;min-width:36px;">48%</span>
           </div>
+        </div>
+      </div>
+
+      <div class="pop-card">
+        <div class="pop-head">
+          <div class="pop-title">500mメッシュ人口 <span class="pop-badge" id="popBadge">1995〜2050年</span></div>
+          <button class="pop-toggle-btn" id="popToggleBtn">OFF</button>
+        </div>
+        <div class="pop-controls" id="popControls">
+          <div class="pop-subrow">
+            <span>表示</span>
+            <div class="pop-seg" id="popMetricSeg">
+              <button class="active" data-pmetric="density" aria-pressed="true">人口密度</button>
+              <button data-pmetric="growth" aria-pressed="false">人口増減(%)</button>
+            </div>
+          </div>
+          <div class="pop-subrow hidden-row" id="popPeriodRow">
+            <span>期間</span>
+            <div class="pop-seg" id="popPeriodSeg">
+              <button class="active" data-pperiod="5y" aria-pressed="true">5年比</button>
+              <button data-pperiod="past15" aria-pressed="false">05→20</button>
+              <button data-pperiod="past20" aria-pressed="false">00→20</button>
+              <button data-pperiod="future30" aria-pressed="false">20→50推計</button>
+            </div>
+          </div>
+          <div class="pop-subrow">
+            <span>年代</span>
+            <div class="pop-seg" id="popEraSeg">
+              <button class="active" data-pera="sync" aria-pressed="true">年代に連動</button>
+              <button data-pera="future" aria-pressed="false">将来推計(〜2050)</button>
+            </div>
+          </div>
+          <div class="pop-future-row" id="popFutureRow">
+            <div class="pop-future-chips" id="popFutureChips">
+              <button type="button" class="active" data-fyr="2025">2025</button>
+              <button type="button" data-fyr="2030">2030</button>
+              <button type="button" data-fyr="2035">2035</button>
+              <button type="button" data-fyr="2040">2040</button>
+              <button type="button" data-fyr="2045">2045</button>
+              <button type="button" data-fyr="2050">2050</button>
+            </div>
+          </div>
+          <label class="pop-check">
+            <input type="checkbox" id="popMonoCheck" checked style="accent-color:#0f766e;" />
+            路線価をモノクロ化（色被り防止）
+          </label>
+          <div class="slider-row" style="margin-top:5px;">
+            <label for="popOpacitySlider" style="color:#115e59;font-size:11px;white-space:nowrap;">塗りの濃さ</label>
+            <input id="popOpacitySlider" type="range" min="15" max="85" value="52" aria-label="500mメッシュ人口の塗りの濃さ" aria-valuetext="52%" style="accent-color:#0f766e;" />
+            <span class="slider-val" id="popOpacityVal" style="color:#115e59;min-width:36px;">52%</span>
+          </div>
+          <div class="pop-note" id="popSubNote"></div>
         </div>
       </div>
 
@@ -1925,6 +2164,11 @@
       <div class="zoning-legend-title" id="zoningLegendTitle">用途地域凡例（2024年・国交省）</div>
       <div class="zoning-legend-grid" id="zoningLegendGrid"></div>
     </div>
+    <div class="pop-legend-sec" id="popLegendSec">
+      <div class="pop-legend-title" id="popLegendTitle">500mメッシュ人口凡例</div>
+      <div class="pop-legend-grid" id="popLegendGrid"></div>
+      <div class="pop-legend-note" id="popLegendNote"></div>
+    </div>
     <div class="railway-legend-sec" id="railwayLegendSec">
       <div class="railway-legend-title" id="railwayLegendTitle">鉄道路線凡例（2025年・国交省）</div>
       <div class="railway-legend-grid" id="railwayLegendGrid"></div>
@@ -1951,6 +2195,7 @@
         <li><strong>全国地価（1983〜2026年）</strong>：国土交通省「国土数値情報 地価公示（<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-L01-2026.html" target="_blank" rel="noopener noreferrer">L01-26</a>）・都道府県地価調査（<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-L02-2026.html" target="_blank" rel="noopener noreferrer">L02-26</a>）」を加工（林地除外・対数IDW空間補間・市区町村平均比を算出）。道路上の地価は公示・調査地点からの推定値であり、相続税・固定資産税路線価そのものではありません。</li>
         <li><strong>東京23区 固定資産税路線価（令和6基準年度）</strong>：東京都主税局「東京都23区 令和6基準年度固定資産税路線価図データ」（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）をベクタータイル化。</li>
         <li><strong>都市計画 用途地域（全国13種）</strong>：国土交通省「国土数値情報 都市計画決定情報データ 2024年度（<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-A55-2024.html" target="_blank" rel="noopener noreferrer">A55-24</a>）」（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）。本データは参考情報です。建築確認・取引等の正式な確認は各自治体の都市計画図をご参照ください。</li>
+        <li><strong>500mメッシュ人口（1995〜2050年 過去実測＋将来推計）</strong>：過去実測（1995〜2020年・5年毎）は総務省統計局「国勢調査 地域メッシュ統計（<a href="https://www.e-stat.go.jp/gis/stat-data-download" target="_blank" rel="noopener noreferrer">e-Stat</a>）」、将来推計（2020年基準・2025〜2050年）は国土交通省「国土数値情報 500mメッシュ別将来推計人口データ（<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-mesh500r6.html" target="_blank" rel="noopener noreferrer">R6国政局推計</a>）」（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>）を加工（自治体境メッシュ合算・広域2km/10km集約・ベクタータイル化）。1995・2000年は基本単位区代表点集計のため2005年以降と山間部等で境界集計方式が異なります。増減率は実測同士または推計同士の同一基準内で算出しています。</li>
         <li><strong>時系列鉄道路線・駅（1991〜2025年末）</strong>：国土交通省「国土数値情報 鉄道時系列データ 2025年度（<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N05-2025.html" target="_blank" rel="noopener noreferrer">N05-25</a>）」を加工（2025年末時点収録）。<span class="credits-warn">【非商用利用限定】</span>原典に株式会社JTBパブリッシング『停車場変遷大辞典Ⅰ・Ⅱ［国鉄・JR］』を含むため、営利・商用目的での利用はできません。</li>
         <li><strong>全国道路ネットワーク</strong>：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors（<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener noreferrer">ODbL</a>）。</li>
         <li><strong>背景地図・住所検索・ハザードマップ</strong>：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a>（地理院タイル・住所検索API）、国土交通省「<a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noopener noreferrer">ハザードマップポータルサイト</a>（重ねるハザードマップ）」。</li>
@@ -2160,6 +2405,202 @@
     let zoningMonoPrice = true;
     let zoningOpacity = 0.48;
 
+    let popEnabled = false;
+    let popMetric = 'density';       // 'density' | 'growth'
+    let popGrowthPeriod = '5y';      // '5y' | 'past15' | 'past20' | 'future30'
+    let popEraMode = 'sync';         // 'sync' | 'future'
+    let popFutureYear = 2025;        // 2025 | 2030 | 2035 | 2040 | 2045 | 2050
+    let popMonoPrice = true;
+    let popOpacity = 0.52;
+
+    const POP_FILL_LAYER_IDS = ['pop-macro-fill', 'pop-coarse-fill', 'pop-500-fill'];
+    const POP_LAYER_IDS = ['pop-macro-fill', 'pop-coarse-fill', 'pop-500-fill', 'pop-500-outline'];
+
+    function activePopSnapshot() {
+      if (popEraMode === 'future') {
+        const yy = String(popFutureYear).slice(2);
+        return {
+          year: popFutureYear,
+          prop: `f${yy}`,
+          isFuture: true,
+          isRef1991: false,
+          label: `${popFutureYear}年（推計）`,
+          shortLabel: `${popFutureYear}年推計`
+        };
+      }
+      if (hotspotEnabled || currentMode === 'rate') {
+        return {
+          year: 2025,
+          prop: 'f25',
+          isFuture: true,
+          isRef1991: false,
+          label: '2025年（推計）',
+          shortLabel: '2025年推計'
+        };
+      }
+      const yr = activeTimeline().year;
+      if (yr <= 1996) {
+        return {
+          year: 1995,
+          prop: 'p95',
+          isFuture: false,
+          isRef1991: yr === 1991,
+          label: yr === 1991 ? '1995年（実測・参考）' : '1995年（実測）',
+          shortLabel: '1995年実測'
+        };
+      }
+      if (yr <= 2001) return { year: 2000, prop: 'p00', isFuture: false, isRef1991: false, label: '2000年（実測）', shortLabel: '2000年実測' };
+      if (yr <= 2006) return { year: 2005, prop: 'p05', isFuture: false, isRef1991: false, label: '2005年（実測）', shortLabel: '2005年実測' };
+      if (yr <= 2011) return { year: 2010, prop: 'p10', isFuture: false, isRef1991: false, label: '2010年（実測）', shortLabel: '2010年実測' };
+      if (yr <= 2016) return { year: 2015, prop: 'p15', isFuture: false, isRef1991: false, label: '2015年（実測）', shortLabel: '2015年実測' };
+      if (yr <= 2021) return { year: 2020, prop: 'p20', isFuture: false, isRef1991: false, label: '2020年（実測）', shortLabel: '2020年実測' };
+      return { year: 2025, prop: 'f25', isFuture: true, isRef1991: false, label: '2025年（推計）', shortLabel: '2025年推計' };
+    }
+
+    function activePopGrowthPair() {
+      if (popGrowthPeriod === 'past15') {
+        return { available: true, baseProp: 'p05', curProp: 'p20', baseYear: 2005, curYear: 2020, isFuture: false, label: '2005→2020年 実測', shortLabel: '05→20実測' };
+      }
+      if (popGrowthPeriod === 'past20') {
+        return { available: true, baseProp: 'p00', curProp: 'p20', baseYear: 2000, curYear: 2020, isFuture: false, label: '2000→2020年 実測', shortLabel: '00→20実測' };
+      }
+      if (popGrowthPeriod === 'future30') {
+        return { available: true, baseProp: 'f20', curProp: 'f50', baseYear: 2020, curYear: 2050, isFuture: true, label: '2020→2050年 推計', shortLabel: '20→50推計' };
+      }
+      // 5-year delta strictly within the same statistical basis (actual vs actual, or projection vs projection)
+      const snap = activePopSnapshot();
+      const map5y = {
+        2050: ['f45', 'f50', 2045, 2050, true],
+        2045: ['f40', 'f45', 2040, 2045, true],
+        2040: ['f35', 'f40', 2035, 2040, true],
+        2035: ['f30', 'f35', 2030, 2035, true],
+        2030: ['f25', 'f30', 2025, 2030, true],
+        2025: ['f20', 'f25', 2020, 2025, true],
+        2020: ['p15', 'p20', 2015, 2020, false],
+        2015: ['p10', 'p15', 2010, 2015, false],
+        2010: ['p05', 'p10', 2005, 2010, false],
+        2005: ['p00', 'p05', 2000, 2005, false],
+        2000: ['p95', 'p00', 1995, 2000, false]
+      };
+      const entry = map5y[snap.year];
+      if (!entry) {
+        return { available: false, baseProp: null, curProp: null, baseYear: 1990, curYear: 1995, isFuture: false, label: '1995年は5年前比なし', shortLabel: '1995年比較なし' };
+      }
+      const [bp, cp, by, cy, isF] = entry;
+      const tag = isF ? '推計' : '実測';
+      return { available: true, baseProp: bp, curProp: cp, baseYear: by, curYear: cy, isFuture: isF, label: `${by}→${cy}年 ${tag}`, shortLabel: `${String(by).slice(2)}→${String(cy).slice(2)}${tag}` };
+    }
+
+    function isPopTimelineSyncActive() {
+      if (!popEnabled || popEraMode !== 'sync') return false;
+      if (popMetric === 'growth' && popGrowthPeriod !== '5y') return false;
+      return true;
+    }
+
+    const POP_DENSITY_LEGEND = [
+      { color: '#ecfeff', label: '〜 500 人/km²' },
+      { color: '#a5f3fc', label: '500 〜 1,500' },
+      { color: '#2dd4bf', label: '1,500 〜 4,000' },
+      { color: '#0d9488', label: '4,000 〜 8,000（DID基準〜）' },
+      { color: '#0284c7', label: '8,000 〜 14,000' },
+      { color: '#1d4ed8', label: '14,000 〜 22,000' },
+      { color: '#312e81', label: '22,000 以上（超高密）' }
+    ];
+
+    const POP_GROWTH_LEGEND = [
+      { color: '#312e81', label: '+35% 以上（大幅増）' },
+      { color: '#0284c7', label: '+15 〜 +35%（増加）' },
+      { color: '#5eead4', label: '+5 〜 +15%（やや増）' },
+      { color: '#cbd5e1', label: '−5 〜 +5%（横ばい）' },
+      { color: '#fb923c', label: '−15 〜 −5%（やや減）' },
+      { color: '#dc2626', label: '−30 〜 −15%（減少）' },
+      { color: '#991b1b', label: '−30% 未満（大幅減）' },
+      { color: '#a855f7', label: '新規発生（基準年0人）' }
+    ];
+
+    function popDensityColor(d) {
+      if (d >= 22000) return '#312e81';
+      if (d >= 14000) return '#1d4ed8';
+      if (d >= 8000)  return '#0284c7';
+      if (d >= 4000)  return '#0d9488';
+      if (d >= 1500)  return '#2dd4bf';
+      if (d >= 500)   return '#a5f3fc';
+      return '#ecfeff';
+    }
+
+    function popGrowthColor(pct, isNew) {
+      if (isNew) return '#a855f7';
+      if (pct === null || pct === undefined || Number.isNaN(pct)) return '#cbd5e1';
+      if (pct >= 35)  return '#312e81';
+      if (pct >= 15)  return '#0284c7';
+      if (pct >= 5)   return '#5eead4';
+      if (pct >= -5)  return '#cbd5e1';
+      if (pct >= -15) return '#fb923c';
+      if (pct >= -30) return '#dc2626';
+      return '#991b1b';
+    }
+
+    function buildPopColorExpr() {
+      if (popMetric === 'growth') {
+        const pair = activePopGrowthPair();
+        if (!pair.available) return 'rgba(0,0,0,0)';
+        const cExpr = ['to-number', ['get', pair.curProp], 0];
+        const bExpr = ['to-number', ['get', pair.baseProp], 0];
+        const safeDenom = ['case', ['>', bExpr, 0], bExpr, 1];
+        const pctExpr = ['*', ['/', ['-', cExpr, bExpr], safeDenom], 100];
+        return [
+          'case',
+          ['>', bExpr, 0],
+          [
+            'step', pctExpr,
+            '#991b1b',
+            -30, '#dc2626',
+            -15, '#fb923c',
+            -5,  '#cbd5e1',
+            5,   '#5eead4',
+            15,  '#0284c7',
+            35,  '#312e81'
+          ],
+          ['>', cExpr, 0], '#a855f7',
+          'rgba(0,0,0,0)'
+        ];
+      }
+      const snap = activePopSnapshot();
+      const pExpr = ['to-number', ['get', snap.prop], 0];
+      const aExpr = ['to-number', ['get', 'a'], 0.25];
+      const safeA = ['case', ['>', aExpr, 0], aExpr, 0.25];
+      const densExpr = ['/', pExpr, safeA];
+      return [
+        'case',
+        ['>', pExpr, 0],
+        [
+          'step', densExpr,
+          '#ecfeff',
+          500,   '#a5f3fc',
+          1500,  '#2dd4bf',
+          4000,  '#0d9488',
+          8000,  '#0284c7',
+          14000, '#1d4ed8',
+          22000, '#312e81'
+        ],
+        'rgba(0,0,0,0)'
+      ];
+    }
+
+    function buildPopFilterExpr() {
+      if (popMetric === 'growth') {
+        const pair = activePopGrowthPair();
+        if (!pair.available) return ['==', ['literal', 1], 0];
+        return [
+          'any',
+          ['>', ['to-number', ['get', pair.curProp], 0], 0],
+          ['>', ['to-number', ['get', pair.baseProp], 0], 0]
+        ];
+      }
+      const snap = activePopSnapshot();
+      return ['>', ['to-number', ['get', snap.prop], 0], 0];
+    }
+
     let railwaysEnabled = false;
     let railwayCategory = 'all'; // 'all' | '1' | '2' | '3' | '4'
     let railwayMonoLine = false; // false: 種別カラー | true: モノクロ
@@ -2346,8 +2787,9 @@
       if (currentMode === 'rate' || isHotspotRoadMode()) return false;
       const hazardMono = activeHazards.size > 0 && hazardStyle === 'mono_price';
       const zoningMono = zoningEnabled && zoningMonoPrice;
+      const popMono = popEnabled && popMonoPrice;
       const railwayMono = railwaysEnabled && railwayMonoPrice;
-      return hazardMono || zoningMono || railwayMono;
+      return hazardMono || zoningMono || popMono || railwayMono;
     }
 
     function activeHighlightYear() {
@@ -2470,13 +2912,14 @@
       const mobileModeSub = document.getElementById('mobileModeSub');
       const pointsOn = document.getElementById('togglePoints').checked;
       const railEraActive = railwaysEnabled && railwayEraMode === 'sync';
+      const popEraActive = isPopTimelineSyncActive();
       if (hotspotEnabled) {
         bar.classList.add('rate-inactive');
         const modeTxt = isHotspotRoadMode() ? '道路グラデーション' : '実測スポット';
         hint.textContent = `エリア騰落差マップ（${modeTxt}）表示中 — 年代選択で通常路線価へ切替`;
         if (mobileModeTitle) mobileModeTitle.textContent = '騰落差マップ中';
         if (mobileModeSub) mobileModeSub.textContent = '年代で路線価へ';
-      } else if (!roadsEnabled && !pointsOn && !railEraActive) {
+      } else if (!roadsEnabled && !pointsOn && !railEraActive && !popEraActive) {
         bar.classList.add('rate-inactive');
         hint.textContent = '路線価ラインOFF中 — 年代選択で路線価を再表示';
         if (mobileModeTitle) mobileModeTitle.textContent = '路線価OFF';
@@ -2489,8 +2932,11 @@
         if (mobileModeSub) mobileModeSub.textContent = '年代で地価へ';
       } else {
         bar.classList.remove('rate-inactive');
-        if (!roadsEnabled && !pointsOn && railEraActive) {
-          hint.textContent = `${formatRailwayYearLabel(activeRailwayYear())}の鉄道路線を表示中（路線価OFF）`;
+        if (!roadsEnabled && !pointsOn && (railEraActive || popEraActive)) {
+          const parts = [];
+          if (popEraActive) parts.push(`${activePopSnapshot().shortLabel} 500m人口`);
+          if (railEraActive) parts.push(`${formatRailwayYearLabel(activeRailwayYear())}の鉄道路線`);
+          hint.textContent = `${parts.join('・')}を表示中（路線価OFF）`;
         } else {
           hint.textContent = tl.year === 2026
             ? 'スライダー・再生で1991年からの35年変遷を表示'
@@ -2506,6 +2952,7 @@
       const showPrice = areNormalRoadsVisible() || pointsOn;
       const showHazard = activeHazards.size > 0;
       const showZoning = zoningEnabled;
+      const showPop = popEnabled;
       const showRailway = railwaysEnabled;
       const showHotspot = hotspotEnabled;
 
@@ -2513,15 +2960,17 @@
       const priceSec = document.getElementById('priceLegendSec');
       const hazardSec = document.getElementById('hazardLegendSec');
       const zoningSec = document.getElementById('zoningLegendSec');
+      const popSec = document.getElementById('popLegendSec');
       const railwaySec = document.getElementById('railwayLegendSec');
       const hotspotSec = document.getElementById('hotspotLegendSec');
 
       priceSec.classList.toggle('hidden', !showPrice);
       hazardSec.classList.toggle('first-visible', !showPrice && showHazard);
       zoningSec.classList.toggle('first-visible', !showPrice && !showHazard && showZoning);
-      railwaySec.classList.toggle('first-visible', !showPrice && !showHazard && !showZoning && showRailway);
-      hotspotSec.classList.toggle('first-visible', !showPrice && !showHazard && !showZoning && !showRailway && showHotspot);
-      const allOff = !showPrice && !showHazard && !showZoning && !showRailway && !showHotspot;
+      popSec.classList.toggle('first-visible', !showPrice && !showHazard && !showZoning && showPop);
+      railwaySec.classList.toggle('first-visible', !showPrice && !showHazard && !showZoning && !showPop && showRailway);
+      hotspotSec.classList.toggle('first-visible', !showPrice && !showHazard && !showZoning && !showPop && !showRailway && showHotspot);
+      const allOff = !showPrice && !showHazard && !showZoning && !showPop && !showRailway && !showHotspot;
       card.classList.toggle('hidden', allOff);
       const mobileLegendBtn = document.getElementById('mobileLegendBtn');
       if (mobileLegendBtn) {
@@ -2543,7 +2992,7 @@
       const btn = document.getElementById('mobileMenuBtn');
       if (!badge || !btn) return;
       const pointsOn = document.getElementById('togglePoints').checked;
-      const count = activeHazards.size + (zoningEnabled ? 1 : 0) + (railwaysEnabled ? 1 : 0) + (hotspotEnabled ? 1 : 0) + (pointsOn ? 1 : 0) + (!hotspotEnabled && !roadsEnabled ? 1 : 0);
+      const count = activeHazards.size + (zoningEnabled ? 1 : 0) + (popEnabled ? 1 : 0) + (railwaysEnabled ? 1 : 0) + (hotspotEnabled ? 1 : 0) + (pointsOn ? 1 : 0) + (!hotspotEnabled && !roadsEnabled ? 1 : 0);
       badge.textContent = count > 0 ? String(count) : '';
       badge.classList.toggle('visible', count > 0);
       btn.classList.toggle('has-active', count > 0);
@@ -2705,9 +3154,14 @@
       return getEarliestExistingLayer([...belowHazards, 'japan-overview', 'outperformers-overview', ...roadLayerIds, 'tokyo-line', 'railways-abandoned-casing', 'railways-casing', 'outperformers-glow', 'japan-points']);
     }
 
-    function getBasemapBeforeId() {
+    function getPopBeforeId() {
       const belowHazards = hazardOrder === 'below' ? HAZARD_DEFS.map((h) => h.id) : [];
       return getEarliestExistingLayer(['zoning-fill', 'zoning-outline', ...belowHazards, 'japan-overview', 'outperformers-overview', ...roadLayerIds, 'tokyo-line', 'railways-abandoned-casing', 'railways-casing', 'outperformers-glow', 'japan-points']);
+    }
+
+    function getBasemapBeforeId() {
+      const belowHazards = hazardOrder === 'below' ? HAZARD_DEFS.map((h) => h.id) : [];
+      return getEarliestExistingLayer([...POP_LAYER_IDS, 'zoning-fill', 'zoning-outline', ...belowHazards, 'japan-overview', 'outperformers-overview', ...roadLayerIds, 'tokyo-line', 'railways-abandoned-casing', 'railways-casing', 'outperformers-glow', 'japan-points']);
     }
 
     function isOverviewZoom(z = map.getZoom()) {
@@ -2870,6 +3324,65 @@
         };
         if (filt) outDef.filter = filt;
         map.addLayer(outDef, beforeId);
+      }
+      return true;
+    }
+
+    function ensurePopLayers() {
+      if (POP_LAYER_IDS.every((id) => map.getLayer(id))) return true;
+      if (!styleReady) return false;
+      if (!map.getSource('japan_pop500m')) {
+        map.addSource('japan_pop500m', {
+          type: 'vector',
+          tiles: [resolveTileTemplate('./tiles/japan_pop500m.pmtiles')],
+          minzoom: 5,
+          maxzoom: 11,
+          bounds: NATIONWIDE_BOUNDS
+        });
+      }
+      const beforeId = getPopBeforeId();
+      const fillExpr = buildPopColorExpr();
+      const filtExpr = buildPopFilterExpr();
+      const vis = popEnabled ? 'visible' : 'none';
+
+      const tiers = [
+        { id: 'pop-macro-fill',  srcLayer: 'pop_macro',  minzoom: 5, maxzoom: 7 },
+        { id: 'pop-coarse-fill', srcLayer: 'pop_coarse', minzoom: 7, maxzoom: 9 },
+        { id: 'pop-500-fill',    srcLayer: 'pop500',     minzoom: 9 }
+      ];
+      for (const tier of tiers) {
+        if (!map.getLayer(tier.id)) {
+          const def = {
+            id: tier.id,
+            type: 'fill',
+            source: 'japan_pop500m',
+            'source-layer': tier.srcLayer,
+            minzoom: tier.minzoom,
+            filter: filtExpr,
+            layout: { visibility: vis },
+            paint: {
+              'fill-color': fillExpr,
+              'fill-opacity': popOpacity
+            }
+          };
+          if (tier.maxzoom !== undefined) def.maxzoom = tier.maxzoom;
+          map.addLayer(def, beforeId);
+        }
+      }
+      if (!map.getLayer('pop-500-outline')) {
+        map.addLayer({
+          id: 'pop-500-outline',
+          type: 'line',
+          source: 'japan_pop500m',
+          'source-layer': 'pop500',
+          minzoom: 12,
+          filter: filtExpr,
+          layout: { visibility: vis },
+          paint: {
+            'line-color': 'rgba(15, 118, 110, 0.24)',
+            'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.4, 15, 0.9]
+          }
+        }, beforeId);
       }
       return true;
     }
@@ -3140,6 +3653,7 @@
       if (areNormalRoadsVisible() && isOverviewZoom()) ensureOverviewLayer();
       if (document.getElementById('togglePoints').checked) ensurePointsLayer();
       if (zoningEnabled) syncZoningLayers();
+      if (popEnabled) syncPopLayers();
       if (activeHazards.size > 0) syncHazardLayers();
       if (railwaysEnabled) syncRailwayLayers();
       if (hotspotEnabled) syncHotspotLayers();
@@ -3267,6 +3781,7 @@
       syncRoadVisibility();
       applyFilter();
       renderLegend();
+      if (popEnabled) syncPopFilterAndUI();
       if (railwaysEnabled) syncRailwayFilterAndUI();
     }
 
@@ -3653,6 +4168,13 @@
       if (zoningEnabled && map.getLayer('zoning-fill') && map.getLayoutProperty('zoning-fill', 'visibility') !== 'none') {
         out.push('zoning-fill');
       }
+      if (popEnabled) {
+        const z = map.getZoom();
+        const activePopFill = z >= 9 ? 'pop-500-fill' : (z >= 7 ? 'pop-coarse-fill' : 'pop-macro-fill');
+        if (map.getLayer(activePopFill) && map.getLayoutProperty(activePopFill, 'visibility') !== 'none') {
+          out.push(activePopFill);
+        }
+      }
       return out;
     }
 
@@ -3868,6 +4390,7 @@
       popup._railwayPopupKind = opts.railwayPopupKind || null;
       popup._railwayYear = opts.railwayYear ?? null;
       popup._railwayCats = opts.railwayCats || null;
+      popup._popStateKey = opts.popStateKey || null;
       if (isHtml) popup.setHTML(content);
       else popup.setDOMContent(content);
       popup.on('close', () => {
@@ -3892,7 +4415,7 @@
       const feats = map.queryRenderedFeatures(e.point, { layers: queryLayers });
       if (feats.length === 0) return;
 
-      let ptFeat = null, hsFeat = null, hsOvFeat = null, stFeat = null, railFeat = null, abRailFeat = null, ovFeat = null, tokyoFeat = null, jpFeat = null, zFeat = null;
+      let ptFeat = null, hsFeat = null, hsOvFeat = null, stFeat = null, railFeat = null, abRailFeat = null, ovFeat = null, tokyoFeat = null, jpFeat = null, zFeat = null, popFeat = null;
       for (const f of feats) {
         const lid = f.layer.id;
         if (lid === 'japan-points') { if (!ptFeat) ptFeat = f; }
@@ -3904,6 +4427,18 @@
         else if (lid === 'japan-overview') { if (!ovFeat) ovFeat = f; }
         else if (lid === 'tokyo-line') { if (!tokyoFeat) tokyoFeat = f; }
         else if (lid === 'zoning-fill') { if (!zFeat) zFeat = f; }
+        else if (lid === 'pop-500-fill' || lid === 'pop-coarse-fill' || lid === 'pop-macro-fill') {
+          if (!popFeat) {
+            const p = f.properties || {};
+            if (popMetric === 'growth') {
+              const pair = activePopGrowthPair();
+              if (pair.available && (Number(p[pair.curProp] ?? 0) > 0 || Number(p[pair.baseProp] ?? 0) > 0)) popFeat = f;
+            } else {
+              const snap = activePopSnapshot();
+              if (Number(p[snap.prop] ?? 0) > 0) popFeat = f;
+            }
+          }
+        }
         else if (!jpFeat) { jpFeat = f; }
       }
 
@@ -4319,6 +4854,80 @@
               <div class="popup-meta">${escapeHtml(info.desc)}<br>※出典：国土交通省「都市計画決定情報データ 2024年度（A55-24）」（参考情報）</div>
             `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, popupKind: 'zoning' });
         }
+        return;
+      }
+
+      if (popFeat) {
+        const pr = popFeat.properties;
+        const lid = popFeat.layer.id;
+        const snap = activePopSnapshot();
+        const pair = activePopGrowthPair();
+        const meshLabel = lid === 'pop-500-fill' ? '500mメッシュ' : (lid === 'pop-coarse-fill' ? '約2km広域集計' : '約10km広域集計');
+        const meshCode = escapeHtml(pr.m || '');
+        const areaKm2 = Number(pr.a);
+        const curPop = Number(pr[snap.prop] ?? 0);
+        const curDensRaw = (Number.isFinite(areaKm2) && areaKm2 > 0) ? (curPop / areaKm2) : null;
+        const curDens = curDensRaw !== null ? Math.round(curDensRaw) : null;
+
+        let dotColor = popDensityColor(curDensRaw || 0);
+        let headlineValHtml = `${curPop.toLocaleString()} <span class="popup-unit">人</span>`;
+        let headlineSubHtml = curDens !== null ? `人口密度：約 ${curDens.toLocaleString()} 人/km²（面積 ${areaKm2.toFixed(2)} km²）` : '';
+
+        if (popMetric === 'growth' && pair.available) {
+          const bVal = Number(pr[pair.baseProp] ?? 0);
+          const cVal = Number(pr[pair.curProp] ?? 0);
+          const isNew = bVal <= 0 && cVal > 0;
+          const pct = bVal > 0 ? ((cVal - bVal) / bVal) * 100 : null;
+          dotColor = popGrowthColor(pct, isNew);
+          const diffP = cVal - bVal;
+          const dSign = diffP > 0 ? '+' : '';
+          headlineValHtml = isNew
+            ? `新規発生 <span class="popup-unit">(0→${cVal.toLocaleString()}人)</span>`
+            : `<span class="${rateClassOf(pct)}">${formatRate(pct)}</span> <span class="popup-unit">(${dSign}${diffP.toLocaleString()}人)</span>`;
+          headlineSubHtml = `${pair.label}：${bVal.toLocaleString()}人 → ${cVal.toLocaleString()}人`;
+        }
+
+        const p05 = Number(pr.p05 ?? 0), p20 = Number(pr.p20 ?? 0);
+        const f20 = Number(pr.f20 ?? 0), f50 = Number(pr.f50 ?? 0);
+        const past15Html = p05 > 0
+          ? `<div class="pop-stat-row"><span>過去推移（2005→2020 実測）</span><strong class="${rateClassOf(((p20 - p05) / p05) * 100)}">${formatRate(((p20 - p05) / p05) * 100)}（${p05.toLocaleString()}→${p20.toLocaleString()}）</strong></div>`
+          : '';
+        const fut30Html = f20 > 0
+          ? `<div class="pop-stat-row"><span>将来予測（2020→2050 推計）</span><strong class="${rateClassOf(((f50 - f20) / f20) * 100)}">${formatRate(((f50 - f20) / f20) * 100)}（${f20.toLocaleString()}→${f50.toLocaleString()}）</strong></div>`
+          : '';
+        const o25 = pr.o25 !== undefined ? Number(pr.o25) : null;
+        const o50 = pr.o50 !== undefined ? Number(pr.o50) : null;
+        const hasFutureAny = f20 > 0 || Number(pr.f25 ?? 0) > 0 || f50 > 0;
+        const agingHtml = (Number.isFinite(o25) || Number.isFinite(o50))
+          ? `<div class="pop-stat-row"><span>65歳以上比率（推計）</span><span>2025年 ${Number.isFinite(o25) ? `${o25}%` : '秘匿等'} → 2050年 ${Number.isFinite(o50) ? `${o50}%` : '秘匿等'}</span></div>`
+          : (hasFutureAny ? `<div class="pop-stat-row"><span>65歳以上比率（推計）</span><span style="color:#64748b;">秘匿等により算出不可</span></div>` : '');
+
+        const wrap = document.createElement('div');
+        wrap.innerHTML = `
+          <div>
+            <span class="popup-badge" style="background:#ccfbf1;color:#0f766e;">${meshLabel}</span>
+            <span class="popup-badge era">${popMetric === 'growth' && pair.available ? pair.shortLabel : snap.label}</span>
+            ${meshCode ? `<span class="popup-badge">#${meshCode}</span>` : ''}
+          </div>
+          <div class="popup-price" style="margin-top:6px;"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:${dotColor};border:1px solid rgba(0,0,0,0.2);margin-right:6px;vertical-align:middle;"></span>${headlineValHtml}</div>
+          <div class="popup-tsubo">${headlineSubHtml}</div>
+          <div class="pop-stat-box">
+            <div class="pop-stat-row"><span>${snap.label} 人口</span><strong>${curPop.toLocaleString()} 人${curDens !== null ? `（${curDens.toLocaleString()}/km²）` : ''}</strong></div>
+            ${past15Html}
+            ${fut30Html}
+            ${agingHtml}
+          </div>
+          <div class="chart-slot"></div>
+          <div class="popup-meta">※実測：総務省統計局「国勢調査 500mメッシュ（1995〜2020年）」／推計：国交省「500mメッシュ別将来推計人口（R6推計・CC BY 4.0）」。1995・2000年は代表点集計のため2005年以降と集計方式が一部異なります。</div>
+        `;
+        mountPopHistoryChart(wrap.querySelector('.chart-slot'), pr, snap);
+        openMapPopup(e.lngLat, wrap, false, {
+          offset: 8,
+          maxWidth: '350px',
+          isPricePopup: false,
+          popupKind: 'pop500m',
+          popStateKey: currentPopStateKey()
+        });
       }
     });
 
@@ -4340,6 +4949,10 @@
         '#hazardStyleSeg button',
         '#hazardOrderSeg button',
         '#zoningCatSeg button',
+        '#popMetricSeg button',
+        '#popPeriodSeg button',
+        '#popEraSeg button',
+        '#popFutureChips button',
         '#railwayCatSeg button',
         '#railwayStyleSeg button',
         '#railwayEraSeg button',
@@ -4350,6 +4963,7 @@
         '#hotspotUseSeg button',
         '#roadsToggleBtn',
         '#zoningToggleBtn',
+        '#popToggleBtn',
         '#railwayToggleBtn',
         '#hotspotToggleBtn'
       ];
@@ -4437,7 +5051,7 @@
         hotspotEnabled = false;
         roadsEnabled = true;
         syncHotspotLayers();
-      } else if (!roadsEnabled && !document.getElementById('togglePoints').checked && !(railwaysEnabled && railwayEraMode === 'sync')) {
+      } else if (!roadsEnabled && !document.getElementById('togglePoints').checked && !(railwaysEnabled && railwayEraMode === 'sync') && !isPopTimelineSyncActive()) {
         roadsEnabled = true;
         syncRoadVisibility();
       }
@@ -4779,6 +5393,363 @@
         zoningOpacityRaf = 0;
         if (map.getLayer('zoning-fill')) {
           map.setPaintProperty('zoning-fill', 'fill-opacity', zoningOpacity);
+        }
+      });
+    });
+
+    // ---- 500m Population Mesh Controls (1995-2020 Census Actual + 2020-2050 MLIT Projection) ----
+    function currentPopStateKey() {
+      const snap = activePopSnapshot();
+      const pair = activePopGrowthPair();
+      return `${popMetric}|${popGrowthPeriod}|${snap.year}|${snap.isFuture}|${pair.shortLabel}`;
+    }
+
+    function mountPopHistoryChart(container, pr, snap) {
+      if (!container) return;
+      // Include all 6 census years (1995..2020) with 0 for uninhabited years so 100->0->100, 100->0, 0->100,
+      // and single-year cells render faithfully and stay 100% consistent with growth-rate calculations.
+      const actualYears = [[1995, 'p95'], [2000, 'p00'], [2005, 'p05'], [2010, 'p10'], [2015, 'p15'], [2020, 'p20']];
+      const hasAnyActual = actualYears.some(([, k]) => pr[k] !== undefined && Number(pr[k]) > 0);
+      const actualPts = [];
+      if (hasAnyActual) {
+        for (const [yr, key] of actualYears) {
+          const v = pr[key] !== undefined && Number.isFinite(Number(pr[key])) ? Number(pr[key]) : 0;
+          actualPts.push({ year: yr, val: v, kind: '実測' });
+        }
+      }
+      const futurePts = [];
+      const futureYears = [[2020, 'f20'], [2025, 'f25'], [2030, 'f30'], [2035, 'f35'], [2040, 'f40'], [2045, 'f45'], [2050, 'f50']];
+      const hasFuture = futureYears.some(([, k]) => pr[k] !== undefined && Number(pr[k]) > 0);
+      if (hasFuture) {
+        for (const [yr, key] of futureYears) {
+          const v = pr[key] !== undefined && Number.isFinite(Number(pr[key])) ? Number(pr[key]) : 0;
+          futurePts.push({ year: yr, val: v, kind: '推計' });
+        }
+      }
+      const allPts = [...actualPts, ...futurePts];
+      if (allPts.length < 2) return;
+
+      const box = document.createElement('div');
+      box.className = 'chart-box';
+      box.innerHTML = `
+        <div class="chart-header">
+          <span class="chart-title">人口推移（実線:実測 ／ 破線:推計・人）</span>
+        </div>
+        <div class="chart-readout">
+          <span class="cr-left"></span>
+          <span class="cr-right"></span>
+        </div>
+        <div class="chart-svg-wrap"></div>
+      `;
+      container.appendChild(box);
+
+      const crLeft = box.querySelector('.cr-left');
+      const crRight = box.querySelector('.cr-right');
+      const svgWrap = box.querySelector('.chart-svg-wrap');
+
+      const W = 286, H = 112;
+      const padL = 44, padR = 8, padT = 10, padB = 20;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const minY = Math.min(...allPts.map((d) => d.year));
+      const maxY = Math.max(...allPts.map((d) => d.year));
+      const spanY = Math.max(1, maxY - minY);
+
+      let maxV = 0, peak = allPts[0];
+      for (const pt of allPts) {
+        if (pt.val > maxV) { maxV = pt.val; peak = pt; }
+      }
+      const yMin = 0;
+      const yMax = Math.max(10, Math.ceil(maxV * 1.1));
+      const xOf = (yr) => padL + ((yr - minY) / spanY) * plotW;
+      const yOf = (v) => padT + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
+
+      const aCoords = actualPts.map((pt) => ({ ...pt, x: xOf(pt.year), y: yOf(pt.val) }));
+      const fCoords = futurePts.map((pt) => ({ ...pt, x: xOf(pt.year), y: yOf(pt.val) }));
+      const aPath = aCoords.length >= 2 ? aCoords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ') : '';
+      const fPath = fCoords.length >= 2 ? fCoords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ') : '';
+
+      const xTicks = [...new Set([minY, 2020, maxY].filter((y) => y >= minY && y <= maxY))];
+      const splitX = (minY < 2020 && maxY > 2020) ? xOf(2020) : null;
+      const hlTarget = snap.isFuture
+        ? fCoords.find((c) => c.year === snap.year)
+        : aCoords.find((c) => c.year === snap.year);
+      const hlSvg = hlTarget
+        ? `<line x1="${hlTarget.x.toFixed(1)}" y1="${padT}" x2="${hlTarget.x.toFixed(1)}" y2="${padT + plotH}" stroke="#f59e0b" stroke-width="1.1" stroke-dasharray="2,2" />
+           <circle cx="${hlTarget.x.toFixed(1)}" cy="${hlTarget.y.toFixed(1)}" r="3.6" fill="#f59e0b" stroke="#fff" stroke-width="1.2" />`
+        : '';
+
+      svgWrap.innerHTML = `
+        <svg class="chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="1995年から2050年の人口推移">
+          <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="#eaecf0" stroke-width="1" />
+          <line x1="${padL}" y1="${(padT + plotH / 2).toFixed(1)}" x2="${W - padR}" y2="${(padT + plotH / 2).toFixed(1)}" stroke="#f2f4f7" stroke-width="1" />
+          <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#d0d5dd" stroke-width="1" />
+          ${splitX !== null ? `<line x1="${splitX.toFixed(1)}" y1="${padT}" x2="${splitX.toFixed(1)}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-width="1" />` : ''}
+          <text x="${padL - 4}" y="${padT + 3}" text-anchor="end" font-size="8.5" fill="#667085">${yMax.toLocaleString()}</text>
+          <text x="${padL - 4}" y="${(padT + plotH / 2 + 3).toFixed(1)}" text-anchor="end" font-size="8.5" fill="#98a2b3">${Math.round(yMax / 2).toLocaleString()}</text>
+          <text x="${padL - 4}" y="${padT + plotH + 3}" text-anchor="end" font-size="8.5" fill="#667085">0</text>
+          ${xTicks.map((yr, idx) => `<text x="${xOf(yr).toFixed(1)}" y="${H - 4}" text-anchor="${idx === 0 ? 'start' : (idx === xTicks.length - 1 ? 'end' : 'middle')}" font-size="9" fill="#667085">${yr}</text>`).join('')}
+          ${aPath ? `<path d="${aPath}" fill="none" stroke="#0f766e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />` : ''}
+          ${fPath ? `<path d="${fPath}" fill="none" stroke="#4f46e5" stroke-width="2" stroke-dasharray="4,3" stroke-linejoin="round" stroke-linecap="round" />` : ''}
+          ${aCoords.map((c) => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="2.2" fill="#0f766e" />`).join('')}
+          ${fCoords.map((c) => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="2.1" fill="#4f46e5" />`).join('')}
+          ${hlSvg}
+          <line class="hover-line" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#344054" stroke-width="1" stroke-dasharray="2,2" visibility="hidden" />
+          <circle class="hover-dot" cx="0" cy="0" r="3.8" fill="#0f766e" stroke="#fff" stroke-width="1.4" visibility="hidden" />
+          <rect class="hover-hit" x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="transparent" style="cursor:crosshair" tabindex="0" aria-label="左右キーまたはポインタで年別人口を確認" />
+        </svg>
+      `;
+
+      // Interactive points by year; at 2020 keep both actual (p20) and projection base (f20) so both can be inspected
+      const f20Pt = fCoords.find((c) => c.year === 2020) || null;
+      const scrubPts = [
+        ...aCoords.map((c) => (c.year === 2020 && f20Pt ? { ...c, f20Val: f20Pt.val } : c)),
+        ...fCoords.filter((c) => c.year > 2020 || aCoords.every((a) => a.year !== c.year))
+      ].sort((a, b) => a.year - b.year);
+      const lastPt = scrubPts[scrubPts.length - 1];
+      const defaultLeft = `ピーク ${peak.year}年(${peak.kind}): ${peak.val.toLocaleString()}人`;
+      const defaultRight = `${lastPt.year}年(${lastPt.kind}): ${lastPt.val.toLocaleString()}人`;
+      crLeft.textContent = defaultLeft;
+      crRight.textContent = defaultRight;
+
+      const svg = svgWrap.querySelector('svg');
+      const hit = svg.querySelector('.hover-hit');
+      const hLine = svg.querySelector('.hover-line');
+      const hDot = svg.querySelector('.hover-dot');
+      hit.style.touchAction = 'pan-y';
+      let kbIdx = scrubPts.length - 1;
+
+      const showPt = (pt) => {
+        hLine.setAttribute('x1', pt.x.toFixed(1));
+        hLine.setAttribute('x2', pt.x.toFixed(1));
+        hLine.setAttribute('visibility', 'visible');
+        hDot.setAttribute('cx', pt.x.toFixed(1));
+        hDot.setAttribute('cy', pt.y.toFixed(1));
+        hDot.setAttribute('fill', pt.kind === '推計' ? '#4f46e5' : '#0f766e');
+        hDot.setAttribute('visibility', 'visible');
+        crLeft.innerHTML = `<strong>${pt.year}年（${pt.kind}）</strong>：${pt.val.toLocaleString()}人`;
+        if (pt.f20Val !== undefined && pt.f20Val !== pt.val) {
+          crRight.textContent = `推計基準: ${pt.f20Val.toLocaleString()}人`;
+        } else {
+          const areaKm2 = Number(pr.a);
+          crRight.textContent = (Number.isFinite(areaKm2) && areaKm2 > 0)
+            ? `約${Math.round(pt.val / areaKm2).toLocaleString()}人/km²`
+            : '';
+        }
+      };
+      const updateScrub = (clientX) => {
+        const rect = svg.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const mx = ((clientX - rect.left) / rect.width) * W;
+        let bestIdx = 0, bestD = Infinity;
+        for (let i = 0; i < scrubPts.length; i++) {
+          const d = Math.abs(scrubPts[i].x - mx);
+          if (d < bestD) { bestD = d; bestIdx = i; }
+        }
+        kbIdx = bestIdx;
+        showPt(scrubPts[bestIdx]);
+      };
+      const resetScrub = () => {
+        hLine.setAttribute('visibility', 'hidden');
+        hDot.setAttribute('visibility', 'hidden');
+        crLeft.textContent = defaultLeft;
+        crRight.textContent = defaultRight;
+      };
+      hit.addEventListener('mousemove', (ev) => updateScrub(ev.clientX));
+      hit.addEventListener('mouseleave', resetScrub);
+      hit.addEventListener('blur', resetScrub);
+      hit.addEventListener('keydown', (ev) => {
+        if (ev.key === 'ArrowLeft') { ev.preventDefault(); kbIdx = Math.max(0, kbIdx - 1); showPt(scrubPts[kbIdx]); }
+        else if (ev.key === 'ArrowRight') { ev.preventDefault(); kbIdx = Math.min(scrubPts.length - 1, kbIdx + 1); showPt(scrubPts[kbIdx]); }
+        else if (ev.key === 'Home') { ev.preventDefault(); kbIdx = 0; showPt(scrubPts[kbIdx]); }
+        else if (ev.key === 'End') { ev.preventDefault(); kbIdx = scrubPts.length - 1; showPt(scrubPts[kbIdx]); }
+      });
+      let activePid = null;
+      hit.addEventListener('pointerdown', (ev) => {
+        if (ev.pointerType === 'mouse' || activePid !== null) return;
+        ev.stopPropagation();
+        activePid = ev.pointerId;
+        updateScrub(ev.clientX);
+      });
+      hit.addEventListener('pointermove', (ev) => {
+        if (ev.pointerId !== activePid || ev.pointerType === 'mouse') return;
+        ev.stopPropagation();
+        updateScrub(ev.clientX);
+      });
+      hit.addEventListener('pointerup', (ev) => { if (ev.pointerId === activePid) activePid = null; });
+      hit.addEventListener('pointercancel', (ev) => { if (ev.pointerId === activePid) { activePid = null; resetScrub(); } });
+    }
+
+    function renderPopLegend() {
+      const sec = document.getElementById('popLegendSec');
+      const title = document.getElementById('popLegendTitle');
+      const grid = document.getElementById('popLegendGrid');
+      const note = document.getElementById('popLegendNote');
+      if (!popEnabled) {
+        sec.classList.remove('visible');
+        syncLegendCardVisibility();
+        return;
+      }
+      sec.classList.add('visible');
+      syncLegendCardVisibility();
+      const snap = activePopSnapshot();
+      const pair = activePopGrowthPair();
+      grid.innerHTML = '';
+
+      if (popMetric === 'growth') {
+        title.textContent = `500mメッシュ人口増減（${pair.label}）`;
+        POP_GROWTH_LEGEND.forEach((it) => {
+          const div = document.createElement('div');
+          div.className = 'legend-item';
+          div.innerHTML = `<span class="legend-color" style="background:${it.color}"></span><span>${it.label}</span>`;
+          grid.appendChild(div);
+        });
+        note.textContent = pair.available
+          ? '※z9〜は500mメッシュ、広域(z5〜8)は2km/10km集計。実測同士・推計同士の同一基準で算出。'
+          : '※1995年は比較対象(1990年500m)がないため、年代を2001年以降へ動かすか期間を切替えてください。';
+      } else {
+        title.textContent = `500mメッシュ人口密度（${snap.label}）`;
+        POP_DENSITY_LEGEND.forEach((it) => {
+          const div = document.createElement('div');
+          div.className = 'legend-item';
+          div.innerHTML = `<span class="legend-color" style="background:${it.color}"></span><span>${it.label}</span>`;
+          grid.appendChild(div);
+        });
+        note.textContent = snap.isRef1991
+          ? '※1991年選択時は1995年国勢調査（実測）を参考表示。z9〜で500m精細表示。'
+          : '※1995〜2020年は国勢調査実測、2025〜2050年は国交省R6推計。z9〜で500m精細表示。';
+      }
+    }
+
+    function syncPopFilterAndUI() {
+      const snap = activePopSnapshot();
+      const pair = activePopGrowthPair();
+      const vis = popEnabled ? 'visible' : 'none';
+      const fillExpr = buildPopColorExpr();
+      const filtExpr = buildPopFilterExpr();
+
+      for (const lid of POP_FILL_LAYER_IDS) {
+        if (map.getLayer(lid)) {
+          map.setLayoutProperty(lid, 'visibility', vis);
+          map.setFilter(lid, filtExpr);
+          map.setPaintProperty(lid, 'fill-color', fillExpr);
+          map.setPaintProperty(lid, 'fill-opacity', popOpacity);
+        }
+      }
+      if (map.getLayer('pop-500-outline')) {
+        map.setLayoutProperty('pop-500-outline', 'visibility', vis);
+        map.setFilter('pop-500-outline', filtExpr);
+      }
+
+      if (activeMapPopup && activeMapPopup._popupKind === 'pop500m') {
+        if (!popEnabled || activeMapPopup._popStateKey !== currentPopStateKey()) {
+          closeActiveMapPopup();
+        }
+      }
+
+      const btn = document.getElementById('popToggleBtn');
+      btn.textContent = popEnabled ? 'ON' : 'OFF';
+      btn.classList.toggle('active', popEnabled);
+      const badge = document.getElementById('popBadge');
+      if (badge) {
+        if (!popEnabled) badge.textContent = '1995〜2050年';
+        else if (popMetric === 'growth') badge.textContent = pair.shortLabel;
+        else badge.textContent = `${snap.shortLabel}・密度`;
+      }
+      document.getElementById('popControls').classList.toggle('visible', popEnabled);
+      document.getElementById('popPeriodRow').classList.toggle('hidden-row', popMetric !== 'growth');
+      document.getElementById('popFutureRow').classList.toggle('visible', popEraMode === 'future');
+
+      const subNote = document.getElementById('popSubNote');
+      if (subNote) {
+        if (popMetric === 'growth' && !pair.available) {
+          subNote.textContent = '※1995年は5年比対象なし（2001年以降または「05→20」「20→50推計」を選択）';
+        } else if (popMetric === 'growth') {
+          subNote.textContent = `表示中：${pair.label}（クリックで55年人口推移グラフ）`;
+        } else {
+          subNote.textContent = `表示中：${snap.label}（z9〜で500mマス／クリックで55年推移）`;
+        }
+      }
+      renderPopLegend();
+    }
+
+    function syncPopLayers() {
+      if (popEnabled) ensurePopLayers();
+      syncPopFilterAndUI();
+      applyMapStyle();
+    }
+
+    document.getElementById('popToggleBtn').addEventListener('click', () => {
+      popEnabled = !popEnabled;
+      syncPopLayers();
+      syncAllAriaPressed();
+    });
+
+    document.querySelectorAll('#popMetricSeg button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        popMetric = btn.dataset.pmetric;
+        document.querySelectorAll('#popMetricSeg button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        syncPopFilterAndUI();
+        updateTimelineUI();
+        syncAllAriaPressed();
+      });
+    });
+
+    document.querySelectorAll('#popPeriodSeg button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        popGrowthPeriod = btn.dataset.pperiod;
+        document.querySelectorAll('#popPeriodSeg button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        syncPopFilterAndUI();
+        updateTimelineUI();
+        syncAllAriaPressed();
+      });
+    });
+
+    document.querySelectorAll('#popEraSeg button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        popEraMode = btn.dataset.pera;
+        document.querySelectorAll('#popEraSeg button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        syncPopFilterAndUI();
+        updateTimelineUI();
+        syncAllAriaPressed();
+      });
+    });
+
+    document.querySelectorAll('#popFutureChips button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        popFutureYear = Number(btn.dataset.fyr);
+        document.querySelectorAll('#popFutureChips button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (popMetric === 'growth' && popGrowthPeriod !== '5y') {
+          popGrowthPeriod = '5y';
+          document.querySelectorAll('#popPeriodSeg button').forEach((b) => b.classList.toggle('active', b.dataset.pperiod === '5y'));
+        }
+        syncPopFilterAndUI();
+        syncAllAriaPressed();
+      });
+    });
+
+    document.getElementById('popMonoCheck').addEventListener('change', (e) => {
+      popMonoPrice = e.target.checked;
+      applyMapStyle();
+    });
+
+    const popOpacitySlider = document.getElementById('popOpacitySlider');
+    const popOpacityVal = document.getElementById('popOpacityVal');
+    let popOpacityRaf = 0;
+    popOpacitySlider.addEventListener('input', () => {
+      const v = Number(popOpacitySlider.value);
+      popOpacity = v / 100;
+      popOpacityVal.textContent = `${v}%`;
+      popOpacitySlider.setAttribute('aria-valuetext', `${v}%`);
+      if (popOpacityRaf) return;
+      popOpacityRaf = requestAnimationFrame(() => {
+        popOpacityRaf = 0;
+        for (const lid of POP_FILL_LAYER_IDS) {
+          if (map.getLayer(lid)) map.setPaintProperty(lid, 'fill-opacity', popOpacity);
         }
       });
     });

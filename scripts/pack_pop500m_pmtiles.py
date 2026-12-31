@@ -1,0 +1,252 @@
+import gzip
+import json
+import os
+import shutil
+import time
+from collections import Counter, defaultdict
+from pmtiles.tile import Compression, TileType, zxy_to_tileid
+from pmtiles.writer import Writer
+
+
+def extract_mvt_layer_names(gz_bytes):
+    """Decompress gzipped MVT and extract layer names with strict protobuf bounds checks."""
+    raw = gzip.decompress(gz_bytes)
+    names = set()
+    i = 0
+    n = len(raw)
+
+    def read_varint(buf, pos, limit):
+        shift = 0
+        val = 0
+        while True:
+            if pos >= limit:
+                raise ValueError("Truncated varint in MVT payload")
+            b = buf[pos]
+            pos += 1
+            val |= (b & 0x7F) << shift
+            if not (b & 0x80):
+                return val, pos
+            shift += 7
+
+    while i < n:
+        tag, i = read_varint(raw, i, n)
+        fn, wt = tag >> 3, tag & 7
+        if wt == 2:
+            ln, i = read_varint(raw, i, n)
+            if i + ln > n:
+                raise ValueError(f"Truncated MVT message (declared {ln} bytes, remaining {n - i})")
+            sub = raw[i : i + ln]
+            i += ln
+            if fn == 3:
+                j = 0
+                m = len(sub)
+                while j < m:
+                    t2, j = read_varint(sub, j, m)
+                    f2, w2 = t2 >> 3, t2 & 7
+                    if w2 == 2:
+                        l2, j = read_varint(sub, j, m)
+                        if j + l2 > m:
+                            raise ValueError(f"Truncated MVT layer field (declared {l2} bytes, remaining {m - j})")
+                        if f2 == 1:
+                            names.add(sub[j : j + l2].decode("utf-8", "replace"))
+                        j += l2
+                    elif w2 == 0:
+                        _, j = read_varint(sub, j, m)
+                    elif w2 == 1:
+                        if j + 8 > m:
+                            raise ValueError("Truncated 64-bit field in MVT layer")
+                        j += 8
+                    elif w2 == 5:
+                        if j + 4 > m:
+                            raise ValueError("Truncated 32-bit field in MVT layer")
+                        j += 4
+                    else:
+                        raise ValueError(f"Unsupported MVT layer wire type {w2}")
+        elif wt == 0:
+            _, i = read_varint(raw, i, n)
+        elif wt == 1:
+            if i + 8 > n:
+                raise ValueError("Truncated 64-bit field in MVT tile")
+            i += 8
+        elif wt == 5:
+            if i + 4 > n:
+                raise ValueError("Truncated 32-bit field in MVT tile")
+            i += 4
+        else:
+            raise ValueError(f"Unsupported MVT tile wire type {wt}")
+    return names
+
+
+EXPECTED_ZOOMS = set(range(5, 12))
+GITHUB_MAX_BYTES = 100 * 1000 * 1000
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_ROOT = os.environ.get(
+    "DATA_ROOT",
+    r"C:\Users\jun\.gemini\antigravity\scratch\japan-landprice-map\data",
+)
+PUB_TILES = os.path.join(REPO_ROOT, "public", "tiles")
+TMP_POP = os.path.join(DATA_ROOT, "tmp_tiles_pop500m")
+OUT_FILE = os.path.join(PUB_TILES, "japan_pop500m.pmtiles")
+os.makedirs(PUB_TILES, exist_ok=True)
+
+POP_FIELDS = {
+    "m": "String",
+    "a": "Number",
+    "p95": "Number",
+    "p00": "Number",
+    "p05": "Number",
+    "p10": "Number",
+    "p15": "Number",
+    "p20": "Number",
+    "f20": "Number",
+    "f25": "Number",
+    "f30": "Number",
+    "f35": "Number",
+    "f40": "Number",
+    "f45": "Number",
+    "f50": "Number",
+    "o25": "Number",
+    "o50": "Number",
+}
+
+
+def main():
+    if not os.path.isdir(TMP_POP):
+        raise RuntimeError(f"Temporary tile directory not found: {TMP_POP}. Run build_pop500m_pmtiles.mjs first.")
+
+    t0 = time.time()
+    entries = []
+    zoom_counts = Counter()
+    for z_str in os.listdir(TMP_POP):
+        z_path = os.path.join(TMP_POP, z_str)
+        if not os.path.isdir(z_path) or not z_str.isdigit():
+            continue
+        z = int(z_str)
+        for x_str in os.listdir(z_path):
+            x_path = os.path.join(z_path, x_str)
+            if not os.path.isdir(x_path) or not x_str.isdigit():
+                continue
+            x = int(x_str)
+            for fn in os.listdir(x_path):
+                if not fn.endswith(".pbf.gz"):
+                    continue
+                y_str = fn[:-7]
+                if not y_str.isdigit():
+                    continue
+                y = int(y_str)
+                entries.append((zxy_to_tileid(z, x, y), z, os.path.join(x_path, fn)))
+                zoom_counts[z] += 1
+
+    if not entries:
+        raise RuntimeError(f"No .pbf.gz tiles found in {TMP_POP}; aborting without touching {OUT_FILE}.")
+    zooms_seen = set(zoom_counts.keys())
+    missing_zooms = sorted(EXPECTED_ZOOMS - zooms_seen)
+    extra_zooms = sorted(zooms_seen - EXPECTED_ZOOMS)
+    if missing_zooms or extra_zooms:
+        raise RuntimeError(
+            f"Invalid pop500m zoom coverage (missing={missing_zooms}, extra={extra_zooms}, expected=5..11); aborting."
+        )
+
+    manifest_path = os.path.join(TMP_POP, "tile_manifest.json")
+    if not os.path.exists(manifest_path):
+        raise RuntimeError(f"Required tile_manifest.json not found in {TMP_POP}; build_pop500m_pmtiles.mjs may have aborted.")
+    with open(manifest_path, encoding="utf-8") as mf:
+        manifest = json.load(mf)
+    exp_total = int(manifest.get("totalTiles", -1))
+    if exp_total != len(entries):
+        raise RuntimeError(f"Tile count mismatch vs tile_manifest.json: scanned={len(entries)} != expected={exp_total}")
+    manifest_zcounts = {int(k): int(v) for k, v in (manifest.get("zoomCounts") or {}).items()}
+    if set(manifest_zcounts.keys()) != EXPECTED_ZOOMS:
+        raise RuntimeError(f"Manifest zoom keys {sorted(manifest_zcounts.keys())} != expected {sorted(EXPECTED_ZOOMS)}")
+    for z, exp_cnt in manifest_zcounts.items():
+        if zoom_counts[z] != exp_cnt:
+            raise RuntimeError(f"Zoom z{z} count mismatch: scanned={zoom_counts[z]} != expected={exp_cnt}")
+
+    lzc = manifest.get("layerZoomCounts") or {}
+    expected_spec = {
+        "pop_macro": set(range(5, 7)),
+        "pop_coarse": set(range(7, 9)),
+        "pop500": set(range(9, 12)),
+    }
+    norm_manifest = {
+        lname: {int(z_k): int(cnt) for z_k, cnt in (zmap or {}).items() if int(cnt) > 0}
+        for lname, zmap in lzc.items()
+    }
+    if set(norm_manifest.keys()) != set(expected_spec.keys()):
+        raise RuntimeError(f"Manifest layer set {sorted(norm_manifest.keys())} != expected {sorted(expected_spec.keys())}")
+    for lname, exp_zs in expected_spec.items():
+        if set(norm_manifest[lname].keys()) != exp_zs:
+            raise RuntimeError(f"Manifest layer '{lname}' zooms {sorted(norm_manifest[lname].keys())} != expected {sorted(exp_zs)}")
+
+    min_z, max_z = min(zooms_seen), max(zooms_seen)
+    zoom_summary = ", ".join(f"z{z}:{zoom_counts[z]}" for z in sorted(zooms_seen))
+    entries.sort(key=lambda e: e[0])
+    tmp_out = OUT_FILE + ".tmp"
+    print(f"Packing & verifying {len(entries):,} pop500m tiles ({zoom_summary}) -> {OUT_FILE}...", flush=True)
+
+    actual_layer_zoom = defaultdict(Counter)
+    try:
+        with open(tmp_out, "wb") as f:
+            writer = Writer(f)
+            for tid, z, fpath in entries:
+                with open(fpath, "rb") as tf:
+                    gz_bytes = tf.read()
+                for lname in extract_mvt_layer_names(gz_bytes):
+                    actual_layer_zoom[lname][z] += 1
+                writer.write_tile(tid, gz_bytes)
+
+            norm_actual = {
+                lname: {int(z_k): int(cnt) for z_k, cnt in zmap.items() if int(cnt) > 0}
+                for lname, zmap in actual_layer_zoom.items()
+            }
+            if norm_actual != norm_manifest:
+                raise RuntimeError(
+                    f"Actual MVT layer/zoom counts mismatch vs manifest:\n  actual={norm_actual}\n  manifest={norm_manifest}"
+                )
+
+            writer.finalize(
+                {
+                    "tile_type": TileType.MVT,
+                    "tile_compression": Compression.GZIP,
+                    "min_zoom": min_z,
+                    "max_zoom": max_z,
+                    "min_lon_e7": int(122.5 * 1e7),
+                    "min_lat_e7": int(24.0 * 1e7),
+                    "max_lon_e7": int(146.0 * 1e7),
+                    "max_lat_e7": int(46.0 * 1e7),
+                    "center_zoom": 11,
+                    "center_lon_e7": int(139.745 * 1e7),
+                    "center_lat_e7": int(35.685 * 1e7),
+                },
+                {
+                    "name": "pop500m",
+                    "description": "1995-2050 Nationwide 500m Population Mesh (e-Stat Census 1995-2020 + MLIT R6 Future Projection 2020-2050, CC BY 4.0)",
+                    "format": "pbf",
+                    "type": "overlay",
+                    "vector_layers": [
+                        {"id": "pop_macro", "minzoom": 5, "maxzoom": 6, "fields": POP_FIELDS},
+                        {"id": "pop_coarse", "minzoom": 7, "maxzoom": 8, "fields": POP_FIELDS},
+                        {"id": "pop500", "minzoom": 9, "maxzoom": 11, "fields": POP_FIELDS},
+                    ],
+                },
+            )
+        sz = os.path.getsize(tmp_out)
+        if sz < 100_000:
+            raise RuntimeError(f"Packed pop500m PMTiles unexpectedly small ({sz} bytes); aborting.")
+        if sz >= GITHUB_MAX_BYTES:
+            raise RuntimeError(f"Packed pop500m PMTiles exceeds 100 MB GitHub limit ({sz:,} bytes); aborting.")
+        os.replace(tmp_out, OUT_FILE)
+    except Exception:
+        if os.path.exists(tmp_out):
+            os.remove(tmp_out)
+        raise
+
+    mib = sz / 1024 / 1024
+    print(f"[OK] {OUT_FILE}: {mib:.2f} MiB ({sz:,} bytes) in {time.time()-t0:.1f}s", flush=True)
+    shutil.rmtree(TMP_POP, ignore_errors=True)
+    print("Cleaned up temporary pop500m tile directory.", flush=True)
+
+
+if __name__ == "__main__":
+    main()
