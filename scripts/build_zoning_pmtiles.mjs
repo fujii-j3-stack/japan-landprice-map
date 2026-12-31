@@ -23,6 +23,7 @@ console.log(`Found ${chunkFiles.length} z8 zoning chunks.`);
 
 let tileCount = 0;
 let totalBytes = 0;
+const zoomCounts = {};
 const t0 = Date.now();
 
 for (let ci = 0; ci < chunkFiles.length; ci++) {
@@ -69,6 +70,7 @@ for (let ci = 0; ci < chunkFiles.length; ci++) {
         fs.writeFileSync(path.join(dir, `${y}.pbf.gz`), gz);
         cTiles++;
         tileCount++;
+        zoomCounts[z] = (zoomCounts[z] || 0) + 1;
         totalBytes += gz.length;
       }
     }
@@ -82,4 +84,9 @@ for (let ci = 0; ci < chunkFiles.length; ci++) {
   }
 }
 
-console.log(`Zoning tiles done! ${tileCount.toLocaleString()} tiles (${(totalBytes / 1024 / 1024).toFixed(2)} MB gzipped)`);
+fs.writeFileSync(
+  path.join(TMP_ZONING, 'tile_manifest.json'),
+  JSON.stringify({ totalTiles: tileCount, zoomCounts }, null, 2),
+  'utf8'
+);
+console.log(`Zoning tiles done! ${tileCount.toLocaleString()} tiles (${(totalBytes / 1024 / 1024).toFixed(2)} MiB gzipped)`);

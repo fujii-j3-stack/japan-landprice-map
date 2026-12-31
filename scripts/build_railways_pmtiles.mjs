@@ -47,6 +47,8 @@ const stationIdx = geojsonvt(stationsGj, { ...vtOpts, tolerance: 2 });
 
 let tileCount = 0;
 let totalBytes = 0;
+const zoomCounts = {};
+const layerZoomCounts = { railways: {}, abandoned: {}, stations: {} };
 const t0 = Date.now();
 
 for (let z = MIN_Z; z <= MAX_Z; z++) {
@@ -62,9 +64,18 @@ for (let z = MIN_Z; z <= MAX_Z; z++) {
       const aTile = abandonedIdx.getTile(z, x, y);
       const sTile = z >= 8 ? stationIdx.getTile(z, x, y) : null;
       const layers = {};
-      if (rTile && rTile.features && rTile.features.length > 0) layers.railways = rTile;
-      if (aTile && aTile.features && aTile.features.length > 0) layers.abandoned = aTile;
-      if (sTile && sTile.features && sTile.features.length > 0) layers.stations = sTile;
+      if (rTile && rTile.features && rTile.features.length > 0) {
+        layers.railways = rTile;
+        layerZoomCounts.railways[z] = (layerZoomCounts.railways[z] || 0) + 1;
+      }
+      if (aTile && aTile.features && aTile.features.length > 0) {
+        layers.abandoned = aTile;
+        layerZoomCounts.abandoned[z] = (layerZoomCounts.abandoned[z] || 0) + 1;
+      }
+      if (sTile && sTile.features && sTile.features.length > 0) {
+        layers.stations = sTile;
+        layerZoomCounts.stations[z] = (layerZoomCounts.stations[z] || 0) + 1;
+      }
       if (Object.keys(layers).length === 0) continue;
 
       const gz = zlib.gzipSync(Buffer.from(vtpbf.fromGeojsonVt(layers, { version: 2 })));
@@ -73,12 +84,18 @@ for (let z = MIN_Z; z <= MAX_Z; z++) {
       fs.writeFileSync(path.join(dir, `${y}.pbf.gz`), gz);
       zCnt++;
       tileCount++;
+      zoomCounts[z] = (zoomCounts[z] || 0) + 1;
       totalBytes += gz.length;
     }
   }
   console.log(`  z=${z}: ${zCnt.toLocaleString()} tiles (cum ${(totalBytes / 1024 / 1024).toFixed(2)} MB)`);
 }
 
+fs.writeFileSync(
+  path.join(TMP_RAIL, 'tile_manifest.json'),
+  JSON.stringify({ totalTiles: tileCount, zoomCounts, layerZoomCounts }, null, 2),
+  'utf8'
+);
 console.log(
-  `Historical railway tiles done in ${((Date.now() - t0) / 1000).toFixed(1)}s: ${tileCount.toLocaleString()} tiles (${(totalBytes / 1024 / 1024).toFixed(2)} MB gzipped)`
+  `Historical railway tiles done in ${((Date.now() - t0) / 1000).toFixed(1)}s: ${tileCount.toLocaleString()} tiles (${(totalBytes / 1024 / 1024).toFixed(2)} MiB gzipped)`
 );

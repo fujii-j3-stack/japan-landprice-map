@@ -4470,11 +4470,14 @@
 
     function railwayAbandonedFilterExpr() {
       const yr = activeRailwayYear();
-      const conds = [['<=', ['to-number', ['get', 'ab'], 9999], yr]];
+      const conds = [
+        ['<=', ['to-number', ['get', 'ab'], 9999], yr],
+        ['<', yr, ['to-number', ['coalesce', ['get', 're'], 9999]]]
+      ];
       if (railwayCategory !== 'all') {
         conds.push(['==', ['to-number', ['get', 'c'], 0], Number(railwayCategory)]);
       }
-      return conds.length === 1 ? conds[0] : ['all', ...conds];
+      return ['all', ...conds];
     }
 
     function railwayStationFilterExpr() {

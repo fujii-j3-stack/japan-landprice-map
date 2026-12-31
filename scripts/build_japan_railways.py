@@ -46,27 +46,50 @@ GRID_CELL_DEG = 0.002       # ~200m spatial bin
 ACTIVE_SNAP_M = 120.0       # tracks within 120m of an active line in year (e+1) are treated as transferred/relocated
 MIN_ABANDONED_KM = 0.4      # ignore tiny <400m alignment tweaks
 STATION_CLUSTER_M = 400.0   # merge multi-line platforms sharing a station name within 400m
+STATION_MAX_DIAM_M = 500.0  # hard diameter cap so sequential chaining never merges distant stations (>500m)
+
+
+def is_valid_n05_zip(path):
+    if not os.path.exists(path) or os.path.getsize(path) <= 10_000_000:
+        return False
+    try:
+        with zipfile.ZipFile(path) as zf:
+            names = set(zf.namelist())
+            return (
+                f"N05-{N05_VER}_GML/UTF-8/N05-{N05_VER}_RailroadSection2.geojson" in names
+                and f"N05-{N05_VER}_GML/UTF-8/N05-{N05_VER}_Station2.geojson" in names
+            )
+    except (zipfile.BadZipFile, OSError):
+        return False
 
 
 def download_n05():
-    if os.path.exists(ZIP_PATH) and os.path.getsize(ZIP_PATH) > 10_000_000:
-        mb = os.path.getsize(ZIP_PATH) / 1024 / 1024
-        print(f"[CACHED] {ZIP_PATH} ({mb:.2f} MB)", flush=True)
+    if is_valid_n05_zip(ZIP_PATH):
+        mib = os.path.getsize(ZIP_PATH) / 1024 / 1024
+        print(f"[CACHED] {ZIP_PATH} ({mib:.2f} MiB)", flush=True)
         return
     print(f"Downloading {N05_URL} ...", flush=True)
     tmp_path = ZIP_PATH + ".part"
     req = urllib.request.Request(N05_URL, headers=HEADERS)
     for attempt in range(3):
         try:
-            with urllib.request.urlopen(req, timeout=120) as resp, open(tmp_path, "wb") as f:
-                while True:
-                    chunk = resp.read(1024 * 1024)
-                    if not chunk:
-                        break
-                    f.write(chunk)
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                expected_len = int(resp.headers.get("Content-Length") or 0)
+                got = 0
+                with open(tmp_path, "wb") as f:
+                    while True:
+                        chunk = resp.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        got += len(chunk)
+            if expected_len > 0 and got != expected_len:
+                raise RuntimeError(f"Truncated N05 download: got {got} != expected {expected_len}")
+            if not is_valid_n05_zip(tmp_path):
+                raise RuntimeError("Downloaded N05 file failed ZIP/member validation")
             os.replace(tmp_path, ZIP_PATH)
-            mb = os.path.getsize(ZIP_PATH) / 1024 / 1024
-            print(f"[OK] Downloaded {ZIP_PATH} ({mb:.2f} MB)", flush=True)
+            mib = os.path.getsize(ZIP_PATH) / 1024 / 1024
+            print(f"[OK] Downloaded {ZIP_PATH} ({mib:.2f} MiB)", flush=True)
             return
         except Exception as e:
             if os.path.exists(tmp_path):
@@ -112,7 +135,10 @@ def round_coords(coords):
     out = []
     prev = None
     for pt in coords:
-        p = [round(float(pt[0]), 5), round(float(pt[1]), 5)]
+        lon, lat = float(pt[0]), float(pt[1])
+        if not (math.isfinite(lon) and math.isfinite(lat)):
+            continue
+        p = [round(lon, 5), round(lat, 5)]
         if p != prev:
             out.append(p)
             prev = p
@@ -144,12 +170,36 @@ def sample_polyline(coords, step_deg=0.0007):
     return out
 
 
+def subdivide_polyline(coords, step_deg=0.0009):
+    """Subdivide long LineString segments (~100m max) so midpoints of long straight edges are accurately tested."""
+    if len(coords) < 2:
+        return coords
+    out = [coords[0]]
+    for i in range(len(coords) - 1):
+        x0, y0 = coords[i][0], coords[i][1]
+        x1, y1 = coords[i + 1][0], coords[i + 1][1]
+        d = math.hypot(x1 - x0, y1 - y0)
+        n = max(1, int(math.ceil(d / step_deg)))
+        for k in range(1, n):
+            t = k / n
+            out.append([round(x0 + (x1 - x0) * t, 5), round(y0 + (y1 - y0) * t, 5)])
+        out.append(coords[i + 1])
+    return out
+
+
+def dist_m(lon1, lat1, lon2, lat2):
+    cos_lat = max(0.2, math.cos(math.radians((lat1 + lat2) * 0.5)))
+    return math.hypot((lon1 - lon2) * 111320.0 * cos_lat, (lat1 - lat2) * 110574.0)
+
+
 def build_abandoned_tracks(rs_records):
-    """For every line snapshot ending in 1990..MAX_DATA_YEAR, subtract parts covered by any active line
-    in year (ey + 1) to extract estimated abandoned track segments (>= MIN_ABANDONED_KM) while avoiding
-    false positives from operator transfers (e.g. Eidan -> Tokyo Metro, JR -> 3rd sector) and line extensions.
+    """For every line snapshot ending in 1990..(MAX_DATA_YEAR - 1), subtract parts covered by any active line
+    in year (ey + 1) to extract estimated abandoned track segments (>= MIN_ABANDONED_KM), distinguish full closure
+    vs partial closure cleanly (using N05_006 / newly transferred snapshots rather than unrelated junction approaches),
+    and detect reopened stretches (e.g. Kabe Line 2017) with explicit 're' end year.
     """
     grid_cache = {}
+    new_start_grid_cache = {}
 
     def get_active_grid(yr):
         g = grid_cache.get(yr)
@@ -159,12 +209,27 @@ def build_abandoned_tracks(rs_records):
         for rec in rs_records:
             if rec["sy"] <= yr <= rec["ey"]:
                 for x, y in sample_polyline(rec["coords"]):
-                    g[(int(x / GRID_CELL_DEG), int(y / GRID_CELL_DEG))].append((x, y))
+                    g[(math.floor(x / GRID_CELL_DEG), math.floor(y / GRID_CELL_DEG))].append((x, y))
         grid_cache[yr] = g
         return g
 
-    def is_near_active(x, y, grid):
-        cx, cy = int(x / GRID_CELL_DEG), int(y / GRID_CELL_DEG)
+    def get_new_start_grid(yr):
+        """Points on lines whose snapshot starts in exact year `yr` (new openings / reopenings / operator transfers)."""
+        g = new_start_grid_cache.get(yr)
+        if g is not None:
+            return g
+        g = defaultdict(list)
+        for rec in rs_records:
+            if rec["sy"] == yr and rec["ey"] >= yr:
+                for x, y in sample_polyline(rec["coords"]):
+                    g[(math.floor(x / GRID_CELL_DEG), math.floor(y / GRID_CELL_DEG))].append((x, y))
+        new_start_grid_cache[yr] = g
+        return g
+
+    def is_near_grid(x, y, grid):
+        if not grid:
+            return False
+        cx, cy = math.floor(x / GRID_CELL_DEG), math.floor(y / GRID_CELL_DEG)
         cos_lat = max(0.2, math.cos(math.radians(y)))
         t2 = ACTIVE_SNAP_M * ACTIVE_SNAP_M
         for dx in (-1, 0, 1):
@@ -176,31 +241,33 @@ def build_abandoned_tracks(rs_records):
                         return True
         return False
 
-    abandoned_features = []
-    # Index active snapshots by N05_006 (line group ID) to distinguish full closure vs partial closure accurately
     by_gid = defaultdict(list)
     for rec in rs_records:
         if rec["gid"]:
             by_gid[rec["gid"]].append(rec)
 
+    abandoned_features = []
+
     for rec in rs_records:
         ey = rec["ey"]
-        # Include ey == MIN_TIMELINE_YEAR - 1 (1990) so lines closed in 1991 (ab=1991) are also extracted
-        if not (MIN_TIMELINE_YEAR - 1 <= ey < 9999):
+        # Strictly bound ey < MAX_DATA_YEAR so ey==2025 never generates phantom ab=2026
+        if not (MIN_TIMELINE_YEAR - 1 <= ey < MAX_DATA_YEAR):
             continue
         coords = rec["coords"]
         total_km = seg_len_km(coords)
         if total_km <= 0.0:
             continue
 
-        grid_next = get_active_grid(ey + 1)
+        ab_year = ey + 1
+        grid_next = get_active_grid(ab_year)
+        sub_coords = subdivide_polyline(coords)
         runs = []
         cur = []
-        for i in range(len(coords) - 1):
-            a, b = coords[i], coords[i + 1]
+        for i in range(len(sub_coords) - 1):
+            a, b = sub_coords[i], sub_coords[i + 1]
             mx = (a[0] + b[0]) * 0.5
             my = (a[1] + b[1]) * 0.5
-            if not is_near_active(mx, my, grid_next):
+            if not is_near_grid(mx, my, grid_next):
                 if not cur:
                     cur = [a, b]
                 else:
@@ -216,10 +283,8 @@ def build_abandoned_tracks(rs_records):
         if not kept:
             continue
 
-        # Compute surviving length against ALL unmatched runs (before the 400m display filter)
-        unmatched_km = sum(seg_len_km(r) for r in runs)
-        surviving_km = max(0.0, total_km - unmatched_km)
-        ab_year = ey + 1
+        # Determine full closure (ab) vs partial closure (pa) using line identity / genuine transfer,
+        # NOT incidental 120m proximity to an already-existing junction trunk line (fixes 深名線, ふるさと銀河線, 三江線 etc.)
         same_gid_continues = bool(
             rec["gid"]
             and any(
@@ -227,43 +292,145 @@ def build_abandoned_tracks(rs_records):
                 for other in by_gid[rec["gid"]]
             )
         )
-        # Full closure ONLY when the same N05_006 line does NOT continue next year AND no meaningful section survives
-        if not same_gid_continues and surviving_km < MIN_ABANDONED_KM:
-            rec["ab"] = ab_year
-        else:
+        other_gids_continue = False
+        for og in rec["other_gids"]:
+            if any(other["sy"] <= ab_year <= other["ey"] for other in by_gid.get(og, ())):
+                other_gids_continue = True
+                break
+
+        transferred_km = 0.0
+        if not same_gid_continues and not other_gids_continue:
+            new_grid = get_new_start_grid(ab_year)
+            if new_grid:
+                for i in range(len(sub_coords) - 1):
+                    a, b = sub_coords[i], sub_coords[i + 1]
+                    mx = (a[0] + b[0]) * 0.5
+                    my = (a[1] + b[1]) * 0.5
+                    if is_near_grid(mx, my, new_grid):
+                        transferred_km += seg_len_km([a, b])
+
+        if same_gid_continues or other_gids_continue or transferred_km >= MIN_ABANDONED_KM:
             rec["pa"] = ab_year
+        else:
+            rec["ab"] = ab_year
+
+        # Split kept abandoned segments by reopening year ONLY when the same/related line reopens
+        # (matches same N05_006, N05_010, or same line name — never unrelated intersecting Shinkansen!)
+        rel_gids = set(rec["other_gids"])
+        if rec["gid"]:
+            rel_gids.add(rec["gid"])
+        reopen_candidates = []
+        for other in rs_records:
+            if other is rec or not (ab_year < other["sy"] <= MAX_DATA_YEAR) or other["ey"] < other["sy"]:
+                continue
+            if (other["gid"] and other["gid"] in rel_gids) or (other["l"] and other["l"] == rec["l"]):
+                reopen_candidates.append(other)
+        reopen_by_year = defaultdict(list)
+        for other in reopen_candidates:
+            reopen_by_year[other["sy"]].append(other)
+        reopen_grids = {}
+        for ry, orecs in sorted(reopen_by_year.items()):
+            rg = defaultdict(list)
+            for orec in orecs:
+                for x, y in sample_polyline(orec["coords"]):
+                    rg[(math.floor(x / GRID_CELL_DEG), math.floor(y / GRID_CELL_DEG))].append((x, y))
+            reopen_grids[ry] = rg
+        candidate_reopen_years = sorted(reopen_grids.keys())
 
         for rcoords in kept:
-            props = {
-                "c": rec["c"],
-                "l": rec["l"],
-                "o": rec["o"],
-                "k": rec["k"],
-                "ab": ab_year,
-            }
-            if rec["op"] is not None:
-                props["op"] = rec["op"]
-            abandoned_features.append(
-                {
-                    "type": "Feature",
-                    "geometry": {"type": "LineString", "coordinates": rcoords},
-                    "properties": props,
+            if not candidate_reopen_years:
+                re_runs = [(None, rcoords)]
+            else:
+                re_runs = []
+                cur_re = None
+                cur_pts = []
+                for i in range(len(rcoords) - 1):
+                    a, b = rcoords[i], rcoords[i + 1]
+                    mx = (a[0] + b[0]) * 0.5
+                    my = (a[1] + b[1]) * 0.5
+                    seg_re = None
+                    for ry in candidate_reopen_years:
+                        if is_near_grid(mx, my, reopen_grids[ry]):
+                            seg_re = ry
+                            break
+                    if cur_pts and seg_re == cur_re:
+                        cur_pts.append(b)
+                    else:
+                        if len(cur_pts) >= 2:
+                            re_runs.append((cur_re, cur_pts))
+                        cur_re = seg_re
+                        cur_pts = [a, b]
+                if len(cur_pts) >= 2:
+                    re_runs.append((cur_re, cur_pts))
+
+            for re_yr, seg_pts in re_runs:
+                if len(seg_pts) < 2:
+                    continue
+                props = {
+                    "c": rec["c"],
+                    "l": rec["l"],
+                    "o": rec["o"],
+                    "k": rec["k"],
+                    "ab": ab_year,
                 }
-            )
+                if rec["op"] is not None:
+                    props["op"] = rec["op"]
+                if re_yr is not None:
+                    props["re"] = re_yr
+                abandoned_features.append(
+                    {
+                        "type": "Feature",
+                        "geometry": {"type": "LineString", "coordinates": seg_pts},
+                        "properties": props,
+                    }
+                )
 
     return abandoned_features
 
 
+def fix_overlapping_gid_renames(all_recs):
+    """Detect and repair N05 source anomalies where the same station N05_006 has overlapping [sy, ey]
+    across a rename (e.g., EB03_14417006 Haneda Airport Domestic Terminal 2010..2019 vs Terminal 1&2 2010..9999).
+    Clamps the newer record's start year to (older.ey + 1) so old & new names never duplicate on the map.
+    """
+    by_gid = defaultdict(list)
+    for rec in all_recs:
+        if rec["gid"]:
+            by_gid[rec["gid"]].append(rec)
+
+    fixed_count = 0
+    for gid, recs in by_gid.items():
+        # Group by station name within this gid
+        by_name_gid = defaultdict(list)
+        for r in recs:
+            by_name_gid[r["name"]].append(r)
+        if len(by_name_gid) < 2:
+            continue
+        # Sort records deterministically by (ey, sy, name)
+        recs_sorted = sorted(recs, key=lambda r: (r["ey"], r["sy"], r["name"]))
+        for i in range(len(recs_sorted)):
+            older = recs_sorted[i]
+            if older["ey"] >= 9999:
+                continue
+            for j in range(i + 1, len(recs_sorted)):
+                newer = recs_sorted[j]
+                if newer["name"] == older["name"]:
+                    continue
+                # Overlapping different names on identical N05_006 where older terminates earlier
+                if newer["sy"] <= older["ey"] < newer["ey"]:
+                    new_sy = older["ey"] + 1
+                    if new_sy <= newer["ey"]:
+                        newer["sy"] = new_sy
+                        fixed_count += 1
+    return fixed_count
+
+
 def build_station_slices(st_raw):
     """Aggregate Station2 point records into spatially clustered, non-overlapping atomic time-slices
-    over [1991, 9999] so every station renders as exactly one clean marker per year with accurate
-    era-specific lines, operators, opening year, rename target (if renamed), and genuine abolition year.
+    over [1991, 9999] with deterministic clustering, per-contiguous-run event attribution,
+    and repaired N05_006 rename overlap dates.
     """
     all_recs = []
-    by_name = defaultdict(list)
-    by_gid = defaultdict(list)
-    # Spatial grid of all station records (for detecting operator-transfer continuity with a new N05_006)
-    st_grid = defaultdict(list)
     valid_count = 0
 
     for feat in st_raw["features"]:
@@ -272,6 +439,9 @@ def build_station_slices(st_raw):
             continue
         coords = geom.get("coordinates") or []
         if len(coords) < 2:
+            continue
+        lon, lat = float(coords[0]), float(coords[1])
+        if not (math.isfinite(lon) and math.isfinite(lat)):
             continue
         pr = feat.get("properties") or {}
         st_name = str(pr.get("N05_011") or "").strip()
@@ -292,8 +462,6 @@ def build_station_slices(st_raw):
         operator = str(pr.get("N05_003") or "").strip()
         gid = str(pr.get("N05_006") or "").strip()
         cat = classify_railway(biz, operator)
-        lon = float(coords[0])
-        lat = float(coords[1])
         rec = {
             "name": st_name,
             "lon": lon,
@@ -307,42 +475,58 @@ def build_station_slices(st_raw):
             "ey": ey,
         }
         all_recs.append(rec)
-        by_name[st_name].append(rec)
-        if gid:
-            by_gid[gid].append(rec)
-        st_grid[(int(lon / GRID_CELL_DEG), int(lat / GRID_CELL_DEG))].append(rec)
         valid_count += 1
 
-    # Helper: check whether any station record continues operating within 150m in the immediately following year
-    def has_nearby_active_after(lon, lat, yr, radius_m=150.0):
-        cx, cy = int(lon / GRID_CELL_DEG), int(lat / GRID_CELL_DEG)
-        cos_lat = max(0.2, math.cos(math.radians(lat)))
-        r2 = radius_m * radius_m
+    # Repair overlapping N05_006 rename records BEFORE indexing and clustering
+    repaired_overlaps = fix_overlapping_gid_renames(all_recs)
+    if repaired_overlaps:
+        print(f"  Repaired {repaired_overlaps} overlapping station N05_006 rename start year(s).", flush=True)
+
+    by_name = defaultdict(list)
+    by_gid = defaultdict(list)
+    st_grid = defaultdict(list)
+    for rec in all_recs:
+        by_name[rec["name"]].append(rec)
+        if rec["gid"]:
+            by_gid[rec["gid"]].append(rec)
+        st_grid[(math.floor(rec["lon"] / GRID_CELL_DEG), math.floor(rec["lat"] / GRID_CELL_DEG))].append(rec)
+
+    def has_related_nearby_active_after(run_recs, lon, lat, yr):
+        """Check whether an operator-transferred / relocated station continues in yr+1.
+        Requires either same operator/line within 150m OR any active station within 80m (same station footprint)
+        so an unrelated station 100-150m away cannot suppress a genuine closure.
+        """
+        cx, cy = math.floor(lon / GRID_CELL_DEG), math.floor(lat / GRID_CELL_DEG)
         next_yr = yr + 1
+        ops_set = {r["op_name"] for r in run_recs if r["op_name"]}
+        lines_set = {r["line"] for r in run_recs if r["line"]}
         for dx in (-1, 0, 1):
             for dy in (-1, 0, 1):
                 for other in st_grid.get((cx + dx, cy + dy), ()):
                     if other["sy"] <= next_yr <= other["ey"]:
-                        dmx = (lon - other["lon"]) * 111320.0 * cos_lat
-                        dmy = (lat - other["lat"]) * 110574.0
-                        if dmx * dmx + dmy * dmy <= r2:
+                        d = dist_m(lon, lat, other["lon"], other["lat"])
+                        if d <= 80.0:
+                            return True
+                        if d <= 150.0 and (other["op_name"] in ops_set or other["line"] in lines_set):
                             return True
         return False
 
-    # Spatial clustering within each station name (400m radius)
+    # Deterministic spatial clustering within each station name (400m centroid + 500m max diameter cap)
     clusters = []
-    r2_thresh = STATION_CLUSTER_M * STATION_CLUSTER_M
-    for st_name, recs in by_name.items():
+    for st_name in sorted(by_name.keys()):
+        recs = sorted(
+            by_name[st_name],
+            key=lambda r: (round(r["lon"], 5), round(r["lat"], 5), r["sy"], r["ey"], r["gid"], r["line"], r["op_name"]),
+        )
         sub_clusters = []  # list of [sum_lon, sum_lat, count, list_of_recs]
         for r in recs:
             placed = False
             for cl in sub_clusters:
                 cx = cl[0] / cl[2]
                 cy = cl[1] / cl[2]
-                cos_lat = max(0.2, math.cos(math.radians(cy)))
-                dmx = (r["lon"] - cx) * 111320.0 * cos_lat
-                dmy = (r["lat"] - cy) * 110574.0
-                if dmx * dmx + dmy * dmy <= r2_thresh:
+                if dist_m(r["lon"], r["lat"], cx, cy) <= STATION_CLUSTER_M and all(
+                    dist_m(r["lon"], r["lat"], m["lon"], m["lat"]) <= STATION_MAX_DIAM_M for m in cl[3]
+                ):
                     cl[0] += r["lon"]
                     cl[1] += r["lat"]
                     cl[2] += 1
@@ -354,35 +538,9 @@ def build_station_slices(st_raw):
         for cl in sub_clusters:
             clusters.append((st_name, cl[3]))
 
-    # Slice each cluster into disjoint atomic time intervals within [MIN_TIMELINE_YEAR, 9999]
+    # Slice each cluster into disjoint atomic time intervals, attributing events per contiguous operating run
     station_features = []
     for st_name, recs in clusters:
-        valid_opens = [r["open_yr"] for r in recs if r["open_yr"] is not None]
-        earliest_open = min(valid_opens) if valid_opens else None
-        max_end = max(r["ey"] for r in recs)
-
-        # Determine genuine closure vs station rename / operator transfer using N05_006 + spatial continuity
-        station_ab = None
-        renamed_to = None
-        renamed_yr = None
-        if max_end < 9999:
-            next_yr = max_end + 1
-            continued_via_gid = False
-            for r in recs:
-                if not r["gid"]:
-                    continue
-                for other in by_gid[r["gid"]]:
-                    if other["sy"] <= next_yr <= other["ey"]:
-                        continued_via_gid = True
-                        if other["name"] != st_name and (renamed_yr is None or other["sy"] < renamed_yr):
-                            renamed_to = other["name"]
-                            renamed_yr = other["sy"]
-            if not continued_via_gid:
-                mean_lon = sum(r["lon"] for r in recs) / len(recs)
-                mean_lat = sum(r["lat"] for r in recs) / len(recs)
-                if not has_nearby_active_after(mean_lon, mean_lat, max_end):
-                    station_ab = max_end + 1
-
         boundaries = {MIN_TIMELINE_YEAR, MAX_DATA_YEAR + 2}
         for r in recs:
             s_clamped = max(MIN_TIMELINE_YEAR, r["sy"])
@@ -403,7 +561,6 @@ def build_station_slices(st_raw):
             active = [r for r in recs if r["sy"] <= a and r["ey"] >= a]
             if not active:
                 continue
-            # If every active record is ongoing (9999) and this slice reaches the top boundary, mark ey=9999
             slice_ey = 9999 if (b >= MAX_DATA_YEAR + 1 and any(r["ey"] == 9999 for r in active)) else b
 
             cats_sorted = sorted({r["cat"] for r in active})
@@ -421,12 +578,15 @@ def build_station_slices(st_raw):
 
             lines_sorted = [ln for ln, _ in sorted(line_pairs.items(), key=lambda kv: (kv[1], kv[0]))]
             ops_sorted = [opn for opn, _ in sorted(op_pairs.items(), key=lambda kv: (kv[1], kv[0]))]
-            lon = round(sum(r["lon"] for r in active) / len(active), 5)
-            lat = round(sum(r["lat"] for r in active) / len(active), 5)
+            # Deterministic coordinate average independent of float accumulation order
+            active_sorted = sorted(active, key=lambda r: (r["lon"], r["lat"], r["gid"], r["line"]))
+            lon = round(math.fsum(r["lon"] for r in active_sorted) / len(active_sorted), 5)
+            lat = round(math.fsum(r["lat"] for r in active_sorted) / len(active_sorted), 5)
 
             sig = (tuple(cats_sorted), tuple(lines_sorted), tuple(ops_sorted), lon, lat)
             if merged_slices and merged_slices[-1]["sig"] == sig and merged_slices[-1]["ey"] + 1 == a:
                 merged_slices[-1]["ey"] = slice_ey
+                merged_slices[-1]["recs"].extend(active)
             else:
                 merged_slices.append(
                     {
@@ -438,37 +598,98 @@ def build_station_slices(st_raw):
                         "cats": cats_sorted,
                         "lines": lines_sorted,
                         "ops": ops_sorted,
+                        "recs": list(active),
                     }
                 )
 
+        # Group merged_slices into contiguous operating runs (separated by suspension/closure gaps)
+        runs = []
         for sl in merged_slices:
-            props = {
-                "s": st_name,
-                "c": sl["cats"][0],
-                "n": len(sl["lines"]) or 1,
-                "l": " ／ ".join(sl["lines"]),
-                "o": " ／ ".join(sl["ops"]),
-                "sy": sl["sy"],
-                "ey": sl["ey"],
-            }
-            for c in sl["cats"]:
-                props[f"c{c}"] = 1
-            if earliest_open is not None:
-                props["op"] = earliest_open
-            if station_ab is not None:
-                props["ab"] = station_ab
-            if renamed_to is not None and renamed_yr is not None:
-                props["rn"] = renamed_to
-                props["ry"] = renamed_yr
-            station_features.append(
-                {
-                    "type": "Feature",
-                    "geometry": {"type": "Point", "coordinates": [sl["lon"], sl["lat"]]},
-                    "properties": props,
+            if runs and runs[-1][-1]["ey"] < 9999 and runs[-1][-1]["ey"] + 1 == sl["sy"]:
+                runs[-1].append(sl)
+            else:
+                runs.append([sl])
+
+        for run_slices in runs:
+            run_recs = [r for sl in run_slices for r in sl["recs"]]
+            run_sy = run_slices[0]["sy"]
+            run_ey = run_slices[-1]["ey"]
+            valid_opens = [r["open_yr"] for r in run_recs if r["open_yr"] is not None]
+            # If this run started after a prior gap (reopened), use its own records' open year or run_sy
+            run_open = min(valid_opens) if valid_opens else None
+            if len(runs) > 1 and run_slices is not runs[0]:
+                run_open = run_sy
+
+            station_ab = None
+            renamed_to = None
+            renamed_yr = None
+            # Only attribute closure/rename when strictly inside dataset window (< MAX_DATA_YEAR)
+            if run_ey < MAX_DATA_YEAR:
+                next_yr = run_ey + 1
+                ending_recs = [r for r in run_recs if r["ey"] == run_ey]
+                continued_via_gid = False
+                for r in ending_recs:
+                    if not r["gid"]:
+                        continue
+                    for other in by_gid[r["gid"]]:
+                        if other["sy"] <= next_yr <= other["ey"]:
+                            continued_via_gid = True
+                            if other["name"] != st_name:
+                                cand_ry = max(other["sy"], next_yr)
+                                if renamed_yr is None or cand_ry < renamed_yr:
+                                    renamed_to = other["name"]
+                                    renamed_yr = cand_ry
+                if not continued_via_gid:
+                    mean_lon = math.fsum(r["lon"] for r in ending_recs) / len(ending_recs)
+                    mean_lat = math.fsum(r["lat"] for r in ending_recs) / len(ending_recs)
+                    if not has_related_nearby_active_after(ending_recs, mean_lon, mean_lat, run_ey):
+                        station_ab = next_yr
+
+            for sl in run_slices:
+                props = {
+                    "s": st_name,
+                    "c": sl["cats"][0],
+                    "n": len(sl["lines"]) or 1,
+                    "l": " ／ ".join(sl["lines"]),
+                    "o": " ／ ".join(sl["ops"]),
+                    "sy": sl["sy"],
+                    "ey": sl["ey"],
                 }
-            )
+                for c in sl["cats"]:
+                    props[f"c{c}"] = 1
+                if run_open is not None:
+                    props["op"] = run_open
+                if station_ab is not None:
+                    props["ab"] = station_ab
+                if renamed_to is not None and renamed_yr is not None:
+                    props["rn"] = renamed_to
+                    props["ry"] = renamed_yr
+                station_features.append(
+                    {
+                        "type": "Feature",
+                        "geometry": {"type": "Point", "coordinates": [sl["lon"], sl["lat"]]},
+                        "properties": props,
+                    }
+                )
 
     return station_features, len(clusters), valid_count
+
+
+def write_geojson_atomic(path, features):
+    tmp_path = path + ".tmp"
+    try:
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            json.dump(
+                {"type": "FeatureCollection", "features": features},
+                f,
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+        os.replace(tmp_path, path)
+    except Exception:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        raise
 
 
 def main():
@@ -503,6 +724,8 @@ def main():
         line_name = str(pr.get("N05_002") or "").strip()
         operator = str(pr.get("N05_003") or "").strip()
         gid = str(pr.get("N05_006") or "").strip()
+        raw_other = str(pr.get("N05_010") or "").strip()
+        other_gids = [tok.strip() for tok in raw_other.replace("、", ",").split(",") if tok.strip()] if raw_other else []
         cat = classify_railway(biz, operator)
         kind_lbl = kind_label_for(biz, operator)
         rs_records.append(
@@ -513,6 +736,7 @@ def main():
                 "o": operator,
                 "k": kind_lbl,
                 "gid": gid,
+                "other_gids": other_gids,
                 "op": op,
                 "sy": sy,
                 "ey": ey,
@@ -527,6 +751,7 @@ def main():
     # 3. Emit active railway features overlapping [MIN_TIMELINE_YEAR, 9999]
     rail_features = []
     cat_counts = defaultdict(int)
+    ab_cnt = pa_cnt = 0
     for rec in rs_records:
         if rec["ey"] < MIN_TIMELINE_YEAR:
             continue
@@ -543,8 +768,10 @@ def main():
             props["op"] = rec["op"]
         if rec["ab"] is not None:
             props["ab"] = rec["ab"]
+            ab_cnt += 1
         if rec["pa"] is not None:
             props["pa"] = rec["pa"]
+            pa_cnt += 1
         rail_features.append(
             {
                 "type": "Feature",
@@ -561,22 +788,17 @@ def main():
         (OUT_ABANDONED, abandoned_features),
         (OUT_STATIONS, station_features),
     ):
-        with open(out_path, "w", encoding="utf-8") as f:
-            json.dump(
-                {"type": "FeatureCollection", "features": feats},
-                f,
-                ensure_ascii=False,
-                separators=(",", ":"),
-            )
+        write_geojson_atomic(out_path, feats)
 
-    r_mb = os.path.getsize(OUT_RAILWAYS) / 1024 / 1024
-    a_mb = os.path.getsize(OUT_ABANDONED) / 1024 / 1024
-    s_mb = os.path.getsize(OUT_STATIONS) / 1024 / 1024
+    r_mib = os.path.getsize(OUT_RAILWAYS) / 1024 / 1024
+    a_mib = os.path.getsize(OUT_ABANDONED) / 1024 / 1024
+    s_mib = os.path.getsize(OUT_STATIONS) / 1024 / 1024
+    reopen_cnt = sum(1 for f in abandoned_features if "re" in f["properties"])
     print(
         f"Done in {time.time()-t0:.1f}s!\n"
-        f"  Railways (1991-2025): {len(rail_features):,} snapshots ({r_mb:.2f} MB) | cats={dict(sorted(cat_counts.items()))}\n"
-        f"  Abandoned (>=0.4km):  {len(abandoned_features):,} genuine abandoned segments ({a_mb:.2f} MB)\n"
-        f"  Stations (1991-2025): {raw_st_cnt:,} raw -> {cluster_cnt:,} clusters -> {len(station_features):,} atomic slices ({s_mb:.2f} MB)",
+        f"  Railways (1991-2025): {len(rail_features):,} snapshots ({r_mib:.2f} MiB) | cats={dict(sorted(cat_counts.items()))} | full_ab={ab_cnt}, partial_pa={pa_cnt}\n"
+        f"  Abandoned (>=0.4km):  {len(abandoned_features):,} genuine abandoned segments ({a_mib:.2f} MiB, reopened_splits={reopen_cnt})\n"
+        f"  Stations (1991-2025): {raw_st_cnt:,} raw -> {cluster_cnt:,} clusters -> {len(station_features):,} atomic slices ({s_mib:.2f} MiB)",
         flush=True,
     )
 
