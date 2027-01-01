@@ -42,13 +42,39 @@
     }
     .panel-header {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 8px;
       margin-bottom: 10px;
     }
     .panel-title { font-size: 15px; font-weight: 700; color: #1a1a1a; margin: 0; line-height: 1.3; }
     .panel-subtitle { font-size: 11px; color: #666; margin-top: 2px; }
+    .panel-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .panel-guide-btn {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 0;
+      flex-shrink: 0;
+      transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .panel-guide-btn:hover { background: #dbeafe; border-color: #60a5fa; }
+    .panel-guide-label { display: none; }
     .collapse-btn {
       border: none;
       background: #f0f2f5;
@@ -62,6 +88,36 @@
     }
     .collapse-btn:hover { background: #e2e6eb; }
     .panel-body.collapsed { display: none; }
+    .section-label-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .help-icon-btn {
+      width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+      background: rgba(255, 255, 255, 0.88);
+      color: inherit;
+      opacity: 0.78;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.12s, opacity 0.12s, box-shadow 0.12s;
+    }
+    .help-icon-btn:hover,
+    .help-icon-btn:focus-visible {
+      opacity: 1;
+      background: #fff;
+      box-shadow: 0 0 0 2px rgba(47, 125, 182, 0.22);
+    }
 
     .search-row { display: flex; gap: 6px; margin-bottom: 10px; }
     .search-input {
@@ -173,7 +229,9 @@
       color: #9a3412;
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 5px;
+      min-width: 0;
     }
     .hazard-badge {
       font-size: 9.5px;
@@ -300,7 +358,9 @@
       color: #14532d;
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 5px;
+      min-width: 0;
     }
     .zoning-badge {
       font-size: 9.5px;
@@ -319,7 +379,8 @@
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.12s;
+      flex-shrink: 0;
+      transition: background-color 0.12s, border-color 0.12s, color 0.12s;
     }
     .zoning-toggle-btn:hover { background: #dcfce7; }
     .zoning-toggle-btn.active {
@@ -419,7 +480,9 @@
       color: #1e3a8a;
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 5px;
+      min-width: 0;
     }
     .railway-badge {
       font-size: 9.5px;
@@ -438,7 +501,8 @@
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.12s;
+      flex-shrink: 0;
+      transition: background-color 0.12s, border-color 0.12s, color 0.12s;
     }
     .railway-toggle-btn:hover { background: #dbeafe; }
     .railway-toggle-btn.active {
@@ -561,7 +625,9 @@
       color: #115e59;
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 5px;
+      min-width: 0;
     }
     .pop-badge {
       font-size: 9.5px;
@@ -580,7 +646,8 @@
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.12s;
+      flex-shrink: 0;
+      transition: background-color 0.12s, border-color 0.12s, color 0.12s;
     }
     .pop-toggle-btn:hover { background: #ccfbf1; }
     .pop-toggle-btn.active {
@@ -745,7 +812,9 @@
       color: #831843;
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 5px;
+      min-width: 0;
     }
     .hotspot-badge {
       font-size: 9.5px;
@@ -764,7 +833,8 @@
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.12s;
+      flex-shrink: 0;
+      transition: background-color 0.12s, border-color 0.12s, color 0.12s;
     }
     .hotspot-toggle-btn:hover { background: #fce7f3; }
     .hotspot-toggle-btn.active {
@@ -1120,6 +1190,12 @@
       gap: 4px 8px;
       max-width: calc(100vw - 24px);
     }
+    .attr-btn-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
     .attr-info-btn {
       border: 1px solid #cbd5e1;
       background: #f8fafc;
@@ -1132,6 +1208,12 @@
       white-space: nowrap;
     }
     .attr-info-btn:hover { background: #e7f1fa; border-color: #2f7db6; }
+    .attr-info-btn.guide {
+      border-color: #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .attr-info-btn.guide:hover { background: #dbeafe; border-color: #60a5fa; }
 
     .credits-modal-backdrop {
       position: fixed;
@@ -1182,6 +1264,189 @@
     .credits-list a { color: #1f5c8a; }
     .credits-warn { color: #9a3412; font-weight: 700; }
 
+    /* Feature & Data Guide Modal */
+    .guide-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.48);
+      z-index: 52;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .guide-modal-backdrop.visible { display: flex; }
+    .guide-modal {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 660px;
+      width: 100%;
+      max-height: 85dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.28);
+      color: #1f2937;
+      font-size: 12.5px;
+      line-height: 1.58;
+    }
+    .guide-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 14px 18px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      flex-shrink: 0;
+    }
+    .guide-modal-head h2 {
+      margin: 0;
+      font-size: 15.5px;
+      color: #0f172a;
+    }
+    .guide-modal-sub {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .guide-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 9px 18px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      flex-shrink: 0;
+    }
+    .guide-tab {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .guide-tab:hover { background: #eef4f9; border-color: #2f7db6; color: #1f5c8a; }
+    .guide-tab.active {
+      background: #2f7db6;
+      border-color: #2f7db6;
+      color: #fff;
+    }
+    .guide-body {
+      flex: 1;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 14px 18px 16px;
+    }
+    .guide-body:focus-visible {
+      outline: 2px solid #2f7db6;
+      outline-offset: -2px;
+    }
+    .guide-panel { display: none; }
+    .guide-panel.active { display: block; }
+    .guide-panel h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .guide-panel h4 {
+      margin: 13px 0 5px;
+      font-size: 12.5px;
+      color: #1e3a8a;
+    }
+    .guide-panel p { margin: 0 0 8px; }
+    .guide-panel ul { margin: 0 0 10px; padding-left: 18px; }
+    .guide-panel li { margin-bottom: 5px; }
+    .guide-table-wrap {
+      overflow-x: auto;
+      margin: 8px 0 11px;
+      border: 1px solid #dbe4ee;
+      border-radius: 8px;
+    }
+    .guide-table-wrap:focus-visible {
+      outline: 2px solid #2f7db6;
+      outline-offset: 2px;
+    }
+    .guide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      line-height: 1.45;
+      min-width: 470px;
+    }
+    .guide-table th,
+    .guide-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      vertical-align: top;
+    }
+    .guide-table th {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .guide-table tr:last-child td { border-bottom: none; }
+    .guide-pill {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      white-space: nowrap;
+    }
+    .guide-pill.muted { background: #f1f5f9; color: #64748b; }
+    .guide-pill.tokyo { background: #fef3c7; color: #b45309; }
+    .guide-callout {
+      margin: 9px 0 11px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .guide-callout.warn {
+      background: #fff7ed;
+      border-color: #fed7aa;
+      color: #9a3412;
+    }
+    .guide-callout strong { font-weight: 800; }
+    .guide-modal-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 18px;
+      border-top: 1px solid #e5e7eb;
+      background: #f8fafc;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .guide-foot-note { font-size: 11px; color: #64748b; }
+    .guide-credits-jump {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #1f5c8a;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .guide-credits-jump:hover { background: #e7f1fa; border-color: #2f7db6; }
+
     /* Popup & History Chart */
     .maplibregl-popup-content {
       border-radius: 12px !important;
@@ -1208,6 +1473,31 @@
     .popup-tsubo { margin-top: 3px; font-size: 11.5px; color: #2f7db6; font-weight: 600; }
     .popup-subline { margin-top: 2px; font-size: 11px; color: #555; }
     .popup-meta { margin-top: 6px; padding-top: 6px; border-top: 1px solid #eee; font-size: 10.5px; color: #666; line-height: 1.45; }
+    .popup-guide-row {
+      margin-top: 5px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .popup-guide-row:first-child { margin-top: 0; }
+    .popup-guide-link {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      line-height: 1.3;
+      transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .popup-guide-link:hover {
+      background: #dbeafe;
+      border-color: #60a5fa;
+    }
     .rate-up { color: #c3264b; font-weight: 700; }
     .rate-down { color: #2f7db6; font-weight: 700; }
     .rate-flat { color: #555; font-weight: 700; }
@@ -1553,6 +1843,19 @@
         font-size: 16px;
         border-radius: 999px;
       }
+      .panel-guide-btn {
+        width: auto;
+        height: 34px;
+        padding: 0 11px;
+        border-radius: 999px;
+        font-size: 12px;
+      }
+      .panel-guide-label { display: inline; }
+      .help-icon-btn {
+        width: 24px;
+        height: 24px;
+        font-size: 12px;
+      }
       #jumpChips {
         flex-wrap: nowrap;
         overflow-x: auto;
@@ -1735,16 +2038,49 @@
       .timeline-slider { height: 26px; }
 
       .attribution-bar {
+        display: block;
         position: fixed;
         left: calc(8px + env(safe-area-inset-left, 0px));
         right: calc(8px + env(safe-area-inset-right, 0px));
         bottom: calc(2px + env(safe-area-inset-bottom, 0px));
         font-size: 8.5px;
-        line-height: 1.28;
-        padding: 3px 7px;
+        line-height: 1.3;
+        padding: 2px 6px;
         white-space: normal;
         overflow: visible;
         text-align: center;
+      }
+      .attr-btn-group {
+        margin-left: 4px;
+        gap: 4px;
+        vertical-align: middle;
+      }
+      .attr-info-btn {
+        font-size: 8.5px;
+        padding: 1px 5px;
+      }
+      .guide-modal-backdrop { padding: 10px; }
+      .guide-modal { max-height: 88dvh; font-size: 12px; }
+      .guide-modal-head { padding: 12px 14px 9px; }
+      .guide-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 8px 14px;
+        scrollbar-width: none;
+      }
+      .guide-tabs::-webkit-scrollbar { display: none; }
+      .guide-tab {
+        flex-shrink: 0;
+        min-height: 30px;
+        padding: 4px 11px;
+      }
+      .guide-body { padding: 12px 14px 14px; }
+      .guide-modal-foot { padding: 9px 14px; }
+      .popup-guide-link {
+        min-height: 28px;
+        padding: 3px 10px;
+        font-size: 11px;
       }
 
       .maplibregl-popup-content {
@@ -1827,7 +2163,10 @@
         <h1 class="panel-title" id="panelTitle">日本全国 地価・路線価マップ</h1>
         <div class="panel-subtitle">1983〜2026年 地価公示＋地価調査（46,606地点）＋東京23区公式</div>
       </div>
-      <button class="collapse-btn" id="collapseBtn" type="button" title="パネルを開閉" aria-expanded="true" aria-controls="panelBody">−</button>
+      <div class="panel-header-actions">
+        <button class="panel-guide-btn" id="openPanelGuideBtn" type="button" data-guide="price" aria-haspopup="dialog" aria-controls="guideModal" aria-label="データの見方・機能ガイドを開く" title="データの見方・機能ガイド"><span aria-hidden="true">?</span><span class="panel-guide-label">ガイド</span></button>
+        <button class="collapse-btn" id="collapseBtn" type="button" title="パネルを開閉" aria-expanded="true" aria-controls="panelBody">−</button>
+      </div>
     </div>
 
     <div class="panel-body" id="panelBody">
@@ -1853,7 +2192,10 @@
       </div>
 
       <div class="section-head-row">
-        <div class="section-label">路線価・地価ライン（表示モード）</div>
+        <div class="section-label section-label-inline">
+          <span>路線価・地価ライン（表示モード）</span>
+          <button type="button" class="help-icon-btn" data-guide="price" aria-haspopup="dialog" aria-controls="guideModal" aria-label="路線価・地価の見方と違いを解説" title="路線価・地価の見方と違い">?</button>
+        </div>
         <button class="layer-toggle-btn active" id="roadsToggleBtn" title="路線価・地価ラインの表示をON/OFF">ON</button>
       </div>
       <div class="mode-wrap" id="modeWrap">
@@ -1885,7 +2227,11 @@
 
       <div class="hazard-card">
         <div class="hazard-head">
-          <div class="hazard-title">ハザードマップ重ね合わせ <span class="hazard-badge">全国対応</span></div>
+          <div class="hazard-title">
+            <span>ハザードマップ重ね合わせ</span>
+            <span class="hazard-badge">全国対応</span>
+            <button type="button" class="help-icon-btn" data-guide="hazard" aria-haspopup="dialog" aria-controls="guideModal" aria-label="ハザードマップの見方と色分離を解説" title="ハザードマップの見方">?</button>
+          </div>
           <button class="hazard-clear-btn" id="hazardClearBtn" style="display:none;">すべてOFF</button>
         </div>
         <div class="chip-group" id="hazardChips">
@@ -1922,7 +2268,11 @@
 
       <div class="zoning-card">
         <div class="zoning-head">
-          <div class="zoning-title">都市計画：用途地域 <span class="zoning-badge">全国13種</span></div>
+          <div class="zoning-title">
+            <span>都市計画：用途地域</span>
+            <span class="zoning-badge">全国13種</span>
+            <button type="button" class="help-icon-btn" data-guide="zoning" aria-haspopup="dialog" aria-controls="guideModal" aria-label="用途地域・建ぺい率・容積率の見方を解説" title="用途地域の見方">?</button>
+          </div>
           <button class="zoning-toggle-btn" id="zoningToggleBtn">OFF</button>
         </div>
         <div class="zoning-controls" id="zoningControls">
@@ -1949,7 +2299,11 @@
 
       <div class="pop-card">
         <div class="pop-head">
-          <div class="pop-title">500mメッシュ人口 <span class="pop-badge" id="popBadge">1995〜2050年</span></div>
+          <div class="pop-title">
+            <span>500mメッシュ人口</span>
+            <span class="pop-badge" id="popBadge">1995〜2050年</span>
+            <button type="button" class="help-icon-btn" data-guide="pop" aria-haspopup="dialog" aria-controls="guideModal" aria-label="500mメッシュ人口の見方と注意点を解説" title="500mメッシュ人口の見方">?</button>
+          </div>
           <button class="pop-toggle-btn" id="popToggleBtn">OFF</button>
         </div>
         <div class="pop-controls" id="popControls">
@@ -2001,7 +2355,11 @@
 
       <div class="railway-card">
         <div class="railway-head">
-          <div class="railway-title">鉄道路線・駅 <span class="railway-badge" id="railwayBadge">全国・年代連動</span></div>
+          <div class="railway-title">
+            <span>鉄道路線・駅</span>
+            <span class="railway-badge" id="railwayBadge">全国・年代連動</span>
+            <button type="button" class="help-icon-btn" data-guide="railway" aria-haspopup="dialog" aria-controls="guideModal" aria-label="鉄道路線・廃線表示と利用条件を解説" title="鉄道路線・廃線の見方">?</button>
+          </div>
           <button class="railway-toggle-btn" id="railwayToggleBtn">OFF</button>
         </div>
         <div class="railway-controls" id="railwayControls">
@@ -2046,7 +2404,11 @@
 
       <div class="hotspot-card">
         <div class="hotspot-head">
-          <div class="hotspot-title">エリア騰落差マップ <span class="hotspot-badge">市区町村平均比</span></div>
+          <div class="hotspot-title">
+            <span>エリア騰落差マップ</span>
+            <span class="hotspot-badge">市区町村平均比</span>
+            <button type="button" class="help-icon-btn" data-guide="hotspot" aria-haspopup="dialog" aria-controls="guideModal" aria-label="エリア騰落差マップと平均比の見方を解説" title="エリア騰落差マップの見方">?</button>
+          </div>
           <button class="hotspot-toggle-btn" id="hotspotToggleBtn">OFF</button>
         </div>
         <div class="hotspot-controls" id="hotspotControls">
@@ -2103,7 +2465,10 @@
         </div>
       </div>
 
-      <div class="section-label">レイヤー・表示調整</div>
+      <div class="section-label section-label-inline">
+        <span>レイヤー・表示調整</span>
+        <button type="button" class="help-icon-btn" data-guide="price" aria-haspopup="dialog" aria-controls="guideModal" aria-label="東京23区公式路線価と実測地点ピンの違いを解説" title="東京23区公式路線価と実測ピンの見方">?</button>
+      </div>
       <div class="toggle-list">
         <label><input type="checkbox" id="toggleTokyoOfficial" checked /> 東京23区は公式「固定資産税路線価」を優先</label>
         <div class="inline-note" id="tokyoNote">※過去年・騰落率表示中は全国統一データへ自動切替</div>
@@ -2182,7 +2547,10 @@
 
   <div class="attribution-bar" id="attributionBar">
     <span>出典：国交省（国土数値情報・ハザード）／ 東京都主税局（CC BY 4.0）／ © OpenStreetMap ／ 国土地理院</span>
-    <button type="button" class="attr-info-btn" id="openCreditsBtn" aria-haspopup="dialog" aria-controls="creditsModal">出典・利用条件</button>
+    <span class="attr-btn-group">
+      <button type="button" class="attr-info-btn guide" id="openGuideBtn" data-guide="price" aria-haspopup="dialog" aria-controls="guideModal">見方・解説</button>
+      <button type="button" class="attr-info-btn" id="openCreditsBtn" aria-haspopup="dialog" aria-controls="creditsModal">出典・利用条件</button>
+    </span>
   </div>
 
   <div class="credits-modal-backdrop" id="creditsModalBackdrop">
@@ -2200,6 +2568,207 @@
         <li><strong>全国道路ネットワーク</strong>：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors（<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener noreferrer">ODbL</a>）。</li>
         <li><strong>背景地図・住所検索・ハザードマップ</strong>：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a>（地理院タイル・住所検索API）、国土交通省「<a href="https://disaportal.gsi.go.jp/" target="_blank" rel="noopener noreferrer">ハザードマップポータルサイト</a>（重ねるハザードマップ）」。</li>
       </ul>
+    </div>
+  </div>
+
+  <div class="guide-modal-backdrop" id="guideModalBackdrop">
+    <div class="guide-modal" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle" tabindex="-1">
+      <div class="guide-modal-head">
+        <div>
+          <h2 id="guideModalTitle">データの見方・機能ガイド</h2>
+          <div class="guide-modal-sub">地価と路線価の違い・各レイヤーの読み取り方と注意点</div>
+        </div>
+        <button type="button" class="credits-modal-close" id="closeGuideBtn" aria-label="データの見方・機能ガイドを閉じる">✕</button>
+      </div>
+      <div class="guide-tabs" role="tablist" aria-label="ガイドのカテゴリ">
+        <button type="button" class="guide-tab active" role="tab" id="guideTab-price" data-guide-tab="price" aria-selected="true" aria-controls="guidePanel-price" tabindex="0">地価・路線価</button>
+        <button type="button" class="guide-tab" role="tab" id="guideTab-hotspot" data-guide-tab="hotspot" aria-selected="false" aria-controls="guidePanel-hotspot" tabindex="-1">エリア騰落差</button>
+        <button type="button" class="guide-tab" role="tab" id="guideTab-pop" data-guide-tab="pop" aria-selected="false" aria-controls="guidePanel-pop" tabindex="-1">500m人口</button>
+        <button type="button" class="guide-tab" role="tab" id="guideTab-hazard" data-guide-tab="hazard" aria-selected="false" aria-controls="guidePanel-hazard" tabindex="-1">ハザード</button>
+        <button type="button" class="guide-tab" role="tab" id="guideTab-zoning" data-guide-tab="zoning" aria-selected="false" aria-controls="guidePanel-zoning" tabindex="-1">用途地域</button>
+        <button type="button" class="guide-tab" role="tab" id="guideTab-railway" data-guide-tab="railway" aria-selected="false" aria-controls="guidePanel-railway" tabindex="-1">鉄道・廃線</button>
+        <button type="button" class="guide-tab" role="tab" id="guideTab-tips" data-guide-tab="tips" aria-selected="false" aria-controls="guidePanel-tips" tabindex="-1">使い方のコツ</button>
+      </div>
+      <div class="guide-body" id="guideBody" tabindex="0" role="region" aria-label="ガイド解説本文">
+        <section class="guide-panel active" role="tabpanel" id="guidePanel-price" aria-labelledby="guideTab-price">
+          <h3>地価と路線価の違い（一物四価の整理）</h3>
+          <p>日本の土地には目的別に複数の公的価格があり、<strong>本マップでは「全国＝地価公示・地価調査ベースの推定地価」「東京23区（2026年表示時）＝東京都主税局の公式固定資産税路線価」</strong>を組み合わせて表示しています。</p>
+          <div class="guide-table-wrap" tabindex="0" role="region" aria-label="地価と路線価の比較表">
+            <table class="guide-table">
+              <thead>
+                <tr>
+                  <th>価格の種類</th>
+                  <th>水準の目安</th>
+                  <th>公表元・用途</th>
+                  <th>本マップでの扱い</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>地価公示・地価調査</strong></td>
+                  <td><strong>100%</strong><br>（正常価格）</td>
+                  <td>国交省・都道府県<br>（一般取引の指標）</td>
+                  <td><span class="guide-pill">全国46,606地点＆道路推定</span><br>全国約453万路線へ空間補間</td>
+                </tr>
+                <tr>
+                  <td><strong>固定資産税路線価</strong></td>
+                  <td><strong>約70%</strong><br>（公示の7割）</td>
+                  <td>市区町村・東京都<br>（固定資産税の基準）</td>
+                  <td><span class="guide-pill tokyo">東京23区 公式収録</span><br>令和6基準年度（初期優先ON）</td>
+                </tr>
+                <tr>
+                  <td><strong>相続税路線価</strong></td>
+                  <td>約80%</td>
+                  <td>国税庁<br>（相続・贈与税）</td>
+                  <td><span class="guide-pill muted">未収録</span></td>
+                </tr>
+                <tr>
+                  <td><strong>実勢価格（取引価格）</strong></td>
+                  <td>市場需給で変動</td>
+                  <td>実際の売買価格</td>
+                  <td><span class="guide-pill muted">未収録</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="guide-callout warn">
+            <strong>東京23区の境界で色や価格に段差が出る理由：</strong>東京23区に優先表示される「固定資産税路線価」は公示地価の約7割水準のため、隣接する市部・神奈川・埼玉・千葉（公示・調査100%水準の推定地価）との境界や、過去年・騰落率へ切り替えた際に価格差が見えます。全国同一基準で比較したい場合は、パネル下部の<strong>「東京23区は公式『固定資産税路線価』を優先」をOFF</strong>にしてください。
+          </div>
+          <h4>表示モードと過去変遷の仕組み</h4>
+          <ul>
+            <li><strong>全国標準 vs 大都市向け</strong>：同じ価格データですが17段階の価格区分が異なります（モノクロ表示時も同じ区分）。「全国標準」は〜20千円/㎡から5,000千円/㎡以上まで低〜中価格帯を細かく刻み地方都市・郊外まで見やすく、「大都市向け」は〜150千円/㎡から3,000千円/㎡以上まで都市圏の中高価格帯（150〜1,500千円/㎡）を細かく色分けし、大都市内のエリア差を見やすくしています。</li>
+            <li><strong>道路の推定地価と過去年（1991〜2026年）</strong>：全国約453万路線は、近隣の公式調査地点（林地を除く46,606地点）から対数距離加重（Log-IDW）で補間した推定値です。過去年は各公式地点の同一地点価格比（過去年÷2026年）を補間して再現しています。</li>
+            <li><strong>全国の実測地点ピン（最大44年）</strong>：ONにすると公示・調査の公式地点そのものを表示し、クリックで1983〜2026年の公式価格推移グラフ（全期間／直近10年切替）を確認できます。</li>
+            <li><strong>騰落率マップ（%）</strong>：前年比・5年比・10年比・コロナ前比（2020→2026）・バブル期比（1991→2026）を色分けします。過去年・騰落率表示中は東京23区も全国統一データへ自動切替されます。</li>
+          </ul>
+        </section>
+
+        <section class="guide-panel" role="tabpanel" id="guidePanel-hotspot" aria-labelledby="guideTab-hotspot" hidden>
+          <h3>エリア騰落差マップ（市区町村平均比）の見方</h3>
+          <p>「同じ市区町村の中で、平均より特に値上がりした（または出遅れた）エリア」を浮かび上がらせる分析レイヤーです。ONにすると通常の金額路線価は自動でOFFになります。</p>
+          <div class="guide-callout">
+            <strong>計算式（単位：pt＝ポイント差）：</strong><br>
+            <code>地点の伸び率(%) − 所属市区町村の平均伸び率(%)</code><br>
+            例：市区町村平均が +20%、その地点が +55% なら <strong>+35pt（上振れ）</strong>、+5% なら <strong>−15pt（下振れ）</strong> と表示します。
+          </div>
+          <h4>設定項目の意味</h4>
+          <ul>
+            <li><strong>表示切替（道路グラデーション vs 実測スポット）</strong>：
+              <ul>
+                <li><strong>道路グラデーション</strong>：近傍の公式地点の平均比を道路ラインへ空間補間した全体俯瞰ビューです（濃紺〜青＝下振れ、薄灰＝平均並み、黄〜赤〜紫＝上振れ）。</li>
+                <li><strong>実測スポット</strong>：公式地点そのものを丸マーカーで表示し、<strong>市区町村内の順位・用途フィルタ（住宅／商業／工業）・27年公式推移グラフ</strong>を確認できます。</li>
+              </ul>
+            </li>
+            <li><strong>比較基準（全用途平均 vs 同用途平均）</strong>：「全用途平均」は市区町村内の全地点平均と比較。「同用途平均」は住宅地同士・商業地同士など同じ用途区分内の平均と比較します（統計的な偏りを防ぐため、母数3地点以上のグループのみ集計）。</li>
+            <li><strong>起点年・抽出方向・平均差スライダー</strong>：起点年（2000／2010／2015／2020年→2026年）を選び、「上振れ(+)」「下振れ(−)」や平均差のしきい値（例：±20pt以上）でメリハリを付けられます。</li>
+          </ul>
+          <div class="guide-callout warn">
+            <strong>読み取りの注意点：</strong>「道路グラデーション」は近傍地点からの空間補間値のため、<strong>市区町村の境界付近では隣接自治体の地点と数値が混ざる</strong>ことがあります。正確な実測値と順位は「実測スポット」で確認してください。
+          </div>
+        </section>
+
+        <section class="guide-panel" role="tabpanel" id="guidePanel-pop" aria-labelledby="guideTab-pop" hidden>
+          <h3>500mメッシュ人口（1995〜2050年）の見方</h3>
+          <p>日本全国の土地を約500m四方の格子（528,991セル）に区切り、<strong>過去30年近くの実測（1995〜2020年）と将来30年の推計（2025〜2050年）</strong>を同じメッシュ上でたどれるハイブリッドレイヤーです。</p>
+          <ul>
+            <li><strong>データの構成</strong>：1995〜2020年（5年刻み6時点）は総務省統計局「国勢調査 地域メッシュ統計（実測）」、2025〜2050年（5年刻み）は国土交通省「500mメッシュ別将来推計人口データ（2020年基準・R6推計・CC BY 4.0）」を統合しています。</li>
+            <li><strong>3段階ズーム自動切替</strong>：広域（<code>z5〜6</code> 約10km集約）→ 中域（<code>z7〜8</code> 約2km集約）→ 都市・街区（<code>z9〜</code> 精細500mメッシュ）とズームに応じて自動切替されます。</li>
+            <li><strong>人口密度 vs 人口増減(%)</strong>：「人口密度」は1km²あたりの居住人数、「人口増減(%)」は5年比・05→20・00→20・20→50推計の増減率を色分け表示します。</li>
+            <li><strong>年代連動 vs 将来推計(〜2050)</strong>：「年代に連動」では下部のタイムライン（1991〜2026年）と連動して動き、「将来推計(〜2050)」では2025〜2050年を5年刻みで比較できます。クリックすると<strong>55年人口推移グラフ（実線＝実測／破線＝推計）</strong>と65歳以上比率が表示されます。</li>
+          </ul>
+          <div class="guide-callout warn">
+            <strong>データ解釈上の注意点：</strong>
+            <ul style="margin:4px 0 0;padding-left:18px;">
+              <li><strong>2025年国勢調査の500m実測は未公表</strong>のため、タイムラインで2023年・2026年を選んだ際は<strong>2025年推計</strong>を表示しています。</li>
+              <li><strong>増減率の同一基準</strong>：実測と推計では集計基準が異なるため、増減率は必ず「実測同士」または「推計同士（2020推計基準→将来推計）」で計算しています（1995年は比較元がないため5年比対象外）。</li>
+              <li><strong>1995・2000年の集計方式差</strong>：1995・2000年国勢調査は基本単位区代表点集計のため、2005年以降と山間部・境界付近で数値差が出る場合があります（15年比「05→20」が最も連続性が高い比較です）。</li>
+              <li><strong>65歳以上比率と秘匿処理</strong>：総人口に対する65歳以上比率を表示します。少人数メッシュの秘匿対象（<code>HITOKU='*'</code>）セルでは「秘匿等により算出不可」となります。</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="guide-panel" role="tabpanel" id="guidePanel-hazard" aria-labelledby="guideTab-hazard" hidden>
+          <h3>ハザードマップ重ね合わせの見方</h3>
+          <p>国土交通省「ハザードマップポータルサイト（重ねるハザードマップ）」の公式タイルを、全国どこでも地価マップの上に重ねて確認できます。</p>
+          <ul>
+            <li><strong>5種類の災害レイヤー（複数同時ON可）</strong>：
+              <ul>
+                <li><strong>洪水浸水・高潮浸水</strong>：想定最大規模（L2・概ね1000年に1度クラス）の浸水深を表示。</li>
+                <li><strong>内水浸水</strong>：下水道等の排水能力を超える大雨による浸水想定。</li>
+                <li><strong>津波浸水</strong>：最大クラスの津波による浸水想定。</li>
+                <li><strong>土砂災害</strong>：土石流・急傾斜地の崩壊・地すべりの警戒区域等を表示。</li>
+              </ul>
+            </li>
+            <li><strong>色分離モード（色被り対策）</strong>：
+              <ul>
+                <li><strong>ハザード暗影（初期値）</strong>：地価の鮮やかな色を維持し、ハザード区域を暗い影として重ねます。</li>
+                <li><strong>地価モノクロ</strong>：ハザードの公式色（浸水深の段階色）をそのまま残し、地価ラインを濃淡モノクロへ変換します。</li>
+                <li><strong>両方カラー</strong>：両方とも元の配色で重ね合わせます。</li>
+              </ul>
+            </li>
+            <li><strong>重ね順・濃度</strong>：「道路の下」は地価ラインが見やすく、「道路の上」は浸水区域の境界が明瞭になります。</li>
+          </ul>
+          <div class="guide-callout warn">
+            <strong>ご注意：</strong>「ハザード暗影」は<strong>位置把握用</strong>のため、浸水深（0.5m未満〜20m以上）や警戒／特別警戒区域の色分けは判別できません。正確な深さ・種別を確認する際は<strong>「地価モノクロ」または「両方カラー」</strong>へ切り替えてください。なおハザードマップは最新の公式タイルであり、年代スライダーとは連動しません。
+          </div>
+        </section>
+
+        <section class="guide-panel" role="tabpanel" id="guidePanel-zoning" aria-labelledby="guideTab-zoning" hidden>
+          <h3>都市計画：用途地域（全国13種）の見方</h3>
+          <p>都市計画法で定められた「どのような建物が建てられるか」のルールを、全国47都道府県・1,214自治体（約10.6万ポリゴン）について都市計画図の配色を参考に13色で色分け表示します。</p>
+          <ul>
+            <li><strong>3大区分（パネルで絞込み可能）</strong>：
+              <ul>
+                <li><strong>住居系（8種・緑〜黄系）</strong>：低層住宅専用の静かな住宅街から、店舗・マンションが混在するエリアまで段階的に規制されます。</li>
+                <li><strong>商業系（2種・ピンク〜赤系）</strong>：近隣商業地域・商業地域。駅周辺や繁華街で高い容積率が認められやすい区域です。</li>
+                <li><strong>工業系（3種・紫〜水色系）</strong>：準工業（住宅混在可）・工業・工業専用地域（住宅建築不可）。</li>
+              </ul>
+            </li>
+            <li><strong>クリックで確認できる建築ルール</strong>：
+              <ul>
+                <li><strong>建ぺい率（%）</strong>：敷地面積に対する建築面積（真上から見た建物の投影面積）の上限割合。数値が小さいほど庭や空地が広い街並みになります。</li>
+                <li><strong>容積率（%）</strong>：敷地面積に対する延べ床面積（全階合計）の上限割合。数値が大きいほど高層ビルや大型マンションが建てられます。</li>
+              </ul>
+            </li>
+            <li><strong>路線価モノクロ化</strong>：初期ONのため、用途地域の色と地価の色が混ざらず見やすく表示されます。</li>
+          </ul>
+          <div class="guide-callout warn">
+            <strong>参考情報としての注意：</strong>国土交通省「都市計画決定情報データ 2024年度（A55-24・CC BY 4.0）」を使用しています（年代スライダーとは連動しません）。市街化調整区域など用途地域の指定がないエリアは着色されません。<strong>建築確認・不動産取引等の正式な確認は、必ず各自治体の公式都市計画図をご参照ください。</strong>
+          </div>
+        </section>
+
+        <section class="guide-panel" role="tabpanel" id="guidePanel-railway" aria-labelledby="guideTab-railway" hidden>
+          <h3>鉄道路線・駅（1991〜2025年末 年代連動）の見方</h3>
+          <p>国土交通省「鉄道時系列データ（N05-25）」をもとに、タイムラインの年代に合わせて<strong>当時の開業・延伸・駅名改称・事業者変遷・廃線</strong>を再現して重ね表示します。</p>
+          <ul>
+            <li><strong>年代連動と基準年</strong>：「年代に連動」では1991〜2026年のタイムラインに合わせて路線網が変化します（データは<strong>2025年末時点収録</strong>のため、2026年選択時は2025年末現在を表示）。「最新(2025年末)固定」にすると現在の路線網を固定表示できます。</li>
+            <li><strong>廃線跡（点線）</strong>：1991年以降に廃止された区間をグレーの点線で表示します。可部線の2017年再開業区間のように後に再開業した区間は、再開業年以降自動で点線が非表示になります。</li>
+            <li><strong>配色・種別フィルタ</strong>：新幹線（青）・JR在来線（緑）・地下鉄（紫）・私鉄（橙）の4種別で絞り込みでき、地価や騰落差マップと色被りする場合は「モノクロ」配色へ切り替えられます。</li>
+            <li><strong>クリック詳細</strong>：駅・路線・廃線跡をクリックすると、供用開始年、当時の運営事業者名・路線名（営団・京王帝都など）、改称年、廃止年を確認できます。</li>
+          </ul>
+          <div class="guide-callout warn">
+            <strong>【重要・非商用利用限定】</strong>鉄道時系列データ（N05-25）の原典には株式会社JTBパブリッシング『停車場変遷大辞典Ⅰ・Ⅱ［国鉄・JR］』が含まれるため、<strong>営利・商用目的での利用はできません</strong>。
+          </div>
+        </section>
+
+        <section class="guide-panel" role="tabpanel" id="guidePanel-tips" aria-labelledby="guideTab-tips" hidden>
+          <h3>使い方のコツ・便利な操作</h3>
+          <ul>
+            <li><strong>地図上をクリックして推移グラフを読む</strong>：道路・実測ピン・エリア騰落差・500m人口メッシュをクリックすると、推移SVGグラフが開きます。グラフ上をマウスオーバー、スマホでは指でタップ／ドラッグ、キーボードでは左右矢印キー（<code>←</code>／<code>→</code>）で年ごとの詳細数値を読み取れます。</li>
+            <li><strong>色被りを防ぐモノクロ化と路線価OFF</strong>：ハザード・用途地域・500m人口・鉄道を重ねる際、「路線価をモノクロ化」を使うと色同士の衝突を避けられます。人口変化や鉄道変遷だけを見たいときは、上部の<strong>「路線価・地価ライン」をOFF</strong>にしたまま下部タイムラインの自動再生（▶）が使えます。</li>
+            <li><strong>東京23区の比較切り替え</strong>：23区内と周辺市部（川崎・市川・浦安・武蔵野など）を同じ物差しで比べたいときは、「東京23区は公式『固定資産税路線価』を優先」のチェックを外すと全国統一の推定地価で連続比較できます。</li>
+            <li><strong>ズームに応じた自動表示</strong>：全国俯瞰（<code>z5〜8</code>）では広域用の軽量表示になり、拡大（<code>z9〜11+</code>）すると全道路ラインや500mメッシュ・実測ピンがくっきり現れます。</li>
+            <li><strong>ショートカット</strong>：<code>Esc</code> キーで開いているモーダル・モバイルパネル・地図ポップアップを順に閉じられます。ガイド内のタブも左右矢印キーで切り替えられます。</li>
+          </ul>
+          <div class="guide-callout">
+            各データの正式な出典URL・ライセンス条件（CC BY 4.0・ODbL・非商用利用限定など）と加工内容の詳細は、下の<strong>「出典・利用条件を見る」</strong>ボタンからいつでも確認できます。
+          </div>
+        </section>
+      </div>
+      <div class="guide-modal-foot">
+        <span class="guide-foot-note">各レイヤー見出しの「?」や地図ポップアップからも該当解説を開けます</span>
+        <button type="button" class="guide-credits-jump" id="guideToCreditsBtn">出典・利用条件を見る</button>
+      </div>
     </div>
   </div>
 
@@ -4409,6 +4978,10 @@
       return popup;
     }
 
+    function buildPopupGuideLinkHtml(topic, label) {
+      return `<div class="popup-guide-row"><button type="button" class="popup-guide-link" data-guide="${escapeHtml(topic)}" aria-haspopup="dialog" aria-controls="guideModal"><span aria-hidden="true">?</span><span>${escapeHtml(label)}</span></button></div>`;
+    }
+
     map.on('click', (e) => {
       const queryLayers = getQueryableLayers();
       if (queryLayers.length === 0) return;
@@ -4477,7 +5050,7 @@
           ${sublineHtml}
           ${buildDeltaBadgesHtml(pr)}
           <div class="chart-slot"></div>
-          <div class="popup-meta">${stationHtml ? stationHtml + '<br>' : ''}${zoningHtml}</div>
+          <div class="popup-meta">${stationHtml ? stationHtml + '<br>' : ''}${zoningHtml}${buildPopupGuideLinkHtml('price', '地価と路線価の違い・見方')}</div>
         `;
         const series = parsePointSeries(pr);
         mountHistoryChart(wrap.querySelector('.chart-slot'), series, {
@@ -4546,7 +5119,7 @@
             ${altHtml}
           </div>
           <div class="chart-slot"></div>
-          <div class="popup-meta">${stationHtml ? stationHtml + '<br>' : ''}${zoningHtml ? zoningHtml + '<br>' : ''}※出典：国土交通省「国土数値情報 L01-26・L02-26」</div>
+          <div class="popup-meta">${stationHtml ? stationHtml + '<br>' : ''}${zoningHtml ? zoningHtml + '<br>' : ''}※出典：国土交通省「国土数値情報 L01-26・L02-26」${buildPopupGuideLinkHtml('hotspot', '平均比(pt)の見方')}</div>
         `;
         const series = parseOutperformerSeries(pr);
         mountHistoryChart(wrap.querySelector('.chart-slot'), series, {
@@ -4587,7 +5160,7 @@
             <div style="margin-top:3px;"><strong>運営事業者：</strong>${opsTxt}</div>
             ${histHtml}
           </div>
-          <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道時系列データ 2025年度（N05-25）」（非商用利用限定・2025年末時点収録）</div>
+          <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道時系列データ 2025年度（N05-25）」（非商用利用限定・2025年末時点収録）${buildPopupGuideLinkHtml('railway', '鉄道年代・利用条件')}</div>
         `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, popupKind: 'railway', railwayPopupKind: 'station', railwayYear: yr, railwayCats: stCats });
         return;
       }
@@ -4617,7 +5190,7 @@
             <div><strong>運営事業者：</strong>${opName}（${kindTxt}）</div>
             <div style="margin-top:3px;"><strong>供用開始：</strong>${openTxt} ／ <strong>変遷：</strong>${statusTxt}</div>
           </div>
-          <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道時系列データ 2025年度（N05-25）」（非商用利用限定・2025年末時点収録）</div>
+          <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道時系列データ 2025年度（N05-25）」（非商用利用限定・2025年末時点収録）${buildPopupGuideLinkHtml('railway', '鉄道年代・利用条件')}</div>
         `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, popupKind: 'railway', railwayPopupKind: 'line', railwayYear: yr, railwayCats: [catNum] });
         return;
       }
@@ -4642,7 +5215,7 @@
             <div><strong>廃止当時の事業者：</strong>${opName}（${kindTxt}）</div>
             <div style="margin-top:3px;"><strong>供用開始：</strong>${openTxt} ／ <strong>廃止：</strong>${abYr}年</div>
           </div>
-          <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道時系列データ 2025年度（N05-25）」（非商用利用限定・1991年以降の廃止区間）</div>
+          <div class="popup-meta">※出典：国土交通省「国土数値情報 鉄道時系列データ 2025年度（N05-25）」（非商用利用限定・1991年以降の廃止区間）${buildPopupGuideLinkHtml('railway', '廃線表示・利用条件')}</div>
         `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, popupKind: 'railway', railwayPopupKind: 'abandoned', railwayYear: yr, railwayCats: [catNum] });
         return;
       }
@@ -4733,7 +5306,7 @@
           ${buildZoningBadgeHtml(zPr)}
           ${underPr ? buildDeltaBadgesHtml(underPr) : ''}
           <div class="chart-slot"></div>
-          <div class="popup-meta">※路線価は令和6基準年度（東京都主税局）。推移グラフ・騰落率は近隣の公示・調査地価ベース${historyMetaNote}。</div>
+          <div class="popup-meta">※路線価は令和6基準年度（東京都主税局・公示地価の約7割水準）。推移グラフ・騰落率は近隣の公示・調査地価ベース${historyMetaNote}。${buildPopupGuideLinkHtml('price', '公示地価との違いを見る')}</div>
         `;
         if (underPr) {
           const series = parseMilestoneSeries(underPr);
@@ -4790,7 +5363,7 @@
             ${buildZoningBadgeHtml(zPr)}
             ${buildDeltaBadgesHtml(pr)}
             <div class="chart-slot"></div>
-            <div class="popup-meta">※近傍の公式地価地点（L01-26・L02-26）の市区町村平均比から空間補間した道路推定値です。地点ごとの実測値・順位は「実測スポット」切替で確認できます。</div>
+            <div class="popup-meta">※近傍の公式地価地点（L01-26・L02-26）の市区町村平均比から空間補間した道路推定値です。地点ごとの実測値・順位は「実測スポット」切替で確認できます。${buildPopupGuideLinkHtml('hotspot', '道路推定・平均比の見方')}</div>
           `;
           const series = parseMilestoneSeries(pr);
           mountHistoryChart(wrap.querySelector('.chart-slot'), series, {
@@ -4824,7 +5397,7 @@
           ${buildZoningBadgeHtml(zPr)}
           ${buildDeltaBadgesHtml(pr)}
           <div class="chart-slot"></div>
-          <div class="popup-meta">※近隣の地価公示・地価調査（同一地点推移比）から補間した推定値です。</div>
+          <div class="popup-meta">※近隣の地価公示・地価調査（同一地点推移比）から補間した推定値です。${buildPopupGuideLinkHtml('price', '推定の仕組み・路線価との違い')}</div>
         `;
         const series = parseMilestoneSeries(pr);
         mountHistoryChart(wrap.querySelector('.chart-slot'), series, {
@@ -4851,7 +5424,7 @@
                 <span>${escapeHtml(info.name)}</span>
               </div>
               ${specs.length ? `<div style="margin-top:6px;font-size:12.5px;color:#1f2937;">${specs.join('　／　')}</div>` : ''}
-              <div class="popup-meta">${escapeHtml(info.desc)}<br>※出典：国土交通省「都市計画決定情報データ 2024年度（A55-24）」（参考情報）</div>
+              <div class="popup-meta">${escapeHtml(info.desc)}<br>※出典：国土交通省「都市計画決定情報データ 2024年度（A55-24）」（参考情報）${buildPopupGuideLinkHtml('zoning', '用途地域・建ぺい率の見方')}</div>
             `, true, { offset: 8, maxWidth: '320px', isPricePopup: false, popupKind: 'zoning' });
         }
         return;
@@ -4918,7 +5491,7 @@
             ${agingHtml}
           </div>
           <div class="chart-slot"></div>
-          <div class="popup-meta">※実測：総務省統計局「国勢調査 500mメッシュ（1995〜2020年）」／推計：国交省「500mメッシュ別将来推計人口（R6推計・CC BY 4.0）」。1995・2000年は代表点集計のため2005年以降と集計方式が一部異なります。</div>
+          <div class="popup-meta">※実測：総務省統計局「国勢調査 500mメッシュ（1995〜2020年）」／推計：国交省「500mメッシュ別将来推計人口（R6推計・CC BY 4.0）」。1995・2000年は代表点集計のため2005年以降と集計方式が一部異なります。${buildPopupGuideLinkHtml('pop', '500m人口の見方・注意点')}</div>
         `;
         mountPopHistoryChart(wrap.querySelector('.chart-slot'), pr, snap);
         openMapPopup(e.lngLat, wrap, false, {
@@ -6404,13 +6977,16 @@
       const cp = document.getElementById('controlPanel');
       const lc = document.getElementById('legendCard');
       const cb = document.getElementById('creditsModalBackdrop');
+      const gb = document.getElementById('guideModalBackdrop');
       const creditsOpen = Boolean(cb && cb.classList.contains('visible'));
+      const guideOpen = Boolean(gb && gb.classList.contains('visible'));
+      const modalOpen = creditsOpen || guideOpen;
       const cpOpen = Boolean(mobile && cp && cp.classList.contains('mobile-open'));
       const lcOpen = Boolean(mobile && lc && lc.classList.contains('mobile-legend-open'));
-      const overlayOpen = cpOpen || lcOpen || creditsOpen;
+      const overlayOpen = cpOpen || lcOpen || modalOpen;
 
       if (cp) {
-        const closed = creditsOpen || (mobile && !cpOpen);
+        const closed = modalOpen || (mobile && !cpOpen);
         cp.inert = closed;
         if (closed) {
           cp.setAttribute('aria-hidden', 'true');
@@ -6431,7 +7007,7 @@
         }
       }
       if (lc) {
-        const closed = creditsOpen || (mobile && !lcOpen);
+        const closed = modalOpen || (mobile && !lcOpen);
         lc.inert = closed;
         if (closed) {
           lc.setAttribute('aria-hidden', 'true');
@@ -6560,33 +7136,165 @@
       selectYearIndex(currentYearIdx);
     });
 
-    // Credits / Attribution License Modal
+    // Credits / Attribution License Modal & Feature/Data Guide Modal
     const creditsBackdrop = document.getElementById('creditsModalBackdrop');
     const creditsModal = document.getElementById('creditsModal');
     const openCreditsBtn = document.getElementById('openCreditsBtn');
     const closeCreditsBtn = document.getElementById('closeCreditsBtn');
+    const guideBackdrop = document.getElementById('guideModalBackdrop');
+    const guideModal = document.getElementById('guideModal');
+    const guideBody = document.getElementById('guideBody');
+    const openGuideBtn = document.getElementById('openGuideBtn');
+    const closeGuideBtn = document.getElementById('closeGuideBtn');
+    const guideToCreditsBtn = document.getElementById('guideToCreditsBtn');
+    const guideTabs = Array.from(document.querySelectorAll('#guideModal .guide-tab'));
+    const guidePanels = Array.from(document.querySelectorAll('#guideModal .guide-panel'));
+    const GUIDE_TOPICS = new Set(['price', 'hotspot', 'pop', 'hazard', 'zoning', 'railway', 'tips']);
     let creditsPrevFocus = null;
-    function openCreditsModal() {
-      creditsPrevFocus = document.activeElement;
+    let guidePrevFocus = null;
+
+    function isFocusableVisible(el) {
+      if (!el || !el.isConnected || typeof el.focus !== 'function') return false;
+      if (el.disabled || el.closest('[inert]') || el.closest('[aria-hidden="true"]')) return false;
+      if (getComputedStyle(el).visibility === 'hidden') return false;
+      return el.getClientRects().length > 0;
+    }
+
+    function restoreModalFocus(prevEl, fallbackEl) {
+      if (isFocusableVisible(prevEl)) {
+        prevEl.focus();
+        return;
+      }
+      if (isMobileView()) {
+        if (controlPanel.classList.contains('mobile-open') && isFocusableVisible(collapseBtn)) {
+          collapseBtn.focus();
+          return;
+        }
+        if (legendCard.classList.contains('mobile-legend-open') && isFocusableVisible(mobileLegendCloseBtn)) {
+          mobileLegendCloseBtn.focus();
+          return;
+        }
+        if (isFocusableVisible(mobileMenuBtn)) {
+          mobileMenuBtn.focus();
+          return;
+        }
+      }
+      if (isFocusableVisible(fallbackEl)) {
+        fallbackEl.focus();
+      }
+    }
+
+    function isAnyModalOpen() {
+      return creditsBackdrop.classList.contains('visible') || guideBackdrop.classList.contains('visible');
+    }
+
+    function openCreditsModal(prevFocusOverride) {
+      if (guideBackdrop.classList.contains('visible')) {
+        guideBackdrop.classList.remove('visible');
+        guidePrevFocus = null;
+      }
+      creditsPrevFocus = (prevFocusOverride instanceof Element) ? prevFocusOverride : document.activeElement;
       creditsBackdrop.classList.add('visible');
       syncMobileSheetA11y();
       closeCreditsBtn.focus();
     }
-    function closeCreditsModal() {
+    function closeCreditsModal(restoreFocus = true) {
       if (!creditsBackdrop.classList.contains('visible')) return;
+      const prev = creditsPrevFocus;
+      creditsPrevFocus = null;
       creditsBackdrop.classList.remove('visible');
       syncMobileSheetA11y();
-      if (creditsPrevFocus && typeof creditsPrevFocus.focus === 'function') {
-        creditsPrevFocus.focus();
-      } else {
-        openCreditsBtn.focus();
+      if (restoreFocus) {
+        restoreModalFocus(prev, openCreditsBtn);
       }
-      creditsPrevFocus = null;
     }
-    openCreditsBtn.addEventListener('click', openCreditsModal);
-    closeCreditsBtn.addEventListener('click', closeCreditsModal);
+    openCreditsBtn.addEventListener('click', () => openCreditsModal());
+    closeCreditsBtn.addEventListener('click', () => closeCreditsModal());
     creditsBackdrop.addEventListener('click', (e) => {
       if (e.target === creditsBackdrop) closeCreditsModal();
+    });
+
+    function selectGuideTab(topic, moveFocus = false) {
+      const safeTopic = GUIDE_TOPICS.has(topic) ? topic : 'price';
+      let activeTabEl = null;
+      guideTabs.forEach((tab) => {
+        const isActive = tab.dataset.guideTab === safeTopic;
+        tab.classList.toggle('active', isActive);
+        tab.setAttribute('aria-selected', String(isActive));
+        tab.setAttribute('tabindex', isActive ? '0' : '-1');
+        if (isActive) activeTabEl = tab;
+      });
+      guidePanels.forEach((panel) => {
+        const isActive = panel.id === `guidePanel-${safeTopic}`;
+        panel.classList.toggle('active', isActive);
+        panel.hidden = !isActive;
+      });
+      if (guideBody) guideBody.scrollTop = 0;
+      if (activeTabEl) {
+        activeTabEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        if (moveFocus) activeTabEl.focus();
+      }
+    }
+
+    function openGuideModal(topic = 'price', triggerEl = null) {
+      if (creditsBackdrop.classList.contains('visible')) {
+        creditsBackdrop.classList.remove('visible');
+        creditsPrevFocus = null;
+      }
+      if (!guideBackdrop.classList.contains('visible')) {
+        guidePrevFocus = (triggerEl instanceof Element) ? triggerEl : document.activeElement;
+      }
+      guideBackdrop.classList.add('visible');
+      selectGuideTab(topic, false);
+      syncMobileSheetA11y();
+      closeGuideBtn.focus();
+    }
+
+    function closeGuideModal(restoreFocus = true) {
+      if (!guideBackdrop.classList.contains('visible')) return;
+      const prev = guidePrevFocus;
+      guidePrevFocus = null;
+      guideBackdrop.classList.remove('visible');
+      syncMobileSheetA11y();
+      if (restoreFocus) {
+        restoreModalFocus(prev, openGuideBtn);
+      }
+    }
+
+    guideTabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => {
+        selectGuideTab(tab.dataset.guideTab, false);
+      });
+      tab.addEventListener('keydown', (e) => {
+        let nextIdx = -1;
+        if (e.key === 'ArrowRight') nextIdx = (idx + 1) % guideTabs.length;
+        else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + guideTabs.length) % guideTabs.length;
+        else if (e.key === 'Home') nextIdx = 0;
+        else if (e.key === 'End') nextIdx = guideTabs.length - 1;
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          selectGuideTab(guideTabs[nextIdx].dataset.guideTab, true);
+        }
+      });
+    });
+
+    closeGuideBtn.addEventListener('click', () => closeGuideModal());
+    guideBackdrop.addEventListener('click', (e) => {
+      if (e.target === guideBackdrop) closeGuideModal();
+    });
+    guideToCreditsBtn.addEventListener('click', () => {
+      const origin = guidePrevFocus;
+      openCreditsModal(origin);
+    });
+
+    // Delegated listener for panel '?' triggers, attribution button, and dynamic popup guide links
+    document.addEventListener('click', (e) => {
+      const trigger = e.target instanceof Element ? e.target.closest('[data-guide]') : null;
+      if (!trigger) return;
+      const topic = trigger.getAttribute('data-guide');
+      if (!topic || !GUIDE_TOPICS.has(topic)) return;
+      e.preventDefault();
+      openGuideModal(topic, trigger);
     });
 
     // Cancel pending search & auto-close mobile sheet/stale popup when selecting a city jump chip
@@ -6603,6 +7311,10 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
+      if (guideBackdrop.classList.contains('visible')) {
+        closeGuideModal();
+        return;
+      }
       if (creditsBackdrop.classList.contains('visible')) {
         closeCreditsModal();
         return;
@@ -6666,7 +7378,7 @@
       syncMobileSheetA11y();
       syncSearchErrorUI();
       // Preserve keyboard focus across 768px breakpoint crossing instead of stranding inside inert/hidden DOM
-      if (prevActive && prevActive !== document.body) {
+      if (!isAnyModalOpen() && prevActive && prevActive !== document.body) {
         if (!mobile && prevActive === mobileSearchInput) {
           searchInput.focus();
         } else if (mobile && (prevActive === searchInput || controlPanel.contains(prevActive))) {
